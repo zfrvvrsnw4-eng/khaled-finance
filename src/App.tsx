@@ -44,6 +44,12 @@ export default function App() {
   const [personNotes, setPersonNotes] = useState("");
   const [savingPerson, setSavingPerson] = useState(false);
   const [personSaveError, setPersonSaveError] = useState("");
+  const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
+  const [editPersonName, setEditPersonName] = useState("");
+  const [editPersonPhone, setEditPersonPhone] = useState("");
+  const [editPersonNotes, setEditPersonNotes] = useState("");
+  const [savingPersonEdit, setSavingPersonEdit] = useState(false);
+  const [personEditError, setPersonEditError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -142,6 +148,33 @@ export default function App() {
       setShowPersonForm(false);
     }
     setSavingPerson(false);
+  }
+
+  async function updatePerson(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !editingPersonId) return;
+    setSavingPersonEdit(true);
+    setPersonEditError("");
+    const { data, error: updateError } = await supabase
+      .from("people")
+      .update({
+        full_name: editPersonName.trim(),
+        phone: editPersonPhone.trim() || null,
+        notes: editPersonNotes.trim() || null,
+      })
+      .eq("id", editingPersonId)
+      .select("*")
+      .single();
+    if (updateError) {
+      setPersonEditError("تعذر تعديل بيانات الشخص. تأكد من صلاحيات التعديل.");
+    } else {
+      setPeople(current => current.map(person => String(person.id) === editingPersonId ? data as Record<string, unknown> : person));
+      setEditingPersonId(null);
+      setEditPersonName("");
+      setEditPersonPhone("");
+      setEditPersonNotes("");
+    }
+    setSavingPersonEdit(false);
   }
 
   async function signIn(event: FormEvent) {
@@ -244,6 +277,17 @@ export default function App() {
             {personSaveError && <p className="error">{personSaveError}</p>}
             <div className="form-actions"><button className="primary" disabled={savingPerson || !personName.trim()}>{savingPerson ? "جارٍ الحفظ..." : "حفظ الشخص"}</button><button type="button" className="secondary" onClick={()=>setShowPersonForm(false)}>إلغاء</button></div>
           </form>}
+          {editingPersonId && <form className="project-form" onSubmit={updatePerson}>
+            <h3>تعديل بيانات الشخص</h3>
+            <label>الاسم بالكامل</label>
+            <input value={editPersonName} onChange={e=>setEditPersonName(e.target.value)} required maxLength={150}/>
+            <label>رقم الهاتف (اختياري)</label>
+            <input type="tel" value={editPersonPhone} onChange={e=>setEditPersonPhone(e.target.value)} maxLength={30}/>
+            <label>ملاحظات (اختياري)</label>
+            <textarea value={editPersonNotes} onChange={e=>setEditPersonNotes(e.target.value)} rows={3}/>
+            {personEditError && <p className="error">{personEditError}</p>}
+            <div className="form-actions"><button className="primary" disabled={savingPersonEdit || !editPersonName.trim()}>{savingPersonEdit ? "جارٍ حفظ التعديل..." : "حفظ التعديل"}</button><button type="button" className="secondary" onClick={()=>setEditingPersonId(null)}>إلغاء</button></div>
+          </form>}
           <div className="project-count">{people.length} سجل</div>
           {peopleLoading ? <div className="empty-state"><p>جارٍ تحميل الأشخاص...</p></div>
             : peopleError ? <div className="empty-state"><p className="error">{peopleError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
@@ -253,7 +297,7 @@ export default function App() {
               const phone = person.phone ?? person.mobile ?? person.phone_number;
               const kind = person.person_type ?? person.party_type ?? person.type ?? person.role;
               const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
-              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div></article>;
+              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button></article>;
             })}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>

@@ -35,6 +35,9 @@ export default function App() {
   const [projectDescription, setProjectDescription] = useState("");
   const [savingProject, setSavingProject] = useState(false);
   const [projectSaveError, setProjectSaveError] = useState("");
+  const [people, setPeople] = useState<Array<Record<string, unknown>>>([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [peopleError, setPeopleError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -69,6 +72,20 @@ export default function App() {
       if (queryError) setProjectsError("تعذر تحميل المشروعات. راجع صلاحيات الحساب.");
       else setProjects(data ?? []);
       setProjectsLoading(false);
+    });
+    return () => { active = false; };
+  }, [section, session]);
+
+  useEffect(() => {
+    if (section !== "people" || !supabase || !session?.user) return;
+    let active = true;
+    setPeopleLoading(true);
+    setPeopleError("");
+    supabase.from("people").select("*").then(({ data, error: queryError }) => {
+      if (!active) return;
+      if (queryError) setPeopleError("تعذر تحميل الأشخاص. راجع صلاحيات الحساب وسياسات الوصول.");
+      else setPeople((data ?? []) as Array<Record<string, unknown>>);
+      setPeopleLoading(false);
     });
     return () => { active = false; };
   }, [section, session]);
@@ -182,6 +199,19 @@ export default function App() {
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
             : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p></div></article>)}</div>}
+        </section> : section === "people" ? <section className="panel">
+          <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>السجلات المحفوظة في قاعدة البيانات</p></div><button className="secondary" onClick={()=>setSection("home")}>رجوع</button></div>
+          <div className="project-count">{people.length} سجل</div>
+          {peopleLoading ? <div className="empty-state"><p>جارٍ تحميل الأشخاص...</p></div>
+            : peopleError ? <div className="empty-state"><p className="error">{peopleError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
+            : people.length === 0 ? <div className="empty-state"><div className="empty-icon"><Users/></div><b>لا توجد سجلات أشخاص حتى الآن</b><p>سيظهر هنا المستثمرون والأشخاص المسجلون في قاعدة البيانات.</p></div>
+            : <div className="project-list">{people.map((person, index) => {
+              const name = person.full_name ?? person.name ?? person.person_name ?? person.party_name ?? person.display_name;
+              const phone = person.phone ?? person.mobile ?? person.phone_number;
+              const kind = person.person_type ?? person.party_type ?? person.type ?? person.role;
+              const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
+              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div></article>;
+            })}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>

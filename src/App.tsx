@@ -38,6 +38,12 @@ export default function App() {
   const [people, setPeople] = useState<Array<Record<string, unknown>>>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [peopleError, setPeopleError] = useState("");
+  const [showPersonForm, setShowPersonForm] = useState(false);
+  const [personName, setPersonName] = useState("");
+  const [personPhone, setPersonPhone] = useState("");
+  const [personNotes, setPersonNotes] = useState("");
+  const [savingPerson, setSavingPerson] = useState(false);
+  const [personSaveError, setPersonSaveError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -109,6 +115,33 @@ export default function App() {
       setShowProjectForm(false);
     }
     setSavingProject(false);
+  }
+
+  async function addPerson(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSavingPerson(true);
+    setPersonSaveError("");
+    const { data, error: insertError } = await supabase
+      .from("people")
+      .insert({
+        full_name: personName.trim(),
+        phone: personPhone.trim() || null,
+        notes: personNotes.trim() || null,
+        is_active: true,
+      })
+      .select("*")
+      .single();
+    if (insertError) {
+      setPersonSaveError("تعذر حفظ الشخص. تأكد من صلاحيات الإضافة والحقول المطلوبة.");
+    } else {
+      setPeople(current => [data as Record<string, unknown>, ...current]);
+      setPersonName("");
+      setPersonPhone("");
+      setPersonNotes("");
+      setShowPersonForm(false);
+    }
+    setSavingPerson(false);
   }
 
   async function signIn(event: FormEvent) {
@@ -200,11 +233,21 @@ export default function App() {
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
             : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p></div></article>)}</div>}
         </section> : section === "people" ? <section className="panel">
-          <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>السجلات المحفوظة في قاعدة البيانات</p></div><button className="secondary" onClick={()=>setSection("home")}>رجوع</button></div>
+          <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>السجلات المحفوظة في قاعدة البيانات</p></div><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div>
+          {showPersonForm && <form className="project-form" onSubmit={addPerson}>
+            <label>الاسم بالكامل</label>
+            <input value={personName} onChange={e=>setPersonName(e.target.value)} placeholder="اكتب اسم الشخص" required maxLength={150}/>
+            <label>رقم الهاتف (اختياري)</label>
+            <input type="tel" value={personPhone} onChange={e=>setPersonPhone(e.target.value)} placeholder="01xxxxxxxxx" maxLength={30}/>
+            <label>ملاحظات (اختياري)</label>
+            <textarea value={personNotes} onChange={e=>setPersonNotes(e.target.value)} placeholder="أي تفاصيل إضافية" rows={3}/>
+            {personSaveError && <p className="error">{personSaveError}</p>}
+            <div className="form-actions"><button className="primary" disabled={savingPerson || !personName.trim()}>{savingPerson ? "جارٍ الحفظ..." : "حفظ الشخص"}</button><button type="button" className="secondary" onClick={()=>setShowPersonForm(false)}>إلغاء</button></div>
+          </form>}
           <div className="project-count">{people.length} سجل</div>
           {peopleLoading ? <div className="empty-state"><p>جارٍ تحميل الأشخاص...</p></div>
             : peopleError ? <div className="empty-state"><p className="error">{peopleError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
-            : people.length === 0 ? <div className="empty-state"><div className="empty-icon"><Users/></div><b>لا توجد سجلات أشخاص حتى الآن</b><p>سيظهر هنا المستثمرون والأشخاص المسجلون في قاعدة البيانات.</p></div>
+            : people.length === 0 ? <div className="empty-state"><div className="empty-icon"><Users/></div><b>لا توجد سجلات أشخاص حتى الآن</b><p>يمكنك إضافة أول شخص من الزر بالأعلى.</p></div>
             : <div className="project-list">{people.map((person, index) => {
               const name = person.full_name ?? person.name ?? person.person_name ?? person.party_name ?? person.display_name;
               const phone = person.phone ?? person.mobile ?? person.phone_number;

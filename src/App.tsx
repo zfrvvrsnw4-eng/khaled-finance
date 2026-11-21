@@ -166,7 +166,7 @@ export default function App() {
       .select("*")
       .single();
     if (updateError) {
-      setPersonEditError("تعذر تعديل بيانات الشخص. تأكد من صلاحيات التعديل.");
+      setPersonEditError(`خطأ قاعدة البيانات: ${updateError.message} (code: ${updateError.code ?? "غير متاح"})`);
     } else {
       setPeople(current => current.map(person => String(person.id) === editingPersonId ? data as Record<string, unknown> : person));
       setEditingPersonId(null);

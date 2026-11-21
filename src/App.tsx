@@ -95,6 +95,8 @@ export default function App() {
   const [savingAccount, setSavingAccount] = useState(false);
   const [accountSaveError, setAccountSaveError] = useState("");
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
+  const [accountDeleteError, setAccountDeleteError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -238,6 +240,21 @@ export default function App() {
       setShowAccountForm(false);
     }
     setSavingAccount(false);
+  }
+
+  async function deleteAccount(accountId: string, accountName: string) {
+    if (!supabase) return;
+    const confirmed = window.confirm(`هل أنت متأكد من حذف الحساب "${accountName}"؟ إذا كان مرتبطًا بحركات أو قيود مالية، سترفض قاعدة البيانات الحذف للحفاظ على السجلات.`);
+    if (!confirmed) return;
+    setDeletingAccountId(accountId);
+    setAccountDeleteError("");
+    const { error: deleteError } = await supabase.from("accounts").delete().eq("id", accountId);
+    if (deleteError) {
+      setAccountDeleteError(`تعذر حذف الحساب: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
+    } else {
+      setAccounts(current => current.filter(account => account.id !== accountId));
+    }
+    setDeletingAccountId(null);
   }
 
   async function addAgreement(event: FormEvent) {
@@ -591,11 +608,12 @@ export default function App() {
             {(accountType === "revenue" || accountType === "expense") && projects.length === 0 && <p className="error">لازم تسجل مشروعًا أولًا لإنشاء حساب إيرادات أو مصروفات.</p>}
             <div className="form-actions"><button className="primary" disabled={savingAccount || !accountName.trim() || ((accountType === "revenue" || accountType === "expense") && (!accountProjectId || projects.length === 0))}>{savingAccount ? (editingAccountId ? "جارٍ حفظ التعديل..." : "جارٍ الحفظ...") : (editingAccountId ? "حفظ التعديل" : "حفظ الحساب")}</button><button type="button" className="secondary" onClick={()=>{setShowAccountForm(false);setEditingAccountId(null);}}>إلغاء</button></div>
           </form>}
+          {accountDeleteError && <p className="error">{accountDeleteError}</p>}
           <div className="project-count">{accounts.length} حساب مسجل</div>
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
-            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button></article>)}</div>}
+            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>

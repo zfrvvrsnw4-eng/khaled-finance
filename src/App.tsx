@@ -50,6 +50,8 @@ export default function App() {
   const [editPersonNotes, setEditPersonNotes] = useState("");
   const [savingPersonEdit, setSavingPersonEdit] = useState(false);
   const [personEditError, setPersonEditError] = useState("");
+  const [deactivatingPersonId, setDeactivatingPersonId] = useState<string | null>(null);
+  const [personDeactivateError, setPersonDeactivateError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -93,7 +95,7 @@ export default function App() {
     let active = true;
     setPeopleLoading(true);
     setPeopleError("");
-    supabase.from("people").select("*").then(({ data, error: queryError }) => {
+    supabase.from("people").select("*").eq("is_active", true).then(({ data, error: queryError }) => {
       if (!active) return;
       if (queryError) setPeopleError("تعذر تحميل الأشخاص. راجع صلاحيات الحساب وسياسات الوصول.");
       else setPeople((data ?? []) as Array<Record<string, unknown>>);
@@ -175,6 +177,25 @@ export default function App() {
       setEditPersonNotes("");
     }
     setSavingPersonEdit(false);
+  }
+
+  async function deactivatePerson(personId: string, personName: string) {
+    if (!supabase) return;
+    const confirmed = window.confirm(`هل أنت متأكد من تعطيل الشخص "${personName}"؟ ستظل حركاته المالية القديمة محفوظة.`);
+    if (!confirmed) return;
+    setDeactivatingPersonId(personId);
+    setPersonDeactivateError("");
+    const { error: deactivateError } = await supabase
+      .from("people")
+      .update({ is_active: false })
+      .eq("id", personId);
+    if (deactivateError) {
+      setPersonDeactivateError(`تعذر تعطيل الشخص: ${deactivateError.message} (code: ${deactivateError.code ?? "غير متاح"})`);
+    } else {
+      setPeople(current => current.filter(person => String(person.id) !== personId));
+      if (editingPersonId === personId) setEditingPersonId(null);
+    }
+    setDeactivatingPersonId(null);
   }
 
   async function signIn(event: FormEvent) {
@@ -288,6 +309,7 @@ export default function App() {
             {personEditError && <p className="error">{personEditError}</p>}
             <div className="form-actions"><button className="primary" disabled={savingPersonEdit || !editPersonName.trim()}>{savingPersonEdit ? "جارٍ حفظ التعديل..." : "حفظ التعديل"}</button><button type="button" className="secondary" onClick={()=>setEditingPersonId(null)}>إلغاء</button></div>
           </form>}
+          {personDeactivateError && <p className="error">{personDeactivateError}</p>}
           <div className="project-count">{people.length} سجل</div>
           {peopleLoading ? <div className="empty-state"><p>جارٍ تحميل الأشخاص...</p></div>
             : peopleError ? <div className="empty-state"><p className="error">{peopleError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
@@ -297,7 +319,7 @@ export default function App() {
               const phone = person.phone ?? person.mobile ?? person.phone_number;
               const kind = person.person_type ?? person.party_type ?? person.type ?? person.role;
               const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
-              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button></article>;
+              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></article>;
             })}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>

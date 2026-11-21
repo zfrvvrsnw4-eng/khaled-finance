@@ -8,13 +8,20 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { full_name: string; role: "owner" | "operator" };
-type Section = "home" | "projects" | "people" | "agreements" | "transactions" | "reports";
+type Section = "home" | "projects" | "people" | "agreements" | "accounts" | "transactions" | "reports";
+
+const accountTypeLabels: Record<string, string> = {
+  cash: "خزينة نقدية", bank: "حساب بنكي", investor_funds: "أموال المستثمرين",
+  project_funds: "أموال المشروعات", personal: "حساب شخصي", asset: "أصول",
+  liability: "التزامات", equity: "حقوق ملكية", revenue: "إيرادات", expense: "مصروفات",
+};
 
 const navItems = [
   { id: "home" as const, label: "الرئيسية", icon: LayoutDashboard },
   { id: "projects" as const, label: "المشروعات", icon: BriefcaseBusiness },
   { id: "people" as const, label: "المستثمرون والأشخاص", icon: Users },
   { id: "agreements" as const, label: "اتفاقيات الاستثمار", icon: ShieldCheck },
+  { id: "accounts" as const, label: "الحسابات", icon: Wallet },
   { id: "transactions" as const, label: "الحركات المالية", icon: Wallet },
   { id: "reports" as const, label: "التقارير", icon: FileBarChart },
 ];
@@ -74,6 +81,19 @@ export default function App() {
   const [terminatingAgreementId, setTerminatingAgreementId] = useState<string | null>(null);
   const [terminationDate, setTerminationDate] = useState("");
   const [terminationError, setTerminationError] = useState("");
+  const [accounts, setAccounts] = useState<Array<Record<string, any>>>([]);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountsError, setAccountsError] = useState("");
+  const [showAccountForm, setShowAccountForm] = useState(false);
+  const [accountName, setAccountName] = useState("");
+  const [accountType, setAccountType] = useState("cash");
+  const [accountNormalBalance, setAccountNormalBalance] = useState("debit");
+  const [accountProjectId, setAccountProjectId] = useState("");
+  const [accountOwnerId, setAccountOwnerId] = useState("");
+  const [accountOpeningBalance, setAccountOpeningBalance] = useState("0");
+  const [accountCategory, setAccountCategory] = useState("");
+  const [savingAccount, setSavingAccount] = useState(false);
+  const [accountSaveError, setAccountSaveError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -147,6 +167,59 @@ export default function App() {
     });
     return () => { active = false; };
   }, [section, session]);
+
+  useEffect(() => {
+    if (section !== "accounts" || !supabase || !session?.user) return;
+    let active = true;
+    setAccountsLoading(true);
+    setAccountsError("");
+    Promise.all([
+      supabase.from("accounts").select("*, projects(project_name), people(full_name)").order("created_at", { ascending: false }),
+      supabase.from("projects").select("id, project_name, description").order("project_name"),
+      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
+    ]).then(([ar, pr, pe]) => {
+      if (!active) return;
+      if (ar.error) setAccountsError("تعذر تحميل الحسابات: " + ar.error.message);
+      else setAccounts(ar.data ?? []);
+      if (!pr.error) setProjects(pr.data ?? []);
+      if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
+      setAccountsLoading(false);
+    });
+    return () => { active = false; };
+  }, [section, session]);
+
+  async function addAccount(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSavingAccount(true);
+    setAccountSaveError("");
+    const requiresProject = accountType === "revenue" || accountType === "expense";
+    const { data, error: insertError } = await supabase.from("accounts").insert({
+      account_name: accountName.trim(),
+      account_type: accountType,
+      normal_balance: accountNormalBalance,
+      project_id: accountProjectId || null,
+      owner_person_id: accountOwnerId || null,
+      currency: "EGP",
+      opening_balance: Number(accountOpeningBalance || 0),
+      account_category: accountCategory.trim() || null,
+      is_active: true,
+    }).select("*, projects(project_name), people(full_name)").single();
+    if (insertError) {
+      setAccountSaveError("تعذر حفظ الحساب: " + insertError.message + " (code: " + (insertError.code ?? "غير متاح") + ")");
+    } else {
+      setAccounts(current => [data, ...current]);
+      setAccountName("");
+      setAccountType("cash");
+      setAccountNormalBalance("debit");
+      setAccountProjectId("");
+      setAccountOwnerId("");
+      setAccountOpeningBalance("0");
+      setAccountCategory("");
+      setShowAccountForm(false);
+    }
+    setSavingAccount(false);
+  }
 
   async function addAgreement(event: FormEvent) {
     event.preventDefault();
@@ -482,6 +555,27 @@ export default function App() {
             : agreementsError ? <div className="empty-state"><p className="error">{agreementsError}</p></div>
             : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
             : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{a.people?.full_name || "مستثمر غير معروف"} — {a.projects?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · حصة الوالد: {a.baba_profit_cut_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div><button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementBabaPct(String(a.baba_profit_cut_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementValidTo(a.valid_to ?? "");setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>{!a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">اترك التاريخ فارغًا إذا كنت تريد إنهاء الاتفاقية دون تحديد تاريخ.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
+        </section> : section === "accounts" ? <section className="panel">
+          <div className="panel-head"><div><h3>الحسابات المالية</h3><p>إدارة الخزائن والبنوك وحسابات المشروعات والأطراف</p></div><button className="primary" type="button" onClick={()=>{setShowAccountForm(v=>!v);setAccountSaveError("");}}><Plus size={17}/> حساب جديد</button></div>
+          {showAccountForm && <form className="project-form" onSubmit={addAccount}>
+            <label>اسم الحساب</label><input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="مثلاً: الخزينة الرئيسية" required maxLength={150}/>
+            <label>نوع الحساب</label><select value={accountType} onChange={e=>{setAccountType(e.target.value);setAccountProjectId("");}} required>
+              <option value="cash">خزينة نقدية</option><option value="bank">حساب بنكي</option><option value="investor_funds">أموال المستثمرين</option><option value="project_funds">أموال المشروعات</option><option value="personal">حساب شخصي</option><option value="asset">أصول</option><option value="liability">التزامات</option><option value="equity">حقوق ملكية</option><option value="revenue">إيرادات</option><option value="expense">مصروفات</option>
+            </select>
+            <label>طبيعة الرصيد</label><select value={accountNormalBalance} onChange={e=>setAccountNormalBalance(e.target.value)} required><option value="debit">مدين</option><option value="credit">دائن</option></select>
+            {(accountType === "revenue" || accountType === "expense") && <><label>المشروع المرتبط (إجباري)</label><select value={accountProjectId} onChange={e=>setAccountProjectId(e.target.value)} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select></>}
+            <label>الشخص / المستثمر المرتبط (اختياري)</label><select value={accountOwnerId} onChange={e=>setAccountOwnerId(e.target.value)}><option value="">بدون ربط بشخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
+            <label>الرصيد الافتتاحي (جنيه)</label><input type="number" min="0" step="0.01" value={accountOpeningBalance} onChange={e=>setAccountOpeningBalance(e.target.value)} required/>
+            <label>تصنيف إضافي (اختياري)</label><input value={accountCategory} onChange={e=>setAccountCategory(e.target.value)} placeholder="مثلاً: تشغيل أو استثمار" maxLength={80}/>
+            {accountSaveError && <p className="error">{accountSaveError}</p>}
+            {(accountType === "revenue" || accountType === "expense") && projects.length === 0 && <p className="error">لازم تسجل مشروعًا أولًا لإنشاء حساب إيرادات أو مصروفات.</p>}
+            <div className="form-actions"><button className="primary" disabled={savingAccount || !accountName.trim() || ((accountType === "revenue" || accountType === "expense") && (!accountProjectId || projects.length === 0))}>{savingAccount ? "جارٍ الحفظ..." : "حفظ الحساب"}</button><button type="button" className="secondary" onClick={()=>setShowAccountForm(false)}>إلغاء</button></div>
+          </form>}
+          <div className="project-count">{accounts.length} حساب مسجل</div>
+          {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
+            : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
+            : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
+            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div></article>)}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>

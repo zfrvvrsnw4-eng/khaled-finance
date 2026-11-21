@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import {
+  Activity, ArrowDownLeft, ArrowUpLeft, BriefcaseBusiness, ChartNoAxesCombined,
+  ChevronLeft, CircleHelp, FileBarChart, LayoutDashboard, LogOut, Menu,
+  Plus, Settings, ShieldCheck, Users, Wallet, X
+} from "lucide-react";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
+
+type Profile = { full_name: string; role: "owner" | "operator" };
+type Section = "home" | "projects" | "people" | "transactions" | "reports";
+
+const navItems = [
+  { id: "home" as const, label: "الرئيسية", icon: LayoutDashboard },
+  { id: "projects" as const, label: "المشروعات", icon: BriefcaseBusiness },
+  { id: "people" as const, label: "المستثمرون والأشخاص", icon: Users },
+  { id: "transactions" as const, label: "الحركات المالية", icon: Wallet },
+  { id: "reports" as const, label: "التقارير", icon: FileBarChart },
+];
+
+export default function App() {
+  const [session, setSession] = useState<any>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [section, setSection] = useState<Section>("home");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    async function loadProfile() {
+      if (!supabase || !session?.user) { setProfile(null); return; }
+      const { data, error: profileError } = await supabase
+        .from("user_profiles")
+        .select("full_name, role")
+        .eq("id", session.user.id)
+        .single();
+      if (profileError) setError("تعذر تحميل بيانات المستخدم. راجع صلاحيات user_profiles.");
+      else setProfile(data as Profile);
+    }
+    loadProfile();
+  }, [session]);
+
+  async function signIn(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError("");
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    if (signInError) setError("تعذر تسجيل الدخول. راجع البريد الإلكتروني وكلمة المرور.");
+    setBusy(false);
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setProfile(null);
+  }
+
+  if (!isSupabaseConfigured) {
+    return <div className="setup-screen" dir="rtl">
+      <div className="setup-card">
+        <div className="brand-mark">KF</div>
+        <p className="eyebrow">KHALED FINANCE</p>
+        <h1>نظامك المالي.. تحت سيطرتك</h1>
+        <p className="muted">تم تجهيز أساس التطبيق. يتبقى ربط بيانات مشروع Supabase من خلال إعدادات النشر الآمنة.</p>
+        <div className="setup-note"><ShieldCheck size={20}/><span>لن نضع كلمة مرور أو مفتاح Service Role داخل التطبيق.</span></div>
+      </div>
+    </div>;
+  }
+
+  if (!session) return <main className="login-page" dir="rtl">
+    <section className="login-brand">
+      <div className="brand-mark large">KF</div>
+      <p className="eyebrow">KHALED FINANCE</p>
+      <h1>إدارة مالية أوضح.<br/>وقرارات أذكى.</h1>
+      <p>منصة واحدة لمتابعة المشروعات، المستثمرين، والحسابات.</p>
+      <div className="login-decoration"><div/><div/><div/></div>
+    </section>
+    <section className="login-panel">
+      <form className="login-card" onSubmit={signIn}>
+        <span className="welcome">مرحباً بعودتك</span>
+        <h2>تسجيل الدخول</h2>
+        <p className="muted">استخدم الحساب الذي تم إنشاؤه لك في النظام.</p>
+        <label>البريد الإلكتروني</label>
+        <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required />
+        <label>كلمة المرور</label>
+        <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="أدخل كلمة المرور" required />
+        {error && <p className="error">{error}</p>}
+        <button className="primary full" disabled={busy}>{busy ? "جارٍ الدخول..." : "دخول آمن"}</button>
+        <p className="security"><ShieldCheck size={15}/> تسجيل الدخول محمي بواسطة Supabase</p>
+      </form>
+    </section>
+  </main>;
+
+  const title = navItems.find(item => item.id === section)?.label ?? "الرئيسية";
+  return <div className="app-shell" dir="rtl">
+    {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
+    <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
+      <div className="sidebar-brand"><div className="brand-mark">KF</div><div><b>Khaled Finance</b><small>الإدارة المالية</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
+      <div className="nav-caption">القائمة الرئيسية</div>
+      <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setMobileMenu(false)}}><item.icon size={19}/><span>{item.label}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
+      <div className="sidebar-bottom"><button className="nav-link"><Settings size={19}/><span>الإعدادات</span></button><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</small></div><button className="icon-btn" onClick={signOut} title="تسجيل الخروج"><LogOut size={17}/></button></div></div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Khaled Finance</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> اتصال آمن</span><button className="icon-btn"><CircleHelp/></button></div></header>
+      <div className="page-content">
+        <div className="page-heading"><div><p className="eyebrow">لوحة التحكم</p><h1>{section==="home" ? "أهلاً بيك في خالد فاينانس" : title}</h1><p className="muted">تابع وضعك المالي وحركة مشروعاتك من مكان واحد.</p></div><button className="primary" onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button></div>
+        {section==="home" ? <>
+          <div className="welcome-banner"><div><span>نظرة عامة</span><h2>كل تفاصيل شغلك في صورة واحدة</h2><p>ابدأ بمتابعة المشروعات والحسابات والتقارير.</p></div><div className="banner-icon"><ChartNoAxesCombined size={48}/></div></div>
+          <div className="stats-grid">
+            <Stat icon={<BriefcaseBusiness/>} label="المشروعات النشطة" value="—" tone="blue"/>
+            <Stat icon={<Users/>} label="الأشخاص والمستثمرون" value="—" tone="purple"/>
+            <Stat icon={<ArrowDownLeft/>} label="إجمالي الإيرادات" value="—" tone="green"/>
+            <Stat icon={<ArrowUpLeft/>} label="إجمالي المصروفات" value="—" tone="orange"/>
+          </div>
+          <div className="content-grid"><section className="panel"><div className="panel-head"><div><h3>آخر الحركات المالية</h3><p>الحركات المسجلة في النظام</p></div><button className="text-button" onClick={()=>setSection("transactions")}>عرض الكل <ChevronLeft size={15}/></button></div><div className="empty-state"><div className="empty-icon"><Activity/></div><b>لا توجد حركات معروضة حتى الآن</b><p>ستظهر الحركات بعد ربط البيانات وتسجيلها.</p></div></section><section className="panel"><div className="panel-head"><div><h3>حالة النظام</h3><p>حسابك وصلاحياتك</p></div><ShieldCheck className="green-icon"/></div><div className="status-row"><span>المستخدم</span><b>{profile?.full_name || "—"}</b></div><div className="status-row"><span>الصلاحية</span><b>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</b></div><div className="status-row"><span>قاعدة البيانات</span><b className="status-ok">متصلة</b></div></section></div>
+        </> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
+        <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
+      </div>
+    </main>
+  </div>;
+}
+
+function Stat({icon,label,value,tone}:{icon:React.ReactNode;label:string;value:string;tone:string}) {
+  return <div className="stat-card"><div className={"stat-icon "+tone}>{icon}</div><div><span>{label}</span><strong>{value}</strong></div></div>;
+}

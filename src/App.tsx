@@ -8,7 +8,7 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { full_name: string; role: "owner" | "operator" };
-type Section = "home" | "projects" | "people" | "agreements" | "accounts" | "transactions" | "reports";
+type Section = "home" | "projects" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "reports";
 
 const accountTypeLabels: Record<string, string> = {
   cash: "خزينة نقدية", bank: "حساب بنكي", investor_funds: "أموال المستثمرين",
@@ -21,6 +21,7 @@ const navItems = [
   { id: "projects" as const, label: "المشروعات", icon: BriefcaseBusiness },
   { id: "people" as const, label: "المستثمرون والأشخاص", icon: Users },
   { id: "agreements" as const, label: "اتفاقيات الاستثمار", icon: ShieldCheck },
+  { id: "settlements" as const, label: "التسويات المالية", icon: FileBarChart },
   { id: "accounts" as const, label: "الحسابات", icon: Wallet },
   { id: "transactions" as const, label: "الحركات المالية", icon: Wallet },
   { id: "reports" as const, label: "التقارير", icon: FileBarChart },
@@ -103,6 +104,9 @@ export default function App() {
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
   const [accountDeleteError, setAccountDeleteError] = useState("");
+  const [settlements, setSettlements] = useState<Array<Record<string, any>>>([]);
+  const [settlementsLoading, setSettlementsLoading] = useState(false);
+  const [settlementsError, setSettlementsError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -194,6 +198,23 @@ export default function App() {
       if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setAccountsLoading(false);
     });
+    return () => { active = false; };
+  }, [section, session]);
+
+  useEffect(() => {
+    if (section !== "settlements" || !supabase || !session?.user) return;
+    let active = true;
+    setSettlementsLoading(true);
+    setSettlementsError("");
+    supabase.from("project_settlements")
+      .select("*, projects(project_name)")
+      .order("created_at", { ascending: false })
+      .then(({ data, error: queryError }) => {
+        if (!active) return;
+        if (queryError) setSettlementsError("تعذر تحميل التسويات: " + queryError.message + " (code: " + (queryError.code ?? "غير متاح") + ")");
+        else setSettlements(data ?? []);
+        setSettlementsLoading(false);
+      });
     return () => { active = false; };
   }, [section, session]);
 
@@ -659,6 +680,23 @@ export default function App() {
             : agreementsError ? <div className="empty-state"><p className="error">{agreementsError}</p></div>
             : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
             : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{a.people?.full_name || "مستثمر غير معروف"} — {a.projects?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · حصة الوالد: {a.baba_profit_cut_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div><button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementBabaPct(String(a.baba_profit_cut_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementValidTo(a.valid_to ?? "");setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>{!a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء الاتفاقية</button>}<button type="button" className="secondary" disabled={deletingAgreementId === a.id} onClick={()=>deleteAgreement(a.id, (a.people?.full_name || "مستثمر غير معروف") + " — " + (a.projects?.project_name || "مشروع غير معروف"))}>{deletingAgreementId === a.id ? "جارٍ الحذف..." : "حذف"}</button>{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">اترك التاريخ فارغًا إذا كنت تريد إنهاء الاتفاقية دون تحديد تاريخ.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
+        </section> : section === "settlements" ? <section className="panel">
+          <div className="panel-head"><div><h3>التسويات المالية</h3><p>مراجعة فترات المشروعات وحالة كل تسوية</p></div></div>
+          <div className="project-count">{settlements.length} تسوية مسجلة</div>
+          <p className="muted">هذه الشاشة للعرض والمراجعة فقط في المرحلة الأولى. لن يتم تعديل أو اعتماد أو حذف أي تسوية قبل تجهيز ضوابطها المحاسبية.</p>
+          {settlementsLoading ? <div className="empty-state"><p>جارٍ تحميل التسويات...</p></div>
+            : settlementsError ? <div className="empty-state"><p className="error">{settlementsError}</p></div>
+            : settlements.length === 0 ? <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>لا توجد تسويات مسجلة</b><p>ستظهر التسويات هنا بعد إنشاء أول تسوية.</p></div>
+            : <div className="project-list">{settlements.map(item => <article className="project-row" key={item.id}>
+                <div className="empty-icon"><FileBarChart/></div>
+                <div className="person-details">
+                  <b>{item.projects?.project_name || "مشروع غير معروف"}</b>
+                  <p>الفترة: {item.period_start} إلى {item.period_end}</p>
+                  <p>الحالة: {item.status === "draft" ? "مسودة" : item.status === "approved" ? "معتمدة" : item.status}</p>
+                  <p>الربح: {Number(item.total_project_profit || 0).toLocaleString("ar-EG")} جنيه · الخسارة: {Number(item.total_project_loss || 0).toLocaleString("ar-EG")} جنيه</p>
+                  {item.approved_at && <p>تاريخ الاعتماد: {new Date(item.approved_at).toLocaleString("ar-EG")}</p>}
+                </div>
+              </article>)}</div>}
         </section> : section === "accounts" ? <section className="panel">
           <div className="panel-head"><div><h3>الحسابات المالية</h3><p>إدارة الخزائن والبنوك وحسابات المشروعات والأطراف</p></div><button className="primary" type="button" onClick={()=>{setEditingAccountId(null);setShowAccountForm(v=>!v);setAccountSaveError("");}}><Plus size={17}/> حساب جديد</button></div>
           {showAccountForm && <form className="project-form" onSubmit={saveAccount}>

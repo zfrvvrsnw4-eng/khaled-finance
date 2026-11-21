@@ -136,9 +136,9 @@ export default function App() {
       if (ar.error) setAgreementsError("تعذر تحميل الاتفاقيات: " + ar.error.message);
       else setAgreements(ar.data ?? []);
       if (pr.error) setProjectsError("تعذر تحميل المشروعات: " + pr.error.message);
-      else setProjects(pr.data ?? []);
+      else setProjects((pr.data ?? []).map(p => ({ id: p.id, project_name: p.project_name, description: null })));
       if (pe.error) setPeopleError("تعذر تحميل المستثمرين: " + pe.error.message);
-      else setPeople(pe.data ?? []);
+      else setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setAgreementsLoading(false);
     });
     return () => { active = false; };
@@ -412,7 +412,7 @@ export default function App() {
           <div className="panel-head"><div><h3>اتفاقيات الاستثمار</h3><p>ربط المستثمر بالمشروع وتسجيل رأس المال ونسب التوزيع</p></div><button className="primary" onClick={()=>{setShowAgreementForm(v=>!v);setAgreementSaveError("");}}><Plus size={17}/> اتفاقية جديدة</button></div>
           {showAgreementForm && <form className="project-form" onSubmit={addAgreement}>
             <label>المشروع</label><select value={agreementProjectId} onChange={e=>setAgreementProjectId(e.target.value)} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
-            <label>المستثمر</label><select value={agreementPersonId} onChange={e=>setAgreementPersonId(e.target.value)} required><option value="">اختر المستثمر</option>{people.filter(p=>p.is_active !== false).map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+            <label>المستثمر</label><select value={agreementPersonId} onChange={e=>setAgreementPersonId(e.target.value)} required><option value="">اختر المستثمر</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
             <label>رأس المال</label><input type="number" min="0.01" step="0.01" value={agreementCapital} onChange={e=>setAgreementCapital(e.target.value)} required placeholder="المبلغ"/>
             <label>نسبة ربح المستثمر % (اختياري)</label><input type="number" min="0" max="100" step="0.01" value={agreementProfitPct} onChange={e=>setAgreementProfitPct(e.target.value)} placeholder="مثلاً 25"/>
             <label>نسبة خسارة المستثمر % (اختياري)</label><input type="number" min="0" max="100" step="0.01" value={agreementLossPct} onChange={e=>setAgreementLossPct(e.target.value)} placeholder="مثلاً 20"/>

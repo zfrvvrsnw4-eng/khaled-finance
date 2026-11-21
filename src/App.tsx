@@ -8,12 +8,13 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { full_name: string; role: "owner" | "operator" };
-type Section = "home" | "projects" | "people" | "transactions" | "reports";
+type Section = "home" | "projects" | "people" | "agreements" | "transactions" | "reports";
 
 const navItems = [
   { id: "home" as const, label: "الرئيسية", icon: LayoutDashboard },
   { id: "projects" as const, label: "المشروعات", icon: BriefcaseBusiness },
   { id: "people" as const, label: "المستثمرون والأشخاص", icon: Users },
+  { id: "agreements" as const, label: "اتفاقيات الاستثمار", icon: ShieldCheck },
   { id: "transactions" as const, label: "الحركات المالية", icon: Wallet },
   { id: "reports" as const, label: "التقارير", icon: FileBarChart },
 ];
@@ -53,6 +54,22 @@ export default function App() {
   const [personEditError, setPersonEditError] = useState("");
   const [deactivatingPersonId, setDeactivatingPersonId] = useState<string | null>(null);
   const [personDeactivateError, setPersonDeactivateError] = useState("");
+  const [agreements, setAgreements] = useState<Array<Record<string, any>>>([]);
+  const [agreementsLoading, setAgreementsLoading] = useState(false);
+  const [agreementsError, setAgreementsError] = useState("");
+  const [showAgreementForm, setShowAgreementForm] = useState(false);
+  const [agreementProjectId, setAgreementProjectId] = useState("");
+  const [agreementPersonId, setAgreementPersonId] = useState("");
+  const [agreementCapital, setAgreementCapital] = useState("");
+  const [agreementProfitPct, setAgreementProfitPct] = useState("");
+  const [agreementLossPct, setAgreementLossPct] = useState("");
+  const [agreementBabaPct, setAgreementBabaPct] = useState("0");
+  const [agreementDate, setAgreementDate] = useState(new Date().toISOString().slice(0,10));
+  const [agreementValidFrom, setAgreementValidFrom] = useState(new Date().toISOString().slice(0,10));
+  const [agreementValidTo, setAgreementValidTo] = useState("");
+  const [agreementNotes, setAgreementNotes] = useState("");
+  const [savingAgreement, setSavingAgreement] = useState(false);
+  const [agreementSaveError, setAgreementSaveError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -104,6 +121,59 @@ export default function App() {
     });
     return () => { active = false; };
   }, [section, session, peopleView]);
+
+  useEffect(() => {
+    if (section !== "agreements" || !supabase || !session?.user) return;
+    let active = true;
+    setAgreementsLoading(true);
+    setAgreementsError("");
+    Promise.all([
+      supabase.from("agreements").select("*, projects(project_name), people(full_name)").order("created_at", { ascending: false }),
+      supabase.from("projects").select("id, project_name").order("project_name"),
+      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
+    ]).then(([ar, pr, pe]) => {
+      if (!active) return;
+      if (ar.error) setAgreementsError("تعذر تحميل الاتفاقيات: " + ar.error.message);
+      else setAgreements(ar.data ?? []);
+      if (pr.error) setProjectsError("تعذر تحميل المشروعات: " + pr.error.message);
+      else setProjects(pr.data ?? []);
+      if (pe.error) setPeopleError("تعذر تحميل المستثمرين: " + pe.error.message);
+      else setPeople(pe.data ?? []);
+      setAgreementsLoading(false);
+    });
+    return () => { active = false; };
+  }, [section, session]);
+
+  async function addAgreement(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSavingAgreement(true);
+    setAgreementSaveError("");
+    const { data, error: insertError } = await supabase.from("agreements").insert({
+      project_id: agreementProjectId,
+      person_id: agreementPersonId,
+      capital_amount: Number(agreementCapital),
+      investor_profit_allocation_pct: agreementProfitPct === "" ? null : Number(agreementProfitPct),
+      investor_loss_allocation_pct: agreementLossPct === "" ? null : Number(agreementLossPct),
+      baba_profit_cut_pct: Number(agreementBabaPct || 0),
+      agreement_date: agreementDate,
+      valid_from: agreementValidFrom,
+      valid_to: agreementValidTo || null,
+      notes: agreementNotes.trim() || null,
+    }).select("*, projects(project_name), people(full_name)").single();
+    if (insertError) {
+      setAgreementSaveError("تعذر حفظ الاتفاقية: " + insertError.message + " (code: " + (insertError.code ?? "غير متاح") + ")");
+    } else {
+      setAgreements(current => [data, ...current]);
+      setShowAgreementForm(false);
+      setAgreementProjectId(""); setAgreementPersonId(""); setAgreementCapital("");
+      setAgreementProfitPct(""); setAgreementLossPct(""); setAgreementBabaPct("0");
+      setAgreementDate(new Date().toISOString().slice(0,10));
+      setAgreementValidFrom(new Date().toISOString().slice(0,10));
+      setAgreementValidTo(""); setAgreementNotes("");
+    }
+    setSavingAgreement(false);
+  }
 
   async function addProject(event: FormEvent) {
     event.preventDefault();
@@ -338,6 +408,28 @@ export default function App() {
               const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
               return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></> : <button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>}</article>;
             })}</div>}
+        </section> : section === "agreements" ? <section className="panel">
+          <div className="panel-head"><div><h3>اتفاقيات الاستثمار</h3><p>ربط المستثمر بالمشروع وتسجيل رأس المال ونسب التوزيع</p></div><button className="primary" onClick={()=>{setShowAgreementForm(v=>!v);setAgreementSaveError("");}}><Plus size={17}/> اتفاقية جديدة</button></div>
+          {showAgreementForm && <form className="project-form" onSubmit={addAgreement}>
+            <label>المشروع</label><select value={agreementProjectId} onChange={e=>setAgreementProjectId(e.target.value)} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
+            <label>المستثمر</label><select value={agreementPersonId} onChange={e=>setAgreementPersonId(e.target.value)} required><option value="">اختر المستثمر</option>{people.filter(p=>p.is_active !== false).map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+            <label>رأس المال</label><input type="number" min="0.01" step="0.01" value={agreementCapital} onChange={e=>setAgreementCapital(e.target.value)} required placeholder="المبلغ"/>
+            <label>نسبة ربح المستثمر % (اختياري)</label><input type="number" min="0" max="100" step="0.01" value={agreementProfitPct} onChange={e=>setAgreementProfitPct(e.target.value)} placeholder="مثلاً 25"/>
+            <label>نسبة خسارة المستثمر % (اختياري)</label><input type="number" min="0" max="100" step="0.01" value={agreementLossPct} onChange={e=>setAgreementLossPct(e.target.value)} placeholder="مثلاً 20"/>
+            <label>نسبة حصة الوالد من الربح %</label><input type="number" min="0" max="100" step="0.01" value={agreementBabaPct} onChange={e=>setAgreementBabaPct(e.target.value)} required/>
+            <label>تاريخ الاتفاقية</label><input type="date" value={agreementDate} onChange={e=>setAgreementDate(e.target.value)} required/>
+            <label>بداية سريان الاتفاقية</label><input type="date" value={agreementValidFrom} onChange={e=>setAgreementValidFrom(e.target.value)} required/>
+            <label>نهاية السريان (اختياري)</label><input type="date" value={agreementValidTo} onChange={e=>setAgreementValidTo(e.target.value)}/>
+            <label>ملاحظات (اختياري)</label><textarea value={agreementNotes} onChange={e=>setAgreementNotes(e.target.value)} rows={3}/>
+            {agreementSaveError && <p className="error">{agreementSaveError}</p>}
+            {(projects.length===0 || people.filter(p=>p.is_active !== false).length===0) && <p className="error">لازم يكون فيه مشروع ومستثمر نشط مسجلين قبل إنشاء الاتفاقية.</p>}
+            <div className="form-actions"><button className="primary" disabled={savingAgreement || !agreementProjectId || !agreementPersonId || !agreementCapital || projects.length===0 || people.filter(p=>p.is_active !== false).length===0}>{savingAgreement ? "جارٍ الحفظ..." : "حفظ الاتفاقية"}</button><button type="button" className="secondary" onClick={()=>setShowAgreementForm(false)}>إلغاء</button></div>
+          </form>}
+          <div className="project-count">{agreements.length} اتفاقية مسجلة</div>
+          {agreementsLoading ? <div className="empty-state"><p>جارٍ تحميل الاتفاقيات...</p></div>
+            : agreementsError ? <div className="empty-state"><p className="error">{agreementsError}</p></div>
+            : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
+            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{a.people?.full_name || "مستثمر غير معروف"} — {a.projects?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · حصة الوالد: {a.baba_profit_cut_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p></div></article>)}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>

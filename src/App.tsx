@@ -83,6 +83,8 @@ export default function App() {
   const [agreementSaveError, setAgreementSaveError] = useState("");
   const [editingAgreementId, setEditingAgreementId] = useState<string | null>(null);
   const [terminatingAgreementId, setTerminatingAgreementId] = useState<string | null>(null);
+  const [deletingAgreementId, setDeletingAgreementId] = useState<string | null>(null);
+  const [agreementDeleteError, setAgreementDeleteError] = useState("");
   const [terminationDate, setTerminationDate] = useState("");
   const [terminationError, setTerminationError] = useState("");
   const [accounts, setAccounts] = useState<Array<Record<string, any>>>([]);
@@ -485,6 +487,30 @@ export default function App() {
     setDeactivatingPersonId(null);
   }
 
+  async function deleteAgreement(agreementId: string, agreementName: string) {
+    if (!supabase) return;
+    const confirmed = window.confirm(`هل أنت متأكد من حذف الاتفاقية "${agreementName}" نهائيًا؟ إذا كانت مرتبطة بلقطة تسوية محفوظة فلن تسمح قاعدة البيانات بالحذف.`);
+    if (!confirmed) return;
+    setDeletingAgreementId(agreementId);
+    setAgreementDeleteError("");
+    const { error: deleteError } = await supabase.from("agreements").delete().eq("id", agreementId);
+    if (deleteError) {
+      if (deleteError.code === "23503") {
+        setAgreementDeleteError("لا يمكن حذف هذه الاتفاقية لأنها مرتبطة بلقطة تسوية محفوظة. احتفظ بها كسجل تاريخي.");
+      } else {
+        setAgreementDeleteError(`تعذر حذف الاتفاقية: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
+      }
+    } else {
+      setAgreements(current => current.filter(agreement => String(agreement.id) !== agreementId));
+      if (editingAgreementId === agreementId) {
+        setEditingAgreementId(null);
+        setShowAgreementForm(false);
+      }
+      if (terminatingAgreementId === agreementId) setTerminatingAgreementId(null);
+    }
+    setDeletingAgreementId(null);
+  }
+
   async function signIn(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
@@ -627,11 +653,12 @@ export default function App() {
             {(projects.length===0 || people.filter(p=>p.is_active !== false).length===0) && <p className="error">لازم يكون فيه مشروع ومستثمر نشط مسجلين قبل إنشاء الاتفاقية.</p>}
             <div className="form-actions"><button className="primary" disabled={savingAgreement || !agreementProjectId || !agreementPersonId || !agreementCapital || projects.length===0 || people.filter(p=>p.is_active !== false).length===0}>{savingAgreement ? "جارٍ الحفظ..." : editingAgreementId ? "حفظ التعديل" : "حفظ الاتفاقية"}</button><button type="button" className="secondary" onClick={()=>{setShowAgreementForm(false);setEditingAgreementId(null);}}>إلغاء</button></div>
           </form>}
+          {agreementDeleteError && <p className="error">{agreementDeleteError}</p>}
           <div className="project-count">{agreements.length} اتفاقية مسجلة</div>
           {agreementsLoading ? <div className="empty-state"><p>جارٍ تحميل الاتفاقيات...</p></div>
             : agreementsError ? <div className="empty-state"><p className="error">{agreementsError}</p></div>
             : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
-            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{a.people?.full_name || "مستثمر غير معروف"} — {a.projects?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · حصة الوالد: {a.baba_profit_cut_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div><button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementBabaPct(String(a.baba_profit_cut_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementValidTo(a.valid_to ?? "");setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>{!a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">اترك التاريخ فارغًا إذا كنت تريد إنهاء الاتفاقية دون تحديد تاريخ.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
+            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{a.people?.full_name || "مستثمر غير معروف"} — {a.projects?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · حصة الوالد: {a.baba_profit_cut_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div><button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementBabaPct(String(a.baba_profit_cut_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementValidTo(a.valid_to ?? "");setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>{!a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء الاتفاقية</button>}<button type="button" className="secondary" disabled={deletingAgreementId === a.id} onClick={()=>deleteAgreement(a.id, (a.people?.full_name || "مستثمر غير معروف") + " — " + (a.projects?.project_name || "مشروع غير معروف"))}>{deletingAgreementId === a.id ? "جارٍ الحذف..." : "حذف"}</button>{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">اترك التاريخ فارغًا إذا كنت تريد إنهاء الاتفاقية دون تحديد تاريخ.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
         </section> : section === "accounts" ? <section className="panel">
           <div className="panel-head"><div><h3>الحسابات المالية</h3><p>إدارة الخزائن والبنوك وحسابات المشروعات والأطراف</p></div><button className="primary" type="button" onClick={()=>{setEditingAccountId(null);setShowAccountForm(v=>!v);setAccountSaveError("");}}><Plus size={17}/> حساب جديد</button></div>
           {showAccountForm && <form className="project-form" onSubmit={saveAccount}>

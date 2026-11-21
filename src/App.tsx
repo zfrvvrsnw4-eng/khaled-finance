@@ -27,6 +27,9 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [projects, setProjects] = useState<Array<{id:string; project_name:string; description:string|null}>>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -50,6 +53,20 @@ export default function App() {
     }
     loadProfile();
   }, [session]);
+
+  useEffect(() => {
+    if (section !== "projects" || !supabase || !session?.user) return;
+    let active = true;
+    setProjectsLoading(true);
+    setProjectsError("");
+    supabase.from("projects").select("id, project_name, description").then(({ data, error: queryError }) => {
+      if (!active) return;
+      if (queryError) setProjectsError("تعذر تحميل المشروعات. راجع صلاحيات الحساب.");
+      else setProjects(data ?? []);
+      setProjectsLoading(false);
+    });
+    return () => { active = false; };
+  }, [section, session]);
 
   async function signIn(event: FormEvent) {
     event.preventDefault();
@@ -124,7 +141,13 @@ export default function App() {
             <Stat icon={<ArrowUpLeft/>} label="إجمالي المصروفات" value="—" tone="orange"/>
           </div>
           <div className="content-grid"><section className="panel"><div className="panel-head"><div><h3>آخر الحركات المالية</h3><p>الحركات المسجلة في النظام</p></div><button className="text-button" onClick={()=>setSection("transactions")}>عرض الكل <ChevronLeft size={15}/></button></div><div className="empty-state"><div className="empty-icon"><Activity/></div><b>لا توجد حركات معروضة حتى الآن</b><p>ستظهر الحركات بعد ربط البيانات وتسجيلها.</p></div></section><section className="panel"><div className="panel-head"><div><h3>حالة النظام</h3><p>حسابك وصلاحياتك</p></div><ShieldCheck className="green-icon"/></div><div className="status-row"><span>المستخدم</span><b>{profile?.full_name || "—"}</b></div><div className="status-row"><span>الصلاحية</span><b>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</b></div><div className="status-row"><span>قاعدة البيانات</span><b className="status-ok">متصلة</b></div></section></div>
-        </> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
+        </> : section === "projects" ? <section className="panel">
+          <div className="panel-head"><div><h3>المشروعات المسجلة</h3><p>بيانات المشروعات المحفوظة في قاعدة البيانات</p></div><span className="coming-soon">{projects.length} مشروع</span></div>
+          {projectsLoading ? <div className="empty-state"><p>جارٍ تحميل المشروعات...</p></div>
+            : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
+            : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>عند إضافة مشروع سيظهر هنا.</p></div>
+            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p></div></article>)}</div>}
+        </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>
     </main>

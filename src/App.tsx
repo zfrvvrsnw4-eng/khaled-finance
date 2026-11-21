@@ -63,6 +63,8 @@ export default function App() {
   const [personEditError, setPersonEditError] = useState("");
   const [deactivatingPersonId, setDeactivatingPersonId] = useState<string | null>(null);
   const [personDeactivateError, setPersonDeactivateError] = useState("");
+  const [deletingPersonId, setDeletingPersonId] = useState<string | null>(null);
+  const [personDeleteError, setPersonDeleteError] = useState("");
   const [agreements, setAgreements] = useState<Array<Record<string, any>>>([]);
   const [agreementsLoading, setAgreementsLoading] = useState(false);
   const [agreementsError, setAgreementsError] = useState("");
@@ -447,6 +449,26 @@ export default function App() {
     setDeactivatingPersonId(null);
   }
 
+  async function deletePerson(personId: string, personName: string) {
+    if (!supabase) return;
+    const confirmed = window.confirm(`هل أنت متأكد من حذف الشخص "${personName}" نهائيًا؟ لا يمكن حذف الشخص إذا كان مرتبطًا بحساب أو اتفاقية أو حركة أو سجل تسوية.`);
+    if (!confirmed) return;
+    setDeletingPersonId(personId);
+    setPersonDeleteError("");
+    const { error: deleteError } = await supabase.from("people").delete().eq("id", personId);
+    if (deleteError) {
+      if (deleteError.code === "23503") {
+        setPersonDeleteError("لا يمكن حذف هذا الشخص لأنه مرتبط بسجلات مالية أو اتفاقيات. يمكنك تعطيله بدلًا من حذفه.");
+      } else {
+        setPersonDeleteError(`تعذر حذف الشخص: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
+      }
+    } else {
+      setPeople(current => current.filter(person => String(person.id) !== personId));
+      if (editingPersonId === personId) setEditingPersonId(null);
+    }
+    setDeletingPersonId(null);
+  }
+
   async function reactivatePerson(personId: string) {
     if (!supabase) return;
     setDeactivatingPersonId(personId);
@@ -576,6 +598,7 @@ export default function App() {
             <div className="form-actions"><button className="primary" disabled={savingPersonEdit || !editPersonName.trim()}>{savingPersonEdit ? "جارٍ حفظ التعديل..." : "حفظ التعديل"}</button><button type="button" className="secondary" onClick={()=>setEditingPersonId(null)}>إلغاء</button></div>
           </form>}
           {personDeactivateError && <p className="error">{personDeactivateError}</p>}
+          {personDeleteError && <p className="error">{personDeleteError}</p>}
           <div className="project-count">{people.length} {peopleView === "active" ? "شخص نشط" : "شخص غير نشط"}</div>
           {peopleLoading ? <div className="empty-state"><p>جارٍ تحميل الأشخاص...</p></div>
             : peopleError ? <div className="empty-state"><p className="error">{peopleError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
@@ -585,7 +608,7 @@ export default function App() {
               const phone = person.phone ?? person.mobile ?? person.phone_number;
               const kind = person.person_type ?? person.party_type ?? person.type ?? person.role;
               const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
-              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></> : <button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>}</article>;
+              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></> : <button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>}<button className="secondary" type="button" disabled={deletingPersonId === String(person.id)} onClick={()=>deletePerson(String(person.id), titleText)}>{deletingPersonId === String(person.id) ? "جارٍ الحذف..." : "حذف"}</button></article>;
             })}</div>}
         </section> : section === "agreements" ? <section className="panel">
           <div className="panel-head"><div><h3>اتفاقيات الاستثمار</h3><p>ربط المستثمر بالمشروع وتسجيل رأس المال ونسب التوزيع</p></div><button className="primary" onClick={()=>{setEditingAgreementId(null);setShowAgreementForm(v=>!v);setAgreementSaveError("");}}><Plus size={17}/> اتفاقية جديدة</button></div>

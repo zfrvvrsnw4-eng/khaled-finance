@@ -36,6 +36,7 @@ export default function App() {
   const [savingProject, setSavingProject] = useState(false);
   const [projectSaveError, setProjectSaveError] = useState("");
   const [people, setPeople] = useState<Array<Record<string, unknown>>>([]);
+  const [peopleView, setPeopleView] = useState<"active" | "inactive">("active");
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [peopleError, setPeopleError] = useState("");
   const [showPersonForm, setShowPersonForm] = useState(false);
@@ -68,7 +69,7 @@ export default function App() {
       const { data, error: profileError } = await supabase
         .from("user_profiles")
         .select("full_name, role")
-        .eq("id", session.user.id)
+        .eq("user_id", session.user.id)
         .single();
       if (profileError) setError("تعذر تحميل بيانات المستخدم. راجع صلاحيات user_profiles.");
       else setProfile(data as Profile);
@@ -95,14 +96,14 @@ export default function App() {
     let active = true;
     setPeopleLoading(true);
     setPeopleError("");
-    supabase.from("people").select("*").eq("is_active", true).then(({ data, error: queryError }) => {
+    supabase.from("people").select("*").eq("is_active", peopleView === "active").then(({ data, error: queryError }) => {
       if (!active) return;
       if (queryError) setPeopleError("تعذر تحميل الأشخاص. راجع صلاحيات الحساب وسياسات الوصول.");
       else setPeople((data ?? []) as Array<Record<string, unknown>>);
       setPeopleLoading(false);
     });
     return () => { active = false; };
-  }, [section, session]);
+  }, [section, session, peopleView]);
 
   async function addProject(event: FormEvent) {
     event.preventDefault();
@@ -198,6 +199,22 @@ export default function App() {
     setDeactivatingPersonId(null);
   }
 
+  async function reactivatePerson(personId: string) {
+    if (!supabase) return;
+    setDeactivatingPersonId(personId);
+    setPersonDeactivateError("");
+    const { error: reactivateError } = await supabase
+      .from("people")
+      .update({ is_active: true })
+      .eq("id", personId);
+    if (reactivateError) {
+      setPersonDeactivateError(`تعذر إعادة تفعيل الشخص: ${reactivateError.message} (code: ${reactivateError.code ?? "غير متاح"})`);
+    } else {
+      setPeople(current => current.filter(person => String(person.id) !== personId));
+    }
+    setDeactivatingPersonId(null);
+  }
+
   async function signIn(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
@@ -287,7 +304,7 @@ export default function App() {
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
             : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p></div></article>)}</div>}
         </section> : section === "people" ? <section className="panel">
-          <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>السجلات المحفوظة في قاعدة البيانات</p></div><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div>
+          <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>{peopleView === "active" ? "الأشخاص النشطون" : "الأشخاص غير النشطين"}</p></div><div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div></div>
           {showPersonForm && <form className="project-form" onSubmit={addPerson}>
             <label>الاسم بالكامل</label>
             <input value={personName} onChange={e=>setPersonName(e.target.value)} placeholder="اكتب اسم الشخص" required maxLength={150}/>
@@ -298,7 +315,7 @@ export default function App() {
             {personSaveError && <p className="error">{personSaveError}</p>}
             <div className="form-actions"><button className="primary" disabled={savingPerson || !personName.trim()}>{savingPerson ? "جارٍ الحفظ..." : "حفظ الشخص"}</button><button type="button" className="secondary" onClick={()=>setShowPersonForm(false)}>إلغاء</button></div>
           </form>}
-          {editingPersonId && <form className="project-form" onSubmit={updatePerson}>
+          {peopleView === "active" && editingPersonId && <form className="project-form" onSubmit={updatePerson}>
             <h3>تعديل بيانات الشخص</h3>
             <label>الاسم بالكامل</label>
             <input value={editPersonName} onChange={e=>setEditPersonName(e.target.value)} required maxLength={150}/>
@@ -310,16 +327,16 @@ export default function App() {
             <div className="form-actions"><button className="primary" disabled={savingPersonEdit || !editPersonName.trim()}>{savingPersonEdit ? "جارٍ حفظ التعديل..." : "حفظ التعديل"}</button><button type="button" className="secondary" onClick={()=>setEditingPersonId(null)}>إلغاء</button></div>
           </form>}
           {personDeactivateError && <p className="error">{personDeactivateError}</p>}
-          <div className="project-count">{people.length} سجل</div>
+          <div className="project-count">{people.length} {peopleView === "active" ? "شخص نشط" : "شخص غير نشط"}</div>
           {peopleLoading ? <div className="empty-state"><p>جارٍ تحميل الأشخاص...</p></div>
             : peopleError ? <div className="empty-state"><p className="error">{peopleError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
-            : people.length === 0 ? <div className="empty-state"><div className="empty-icon"><Users/></div><b>لا توجد سجلات أشخاص حتى الآن</b><p>يمكنك إضافة أول شخص من الزر بالأعلى.</p></div>
+            : people.length === 0 ? <div className="empty-state"><div className="empty-icon"><Users/></div><b>{peopleView === "active" ? "لا يوجد أشخاص نشطون" : "لا يوجد أشخاص غير نشطين"}</b><p>{peopleView === "active" ? "يمكنك إضافة أول شخص من الزر بالأعلى." : "الأشخاص الذين يتم تعطيلهم سيظهرون هنا."}</p></div>
             : <div className="project-list">{people.map((person, index) => {
               const name = person.full_name ?? person.name ?? person.person_name ?? person.party_name ?? person.display_name;
               const phone = person.phone ?? person.mobile ?? person.phone_number;
               const kind = person.person_type ?? person.party_type ?? person.type ?? person.role;
               const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
-              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></article>;
+              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></> : <button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>}</article>;
             })}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>

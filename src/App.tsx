@@ -43,6 +43,8 @@ export default function App() {
   const [projectDescription, setProjectDescription] = useState("");
   const [savingProject, setSavingProject] = useState(false);
   const [projectSaveError, setProjectSaveError] = useState("");
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
+  const [projectDeleteError, setProjectDeleteError] = useState("");
   const [people, setPeople] = useState<Array<Record<string, unknown>>>([]);
   const [peopleView, setPeopleView] = useState<"active" | "inactive">("active");
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -357,6 +359,21 @@ export default function App() {
     setSavingProject(false);
   }
 
+  async function deleteProject(projectId: string, projectName: string) {
+    if (!supabase) return;
+    const confirmed = window.confirm(`هل أنت متأكد من حذف المشروع "${projectName}"؟ إذا كان مرتبطًا بحسابات أو اتفاقيات أو حركات مالية، سترفض قاعدة البيانات الحذف للحفاظ على السجلات.`);
+    if (!confirmed) return;
+    setDeletingProjectId(projectId);
+    setProjectDeleteError("");
+    const { error: deleteError } = await supabase.from("projects").delete().eq("id", projectId);
+    if (deleteError) {
+      setProjectDeleteError(`تعذر حذف المشروع: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
+    } else {
+      setProjects(current => current.filter(project => project.id !== projectId));
+    }
+    setDeletingProjectId(null);
+  }
+
   async function addPerson(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
@@ -529,11 +546,12 @@ export default function App() {
             {projectSaveError && <p className="error">{projectSaveError}</p>}
             <div className="form-actions"><button className="primary" disabled={savingProject || !projectName.trim()}>{savingProject ? "جارٍ الحفظ..." : "حفظ المشروع"}</button><button type="button" className="secondary" onClick={()=>setShowProjectForm(false)}>إلغاء</button></div>
           </form>}
+          {projectDeleteError && <p className="error">{projectDeleteError}</p>}
           <div className="project-count">{projects.length} مشروع مسجل</div>
           {projectsLoading ? <div className="empty-state"><p>جارٍ تحميل المشروعات...</p></div>
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
-            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p></div></article>)}</div>}
+            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p></div><button type="button" className="secondary" disabled={deletingProjectId === project.id} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "people" ? <section className="panel">
           <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>{peopleView === "active" ? "الأشخاص النشطون" : "الأشخاص غير النشطين"}</p></div><div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div></div>
           {showPersonForm && <form className="project-form" onSubmit={addPerson}>

@@ -618,6 +618,7 @@ export default function App() {
     setJournalError("");
     supabase.from("journal_entries")
       .select("*, journal_lines(*, accounts(account_name,account_type))")
+      .not("description","ilike","%test%")
       .order("entry_date", { ascending: false })
       .limit(200)
       .then(({ data, error: queryError }) => {
@@ -760,7 +761,7 @@ export default function App() {
     if (cancelError) {
       setTransactionActionError("تعذر إلغاء الحركة: " + cancelError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false });
       if (refreshError) setTransactionActionError("تم تنفيذ الإلغاء، لكن تعذر تحديث القائمة: " + refreshError.message);
       else setTransactions(data ?? []);
     }
@@ -774,7 +775,7 @@ export default function App() {
     setSettlementsError("");
     Promise.all([
       supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false }),
-      supabase.from("projects").select("id,project_name").order("project_name"),
+      supabase.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
     ]).then(([settlementResult, projectResult]) => {
       if (!active) return;
       if (settlementResult.error) setSettlementsError("تعذر تحميل التسويات: " + settlementResult.error.message);

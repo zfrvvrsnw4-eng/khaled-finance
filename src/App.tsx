@@ -37,6 +37,7 @@ export default function App() {
   const [section, setSection] = useState<Section>("home");
   const [language, setLanguage] = useState<"ar" | "en">(() => (localStorage.getItem("kf-language") === "en" ? "en" : "ar"));
   const [compactMode, setCompactMode] = useState<boolean>(() => localStorage.getItem("kf-compact") === "true");
+  useEffect(() => { document.documentElement.lang = language; document.documentElement.dir = language === "ar" ? "rtl" : "ltr"; }, [language]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1222,8 +1223,8 @@ export default function App() {
     <section className="login-brand">
       <div className="brand-mark large">KF</div>
       <p className="eyebrow">KHALED FINANCE</p>
-      <h1>إدارة مالية أوضح.<br/>وقرارات أذكى.</h1>
-      <p>منصة واحدة لمتابعة المشروعات، المستثمرين، والحسابات.</p>
+      <h1>{language === "ar" ? <>إدارة مالية أوضح.<br/>وقرارات أذكى.</> : <>Clearer financial management.<br/>Smarter decisions.</>}</h1>
+      <p>{language === "ar" ? "منصة واحدة لمتابعة المشروعات، المستثمرين، والحسابات." : "One platform for projects, investors, and accounts."}</p>
       <div className="login-decoration"><div/><div/><div/></div>
     </section>
     <section className="login-panel">
@@ -1248,7 +1249,7 @@ export default function App() {
   return <div className={"app-shell" + (compactMode ? " compact-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
-      <div className="sidebar-brand"><div className="brand-mark">KF</div><div><b>Khaled Finance</b><small>الإدارة المالية</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
+      <div className="sidebar-brand"><div className="brand-mark">KF</div><div><b>Khaled Finance</b><small>{language === "ar" ? "الإدارة المالية" : "Financial management"}</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
       <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
       <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</small></div><button className="icon-btn" onClick={signOut} title="تسجيل الخروج"><LogOut size={17}/></button></div></div>

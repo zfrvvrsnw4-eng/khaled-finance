@@ -122,6 +122,11 @@ export default function App() {
   const [savingTransaction, setSavingTransaction] = useState(false);
   const [transactionSaveError, setTransactionSaveError] = useState("");
   const [transactionRequestId, setTransactionRequestId] = useState("");
+  const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null);
+  const [transactionReason, setTransactionReason] = useState("");
+  const [transactionActionError, setTransactionActionError] = useState("");
+  const [transactionActionBusy, setTransactionActionBusy] = useState(false);
+
 
   useEffect(() => {
     if (!supabase) return;
@@ -243,17 +248,31 @@ export default function App() {
     if (!supabase) return;
     setSavingTransaction(true);
     setTransactionSaveError("");
-    const { error: saveError } = await supabase.rpc("record_and_post_transaction", {
+    const rpcName = editingTransactionId ? "edit_transaction" : "record_and_post_transaction";
+    const rpcArgs = editingTransactionId ? {
+      p_transaction_id: editingTransactionId,
       p_transaction_type: transactionType,
       p_amount: Number(transactionAmount),
       p_transaction_date: new Date(transactionDate).toISOString(),
       p_description: transactionDescription.trim() || null,
-      p_project_id: transactionProjectId || null,
+      p_project_id: transactionType === "transfer" ? null : (transactionProjectId || null),
+      p_person_id: transactionPersonId || null,
+      p_from_account_id: transactionFromAccountId,
+      p_to_account_id: transactionToAccountId,
+      p_reason: transactionReason.trim(),
+      p_request_id: transactionRequestId,
+    } : {
+      p_transaction_type: transactionType,
+      p_amount: Number(transactionAmount),
+      p_transaction_date: new Date(transactionDate).toISOString(),
+      p_description: transactionDescription.trim() || null,
+      p_project_id: transactionType === "transfer" ? null : (transactionProjectId || null),
       p_person_id: transactionPersonId || null,
       p_from_account_id: transactionFromAccountId,
       p_to_account_id: transactionToAccountId,
       p_request_id: transactionRequestId,
-    });
+    };
+    const { error: saveError } = await supabase.rpc(rpcName, rpcArgs);
     if (saveError) {
       setTransactionSaveError("تعذر تسجيل الحركة: " + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
     } else {
@@ -267,9 +286,55 @@ export default function App() {
       setTransactionFromAccountId("");
       setTransactionToAccountId("");
       setTransactionRequestId("");
+      setEditingTransactionId(null);
+      setTransactionReason("");
       setTransactionSaveError("");
     }
     setSavingTransaction(false);
+  }
+
+  function startEditTransaction(item: Record<string, any>) {
+    if (item.status !== "active") return;
+    setEditingTransactionId(item.id);
+    setTransactionType(item.transaction_type);
+    setTransactionAmount(String(item.amount ?? ""));
+    const d = new Date(item.transaction_date);
+    setTransactionDate(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,16));
+    setTransactionDescription(item.description ?? "");
+    setTransactionProjectId(item.project_id ?? "");
+    setTransactionPersonId(item.person_id ?? "");
+    setTransactionFromAccountId(item.from_account_id ?? "");
+    setTransactionToAccountId(item.to_account_id ?? "");
+    setTransactionRequestId(crypto.randomUUID());
+    setTransactionReason("");
+    setTransactionSaveError("");
+    setTransactionActionError("");
+    setShowTransactionForm(true);
+  }
+
+  async function cancelTransaction(item: Record<string, any>) {
+    if (!supabase || profile?.role !== "owner" || item.status !== "active") return;
+    const reason = window.prompt("اكتب سبب إلغاء الحركة (3 أحرف على الأقل):");
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setTransactionActionError("سبب الإلغاء يجب أن يكون واضحًا (3 أحرف على الأقل).");
+      return;
+    }
+    if (!window.confirm("سيتم إنشاء قيد عكسي وإلغاء الحركة مع حفظ السبب في سجل التدقيق. هل تريد المتابعة؟")) return;
+    setTransactionActionBusy(true);
+    setTransactionActionError("");
+    const { error: cancelError } = await supabase.rpc("cancel_transaction", {
+      p_transaction_id: item.id,
+      p_reason: reason.trim(),
+    });
+    if (cancelError) {
+      setTransactionActionError("تعذر إلغاء الحركة: " + cancelError.message);
+    } else {
+      const { data, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
+      if (refreshError) setTransactionActionError("تم تنفيذ الإلغاء، لكن تعذر تحديث القائمة: " + refreshError.message);
+      else setTransactions(data ?? []);
+    }
+    setTransactionActionBusy(false);
   }
 
   useEffect(() => {
@@ -793,7 +858,9 @@ export default function App() {
             : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
           <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الدخل والمصروف والتحويل مع ترحيل القيد تلقائيًا</p></div><button className="primary" type="button" onClick={()=>{setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div>
+          {transactionActionError && <p className="error">{transactionActionError}</p>}
           {showTransactionForm && <form className="project-form" onSubmit={saveTransaction}>
+            {editingTransactionId && <><h3>تعديل حركة مالية</h3><label>سبب التعديل (إجباري)</label><input value={transactionReason} onChange={e=>setTransactionReason(e.target.value)} minLength={3} required placeholder="اكتب سبب تعديل الحركة"/></>}
             <label>نوع الحركة</label>
             <select value={transactionType} onChange={e=>{setTransactionType(e.target.value as "income" | "expense" | "transfer");setTransactionFromAccountId("");setTransactionToAccountId("");setTransactionSaveError("");}}>
               <option value="income">إيراد</option><option value="expense">مصروف</option><option value="transfer">تحويل بين حسابات</option>
@@ -815,7 +882,7 @@ export default function App() {
             <label>الوصف / البيان</label><textarea value={transactionDescription} onChange={e=>setTransactionDescription(e.target.value)} rows={2} placeholder="اكتب سبب الحركة أو تفاصيلها"/>
             {transactionSaveError && <p className="error">{transactionSaveError}</p>}
             {projects.length === 0 && transactionType !== "transfer" && <p className="error">لا يوجد مشروع مسجل. أضف مشروعًا أولًا.</p>}
-            <div className="form-actions"><button className="primary" disabled={savingTransaction || !transactionAmount || Number(transactionAmount) <= 0 || !transactionFromAccountId || !transactionToAccountId || (transactionType !== "transfer" && !transactionProjectId)}>{savingTransaction ? "جارٍ تسجيل الحركة وترحيلها..." : "حفظ وترحيل الحركة"}</button><button type="button" className="secondary" onClick={()=>setShowTransactionForm(false)}>إلغاء</button></div>
+            <div className="form-actions"><button className="primary" disabled={savingTransaction || !transactionAmount || Number(transactionAmount) <= 0 || !transactionFromAccountId || !transactionToAccountId || (transactionType !== "transfer" && !transactionProjectId) || (editingTransactionId !== null && transactionReason.trim().length < 3)}>{savingTransaction ? (editingTransactionId ? "جارٍ تعديل الحركة وترحيل القيود..." : "جارٍ تسجيل الحركة وترحيلها...") : (editingTransactionId ? "حفظ التعديل" : "حفظ وترحيل الحركة")}</button><button type="button" className="secondary" onClick={()=>{setShowTransactionForm(false);setEditingTransactionId(null);setTransactionReason("");}}>إلغاء</button></div>
           </form>}
           <p className="muted">كل حركة محفوظة من هذه الشاشة تُنشأ معها قيود يومية متوازنة وتُرحّل تلقائيًا. الاستثمار والسحب والتسويات النهائية غير مفعّلة في هذه المرحلة.</p>
           <div className="project-count">{transactions.length} حركة مسجلة</div>
@@ -829,8 +896,11 @@ export default function App() {
                 <div className="person-details">
                   <b>{labels[item.transaction_type] || item.transaction_type} — {Number(item.amount || 0).toLocaleString("ar-EG")} جنيه</b>
                   <p>{item.description || "بدون وصف"} · {new Date(item.transaction_date).toLocaleString("ar-EG")}</p>
-                  <p>المشروع: {item.project_id || "غير مرتبط"} · الشخص: {item.person_id || "غير مرتبط"}</p>
+                  <p>المشروع: {projects.find(p=>p.id===item.project_id)?.project_name || "غير مرتبط"} · الشخص: {people.find(p=>p.id===item.person_id)?.full_name || "غير مرتبط"}</p>
+                  <p>الحالة: {item.status === "active" ? "نشطة" : item.status === "superseded" ? "استُبدلت بتعديل" : "ملغاة"}</p>
                 </div>
+                {item.status === "active" && <button type="button" className="secondary" onClick={()=>startEditTransaction(item)}>تعديل</button>}
+                {item.status === "active" && profile?.role === "owner" && <button type="button" className="secondary" disabled={transactionActionBusy} onClick={()=>cancelTransaction(item)}>{transactionActionBusy ? "جارٍ التنفيذ..." : "إلغاء الحركة"}</button>}
               </article>;
             })}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}

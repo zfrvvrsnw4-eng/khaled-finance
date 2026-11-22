@@ -12,7 +12,8 @@ Last reviewed: 2026-11-22
 - Negative-path checks were exercised in rollback transactions: overpayment rejected, owner allocation rejected from periodic investor payout, insufficient cash rejected, investor-specific over-withdrawal rejected even when the project-wide fund account had enough, valid withdrawal accepted, and editing an existing withdrawal did not double-count the old transaction.
 - Expense overdraft and direct transfer between two different project-scoped cash accounts were rejected in rollback tests.
 - Transfer from a project-funds account to its project-scoped cash account was tested: both balances updated correctly; cross-project and cross-currency transfers were rejected.
-- Direct authenticated INSERT/UPDATE on `settlement_payments` is disabled; payout/reversal goes through owner-checked RPC functions.
+- Direct authenticated INSERT/UPDATE on `settlement_payments` and `project_closure_payments` is disabled; payout/reversal goes through owner-checked RPC functions.
+- Payout RPCs and the interface reject accounts whose names contain `test`, so the remaining test cash/bank accounts cannot be used for investor or owner payouts.
 - The internal journal reversal helper is not executable directly by authenticated or anonymous API roles.
 - Supabase health advisor returned no lints. The performance advisor no longer reports unindexed foreign keys.
 

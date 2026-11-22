@@ -1,0 +1,35 @@
+# Production readiness — Khaled Finance
+
+Last reviewed: 2026-11-22
+
+## Verified in the current Supabase project
+
+- The database migrations recorded by Supabase are mirrored in `supabase/migrations` in GitHub.
+- GitHub Actions runs `tsc -b && vite build`; the latest completed run should be checked before release.
+- Journal integrity query: no active transactions without a posted entry, no posted entries without lines, and no unbalanced posted entries.
+- Investor settlement payout path was exercised in a transaction that was rolled back: one payment per request ID, linked transaction and posted journal, balanced debit/credit, and creation audit entry.
+- Negative-path checks were exercised in rollback transactions: overpayment rejected, owner allocation rejected from periodic investor payout, insufficient cash rejected, investor-specific over-withdrawal rejected even when the project-wide fund account had enough, valid withdrawal accepted, and editing an existing withdrawal did not double-count the old transaction.
+- Expense overdraft and direct transfer between two different project-scoped cash accounts were rejected in rollback tests.
+- Direct authenticated INSERT/UPDATE on `settlement_payments` is disabled; payout/reversal goes through owner-checked RPC functions.
+- The internal journal reversal helper is not executable directly by authenticated or anonymous API roles.
+- Supabase health advisor returned no lints. The performance advisor no longer reports unindexed foreign keys.
+
+## Not yet proven / release blockers
+
+- No end-to-end browser session was run as both Owner and Operator. A successful TypeScript/Vite build is not an end-to-end test.
+- Cloudflare Pages deployment was not verified from this repository's GitHub Actions workflow.
+- Supabase Auth leaked-password protection is disabled and must be enabled in Authentication settings.
+- The current database still contains test projects, test accounts, and test transactions. The test bank account has a negative balance. Do not use the dashboard totals as real financial figures until test records are reviewed and isolated.
+- One intentionally unbalanced journal entry remains in `draft` status for testing; it is not included in posted balances and was not deleted.
+- There is currently only one non-test account, a shared cash account with a zero balance; there are no real project-scoped cash/bank accounts yet.
+- Investor profit entitlements are calculated in settlement allocations; unpaid amounts are not yet recognized as a separate payable liability in the general ledger before payment.
+- Final project closure, owner accumulated-profit payout, final capital return, and moving the released capital into a new project are not implemented. The periodic workflow intentionally prevents paying the owner's share.
+- The repository contains additive migrations for the existing database, not a complete schema baseline for provisioning a brand-new Supabase project.
+
+## Safe operating rules
+
+- Never delete the remaining draft test entry or test data automatically.
+- Do not pay the owner from a periodic settlement.
+- Do not insert into `settlement_payments` directly.
+- Use project-scoped cash/bank accounts when a project's cash must be isolated from shared treasury.
+- Back up the database before any production data cleanup or migration rollback.

@@ -126,6 +126,11 @@ export default function App() {
   const [transactionReason, setTransactionReason] = useState("");
   const [transactionActionError, setTransactionActionError] = useState("");
   const [transactionActionBusy, setTransactionActionBusy] = useState(false);
+  const [showTransactionAudit, setShowTransactionAudit] = useState(false);
+  const [transactionAuditRows, setTransactionAuditRows] = useState<Array<Record<string, any>>>([]);
+  const [transactionAuditLoading, setTransactionAuditLoading] = useState(false);
+  const [transactionAuditError, setTransactionAuditError] = useState("");
+
   const [dashboardStats, setDashboardStats] = useState({ activeProjects: 0, peopleCount: 0, revenue: 0, expenses: 0, net: 0 });
   const [dashboardTransactions, setDashboardTransactions] = useState<Array<Record<string, any>>>([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
@@ -382,6 +387,21 @@ export default function App() {
     }
     setSavingTransaction(false);
   }
+
+  useEffect(() => {
+    if (section !== "transactions" || !showTransactionAudit || !supabase || !session?.user) return;
+    let active = true;
+    setTransactionAuditLoading(true);
+    setTransactionAuditError("");
+    supabase.from("transaction_audit_log").select("*").order("performed_at", { ascending: false }).limit(100)
+      .then(({ data, error: queryError }) => {
+        if (!active) return;
+        if (queryError) setTransactionAuditError("تعذر تحميل سجل التدقيق: " + queryError.message);
+        else setTransactionAuditRows(data ?? []);
+        setTransactionAuditLoading(false);
+      });
+    return () => { active = false; };
+  }, [section, showTransactionAudit, session]);
 
   function startEditTransaction(item: Record<string, any>) {
     if (item.status !== "active") return;
@@ -949,7 +969,7 @@ export default function App() {
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
             : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
-          <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الدخل والمصروف والتحويل مع ترحيل القيد تلقائيًا</p></div><button className="primary" type="button" onClick={()=>{setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div>
+          <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الدخل والمصروف والتحويل مع ترحيل القيد تلقائيًا</p></div><div className="form-actions"><button className="secondary" type="button" onClick={()=>setShowTransactionAudit(v=>!v)}>{showTransactionAudit ? "إخفاء سجل التدقيق" : "سجل التدقيق"}</button><button className="primary" type="button" onClick={()=>{setEditingTransactionId(null);setTransactionReason("");setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div></div>
           {transactionActionError && <p className="error">{transactionActionError}</p>}
           {showTransactionForm && <form className="project-form" onSubmit={saveTransaction}>
             {editingTransactionId && <><h3>تعديل حركة مالية</h3><label>سبب التعديل (إجباري)</label><input value={transactionReason} onChange={e=>setTransactionReason(e.target.value)} minLength={3} required placeholder="اكتب سبب تعديل الحركة"/></>}
@@ -977,6 +997,10 @@ export default function App() {
             <div className="form-actions"><button className="primary" disabled={savingTransaction || !transactionAmount || Number(transactionAmount) <= 0 || !transactionFromAccountId || !transactionToAccountId || (transactionType !== "transfer" && !transactionProjectId) || (editingTransactionId !== null && transactionReason.trim().length < 3)}>{savingTransaction ? (editingTransactionId ? "جارٍ تعديل الحركة وترحيل القيود..." : "جارٍ تسجيل الحركة وترحيلها...") : (editingTransactionId ? "حفظ التعديل" : "حفظ وترحيل الحركة")}</button><button type="button" className="secondary" onClick={()=>{setShowTransactionForm(false);setEditingTransactionId(null);setTransactionReason("");}}>إلغاء</button></div>
           </form>}
           <p className="muted">كل حركة محفوظة من هذه الشاشة تُنشأ معها قيود يومية متوازنة وتُرحّل تلقائيًا. الاستثمار والسحب والتسويات النهائية غير مفعّلة في هذه المرحلة.</p>
+          {showTransactionAudit && <section className="panel">
+            <div className="panel-head"><div><h3>سجل تدقيق الحركات</h3><p>آخر 100 تعديل أو إلغاء مع السبب والمنفذ والتوقيت</p></div></div>
+            {transactionAuditLoading ? <p className="muted">جارٍ تحميل سجل التدقيق...</p> : transactionAuditError ? <p className="error">{transactionAuditError}</p> : transactionAuditRows.length === 0 ? <p className="muted">لا توجد تعديلات أو إلغاءات مسجلة حتى الآن.</p> : <div className="project-list">{transactionAuditRows.map(log=><article className="project-row" key={log.id}><div className="person-details"><b>{log.action === "edited" ? "تعديل حركة" : "إلغاء حركة"} · {new Date(log.performed_at).toLocaleString("ar-EG")}</b><p>السبب: {log.reason}</p><p>رقم الحركة: {log.transaction_id} · المستخدم: {log.performed_by}</p><details><summary>عرض البيانات قبل وبعد العملية</summary><pre>{JSON.stringify({before:log.old_data,after:log.new_data},null,2)}</pre></details></div></article>)}</div>}
+          </section>}
           <div className="project-count">{transactions.length} حركة مسجلة</div>
           {transactionsLoading ? <div className="empty-state"><p>جارٍ تحميل الحركات المالية...</p></div>
             : transactionsError ? <div className="empty-state"><p className="error">{transactionsError}</p></div>

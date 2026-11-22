@@ -36,7 +36,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [projects, setProjects] = useState<Array<{id:string; project_name:string; description:string|null}>>([]);
+  const [projects, setProjects] = useState<Array<{id:string; project_name:string; description:string|null; status?:string; profit_distribution_method?:string; loss_distribution_method?:string; baba_loss_share_pct?:number}>>([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [projectsError, setProjectsError] = useState("");
   const [showProjectForm, setShowProjectForm] = useState(false);

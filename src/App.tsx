@@ -121,6 +121,7 @@ export default function App() {
   const [transactionToAccountId, setTransactionToAccountId] = useState("");
   const [savingTransaction, setSavingTransaction] = useState(false);
   const [transactionSaveError, setTransactionSaveError] = useState("");
+  const [transactionRequestId, setTransactionRequestId] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -251,6 +252,7 @@ export default function App() {
       p_person_id: transactionPersonId || null,
       p_from_account_id: transactionFromAccountId,
       p_to_account_id: transactionToAccountId,
+      p_request_id: transactionRequestId,
     });
     if (saveError) {
       setTransactionSaveError("تعذر تسجيل الحركة: " + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
@@ -264,6 +266,7 @@ export default function App() {
       setTransactionPersonId("");
       setTransactionFromAccountId("");
       setTransactionToAccountId("");
+      setTransactionRequestId("");
       setTransactionSaveError("");
     }
     setSavingTransaction(false);
@@ -789,7 +792,7 @@ export default function App() {
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
             : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
-          <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الدخل والمصروف والتحويل مع ترحيل القيد تلقائيًا</p></div><button className="primary" type="button" onClick={()=>{setShowTransactionForm(v=>!v);setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div>
+          <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الدخل والمصروف والتحويل مع ترحيل القيد تلقائيًا</p></div><button className="primary" type="button" onClick={()=>{setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div>
           {showTransactionForm && <form className="project-form" onSubmit={saveTransaction}>
             <label>نوع الحركة</label>
             <select value={transactionType} onChange={e=>{setTransactionType(e.target.value as "income" | "expense" | "transfer");setTransactionFromAccountId("");setTransactionToAccountId("");setTransactionSaveError("");}}>

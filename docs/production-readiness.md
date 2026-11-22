@@ -1,6 +1,6 @@
 # Production readiness — Khaled Finance
 
-Last reviewed: 2026-11-22
+Last reviewed: 2026-11-23
 
 ## Verified in the current Supabase project
 

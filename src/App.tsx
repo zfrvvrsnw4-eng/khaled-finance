@@ -361,7 +361,7 @@ export default function App() {
     setAgreementsError("");
     Promise.all([
       supabase.from("agreements").select("*, projects(project_name), people(full_name)").order("created_at", { ascending: false }),
-      supabase.from("projects").select("id, project_name").order("project_name"),
+      supabase.from("projects").select("id, project_name, profit_distribution_method, loss_distribution_method, baba_loss_share_pct").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
     ]).then(([ar, pr, pe]) => {
       if (!active) return;
@@ -1018,8 +1018,8 @@ export default function App() {
             <label>المشروع</label><select value={agreementProjectId} onChange={e=>setAgreementProjectId(e.target.value)} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
             <label>المستثمر</label><select value={agreementPersonId} onChange={e=>setAgreementPersonId(e.target.value)} required><option value="">اختر المستثمر</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
             <label>رأس المال</label><input type="number" min="0.01" step="0.01" value={agreementCapital} onChange={e=>setAgreementCapital(e.target.value)} required placeholder="المبلغ"/>
-            <label>نسبة ربح المستثمر % (اختياري)</label><input type="number" min="0" max="100" step="0.01" value={agreementProfitPct} onChange={e=>setAgreementProfitPct(e.target.value)} placeholder="مثلاً 25"/>
-            <label>نسبة خسارة المستثمر % (اختياري)</label><input type="number" min="0" max="100" step="0.01" value={agreementLossPct} onChange={e=>setAgreementLossPct(e.target.value)} placeholder="مثلاً 20"/>
+            <label>نسبة ربح المستثمر % {projects.find(p=>p.id===agreementProjectId)?.profit_distribution_method === "agreement" ? "(مطلوبة)" : "(اختياري)"}</label><input type="number" min="0" max="100" step="0.01" value={agreementProfitPct} onChange={e=>setAgreementProfitPct(e.target.value)} placeholder="مثلاً 25" required={projects.find(p=>p.id===agreementProjectId)?.profit_distribution_method === "agreement"}/>
+            <label>نسبة خسارة المستثمر % {projects.find(p=>p.id===agreementProjectId)?.loss_distribution_method === "agreement" ? "(مطلوبة)" : "(اختياري)"}</label><input type="number" min="0" max="100" step="0.01" value={agreementLossPct} onChange={e=>setAgreementLossPct(e.target.value)} placeholder="مثلاً 20" required={projects.find(p=>p.id===agreementProjectId)?.loss_distribution_method === "agreement"}/>
             <label>نسبة حصة الوالد من الربح %</label><input type="number" min="0" max="100" step="0.01" value={agreementBabaPct} onChange={e=>setAgreementBabaPct(e.target.value)} required/>
             <label>تاريخ الاتفاقية</label><input type="date" value={agreementDate} onChange={e=>setAgreementDate(e.target.value)} required/>
             <label>بداية سريان الاتفاقية</label><input type="date" value={agreementValidFrom} onChange={e=>setAgreementValidFrom(e.target.value)} required/>

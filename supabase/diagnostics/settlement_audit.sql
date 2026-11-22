@@ -136,8 +136,6 @@ WITH findings AS (
     AND (je.id IS NULL OR je.status <> 'posted')
 
   UNION ALL
-
-  UNION ALL
   SELECT
     'investor_payout_journal_lines_mismatch',
     COUNT(*),

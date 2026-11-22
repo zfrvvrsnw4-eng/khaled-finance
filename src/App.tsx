@@ -164,6 +164,10 @@ export default function App() {
   const [reportRows, setReportRows] = useState<Array<Record<string, any>>>([]);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState("");
+  const [trialBalanceRows, setTrialBalanceRows] = useState<Array<Record<string, any>>>([]);
+  const [trialBalanceLoading, setTrialBalanceLoading] = useState(false);
+  const [trialBalanceError, setTrialBalanceError] = useState("");
+
 
 
 
@@ -336,6 +340,46 @@ export default function App() {
     if (queryError) setSettlementActionError("تعذر تحميل توزيع التسوية: " + queryError.message);
     else setSettlementAllocations(data ?? []);
     setSettlementAllocationsLoading(false);
+  }
+
+  async function loadTrialBalance() {
+    if (!supabase || reportFrom > reportTo) {
+      setTrialBalanceError("تأكد من صحة فترة التقرير.");
+      return;
+    }
+    setTrialBalanceLoading(true);
+    setTrialBalanceError("");
+    const endExclusive = new Date(reportTo + "T00:00:00");
+    endExclusive.setDate(endExclusive.getDate() + 1);
+    const [accountResult, lineResult] = await Promise.all([
+      supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").order("account_name"),
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(entry_date,status)")
+        .eq("journal_entries.status","posted")
+        .gte("journal_entries.entry_date",reportFrom + "T00:00:00")
+        .lt("journal_entries.entry_date",endExclusive.toISOString()),
+    ]);
+    if (accountResult.error || lineResult.error) {
+      setTrialBalanceError("تعذر إعداد ميزان المراجعة: " + (accountResult.error?.message || lineResult.error?.message));
+      setTrialBalanceLoading(false);
+      return;
+    }
+    const totals: Record<string,{debit:number;credit:number}> = {};
+    for (const line of lineResult.data ?? []) {
+      const current = totals[line.account_id] ?? {debit:0,credit:0};
+      current.debit += Number(line.debit || 0);
+      current.credit += Number(line.credit || 0);
+      totals[line.account_id] = current;
+    }
+    const rows = (accountResult.data ?? []).map(account => {
+      const movement = totals[account.id] ?? {debit:0,credit:0};
+      const opening = Number(account.opening_balance || 0);
+      const debit = movement.debit + (account.normal_balance === "debit" ? opening : 0);
+      const credit = movement.credit + (account.normal_balance === "credit" ? opening : 0);
+      const balance = debit - credit;
+      return {...account,debit_balance:Math.max(balance,0),credit_balance:Math.max(-balance,0)};
+    });
+    setTrialBalanceRows(rows);
+    setTrialBalanceLoading(false);
   }
 
   useEffect(() => {
@@ -1206,7 +1250,8 @@ export default function App() {
             <label>من تاريخ</label><input type="date" value={reportFrom} onChange={e=>setReportFrom(e.target.value)} required/>
             <label>إلى تاريخ</label><input type="date" value={reportTo} onChange={e=>setReportTo(e.target.value)} min={reportFrom} required/>
             {reportError && <p className="error">{reportError}</p>}
-            <div className="form-actions"><button className="primary" disabled={reportLoading || reportFrom > reportTo}>{reportLoading ? "جارٍ إعداد التقرير..." : "عرض التقرير"}</button></div>
+            <div className="form-actions"><button className="primary" disabled={reportLoading || reportFrom > reportTo}>{reportLoading ? "جارٍ إعداد التقرير..." : "عرض نتائج المشروعات"}</button><button type="button" className="secondary" disabled={trialBalanceLoading || reportFrom > reportTo} onClick={()=>void loadTrialBalance()}>{trialBalanceLoading ? "جارٍ إعداد الميزان..." : "إعداد ميزان المراجعة"}</button></div>
+            {trialBalanceError && <p className="error">{trialBalanceError}</p>}
           </form>
           {reportRows.length > 0 && <><div className="stats-grid">
             <Stat icon={<ArrowDownLeft/>} label="إجمالي الإيرادات" value={reportRows.reduce((s,r)=>s+r.revenue,0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="green"/>
@@ -1214,6 +1259,15 @@ export default function App() {
             <Stat icon={<ChartNoAxesCombined/>} label="صافي النتيجة" value={reportRows.reduce((s,r)=>s+r.net,0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="blue"/>
           </div><div className="project-list">{reportRows.map(row=><article className="project-row" key={row.id}><div className="person-details"><b>{row.name}</b><p>الإيرادات: {row.revenue.toLocaleString("ar-EG")} · المصروفات: {row.expenses.toLocaleString("ar-EG")} · الصافي: {row.net.toLocaleString("ar-EG")} جنيه</p></div></article>)}</div></>}
           {reportRows.length===0 && !reportLoading && <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>حدد الفترة ثم اعرض التقرير</b><p>سيتم عرض نتيجة كل مشروع خلال الفترة المختارة.</p></div>}
+          {trialBalanceRows.length > 0 && <section className="panel">
+            <div className="panel-head"><div><h3>ميزان المراجعة</h3><p>أرصدة الحسابات من القيود المرحلة خلال الفترة المحددة</p></div></div>
+            <div className="project-list">{trialBalanceRows.map(row=><article className="project-row" key={row.id}><div className="person-details"><b>{row.account_name}</b><p>مدين: {Number(row.debit_balance).toLocaleString("ar-EG",{maximumFractionDigits:2})} · دائن: {Number(row.credit_balance).toLocaleString("ar-EG",{maximumFractionDigits:2})} جنيه</p></div></article>)}</div>
+            <div className="stats-grid">
+              <Stat icon={<ArrowDownLeft/>} label="إجمالي الأرصدة المدينة" value={trialBalanceRows.reduce((s,r)=>s+Number(r.debit_balance),0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="blue"/>
+              <Stat icon={<ArrowUpLeft/>} label="إجمالي الأرصدة الدائنة" value={trialBalanceRows.reduce((s,r)=>s+Number(r.credit_balance),0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="purple"/>
+            </div>
+            {Math.abs(trialBalanceRows.reduce((s,r)=>s+Number(r.debit_balance),0)-trialBalanceRows.reduce((s,r)=>s+Number(r.credit_balance),0))>0.01 && <p className="error">تنبيه: ميزان المراجعة غير متوازن. راجع الأرصدة الافتتاحية والقيود.</p>}
+          </section>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>هذا القسم لم يتم تفعيله بعد. لن يتم عرض بيانات غير مؤكدة أو تنفيذ عمليات مالية قبل اكتمال ضوابطها.</p><span className="coming-soon">قيد التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>

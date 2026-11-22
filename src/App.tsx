@@ -126,6 +126,16 @@ export default function App() {
   const [transactionReason, setTransactionReason] = useState("");
   const [transactionActionError, setTransactionActionError] = useState("");
   const [transactionActionBusy, setTransactionActionBusy] = useState(false);
+  const [dashboardStats, setDashboardStats] = useState({ activeProjects: 0, peopleCount: 0, revenue: 0, expenses: 0, net: 0 });
+  const [dashboardTransactions, setDashboardTransactions] = useState<Array<Record<string, any>>>([]);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState("");
+  const [reportFrom, setReportFrom] = useState(new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0,10));
+  const [reportTo, setReportTo] = useState(new Date().toISOString().slice(0,10));
+  const [reportRows, setReportRows] = useState<Array<Record<string, any>>>([]);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
+
 
 
   useEffect(() => {
@@ -136,6 +146,86 @@ export default function App() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (section !== "home" || !supabase || !session?.user) return;
+    let active = true;
+    setDashboardLoading(true);
+    setDashboardError("");
+    (async () => {
+      const [projectResult, peopleResult, transactionResult] = await Promise.all([
+        supabase.from("projects").select("id,status"),
+        supabase.from("people").select("id", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").order("transaction_date", { ascending: false }).limit(6),
+      ]);
+      if (!active) return;
+      if (projectResult.error || peopleResult.error || transactionResult.error) {
+        setDashboardError(projectResult.error?.message || peopleResult.error?.message || transactionResult.error?.message || "تعذر تحميل ملخص لوحة التحكم");
+        setDashboardLoading(false);
+        return;
+      }
+      const projectList = projectResult.data ?? [];
+      const totals = await Promise.all(projectList.map(async project => {
+        const { data, error: resultError } = await supabase.rpc("get_project_financial_result", {
+          p_project_id: project.id,
+          p_period_start: "2000-01-01",
+          p_period_end: new Date().toISOString().slice(0,10),
+        });
+        if (resultError) throw resultError;
+        const result = Array.isArray(data) ? data[0] : data;
+        return { revenue: Number(result?.total_revenue ?? 0), expenses: Number(result?.total_expenses ?? 0), net: Number(result?.net_result ?? 0) };
+      }));
+      if (!active) return;
+      setDashboardStats({
+        activeProjects: projectList.filter(project => project.status === "active").length,
+        peopleCount: peopleResult.count ?? 0,
+        revenue: totals.reduce((sum, item) => sum + item.revenue, 0),
+        expenses: totals.reduce((sum, item) => sum + item.expenses, 0),
+        net: totals.reduce((sum, item) => sum + item.net, 0),
+      });
+      setDashboardTransactions(transactionResult.data ?? []);
+      setDashboardLoading(false);
+    })().catch(error => {
+      if (active) {
+        setDashboardError(error?.message || "تعذر حساب المؤشرات المالية");
+        setDashboardLoading(false);
+      }
+    });
+    return () => { active = false; };
+  }, [section, session]);
+
+  async function loadFinancialReport() {
+    if (!supabase || reportFrom > reportTo) {
+      setReportError("تأكد من أن تاريخ البداية لا يتجاوز تاريخ النهاية.");
+      return;
+    }
+    setReportLoading(true);
+    setReportError("");
+    const { data: projectList, error: projectError } = await supabase.from("projects").select("id,project_name").order("project_name");
+    if (projectError) {
+      setReportError("تعذر تحميل المشروعات: " + projectError.message);
+      setReportLoading(false);
+      return;
+    }
+    const results = await Promise.all((projectList ?? []).map(async project => {
+      const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
+        p_project_id: project.id,
+        p_period_start: reportFrom,
+        p_period_end: reportTo,
+      });
+      if (resultError) throw resultError;
+      const result = Array.isArray(data) ? data[0] : data;
+      return {
+        id: project.id,
+        name: project.project_name,
+        revenue: Number(result?.total_revenue ?? 0),
+        expenses: Number(result?.total_expenses ?? 0),
+        net: Number(result?.net_result ?? 0),
+      };
+    }));
+    setReportRows(results);
+    setReportLoading(false);
+  }
 
   useEffect(() => {
     async function loadProfile() {
@@ -734,13 +824,15 @@ export default function App() {
         <div className="page-heading"><div><p className="eyebrow">لوحة التحكم</p><h1>{section==="home" ? "أهلاً بيك في خالد فاينانس" : title}</h1><p className="muted">تابع وضعك المالي وحركة مشروعاتك من مكان واحد.</p></div><button className="primary" onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button></div>
         {section==="home" ? <>
           <div className="welcome-banner"><div><span>نظرة عامة</span><h2>كل تفاصيل شغلك في صورة واحدة</h2><p>ابدأ بمتابعة المشروعات والحسابات والتقارير.</p></div><div className="banner-icon"><ChartNoAxesCombined size={48}/></div></div>
+          {dashboardError && <p className="error">{dashboardError}</p>}
           <div className="stats-grid">
-            <Stat icon={<BriefcaseBusiness/>} label="المشروعات النشطة" value="—" tone="blue"/>
-            <Stat icon={<Users/>} label="الأشخاص والمستثمرون" value="—" tone="purple"/>
-            <Stat icon={<ArrowDownLeft/>} label="إجمالي الإيرادات" value="—" tone="green"/>
-            <Stat icon={<ArrowUpLeft/>} label="إجمالي المصروفات" value="—" tone="orange"/>
+            <Stat icon={<BriefcaseBusiness/>} label="المشروعات النشطة" value={dashboardLoading ? "…" : dashboardStats.activeProjects.toLocaleString("ar-EG")} tone="blue"/>
+            <Stat icon={<Users/>} label="الأشخاص والمستثمرون النشطون" value={dashboardLoading ? "…" : dashboardStats.peopleCount.toLocaleString("ar-EG")} tone="purple"/>
+            <Stat icon={<ArrowDownLeft/>} label="إجمالي الإيرادات" value={dashboardLoading ? "…" : dashboardStats.revenue.toLocaleString("ar-EG",{maximumFractionDigits:2}) + " ج.م"} tone="green"/>
+            <Stat icon={<ArrowUpLeft/>} label="إجمالي المصروفات" value={dashboardLoading ? "…" : dashboardStats.expenses.toLocaleString("ar-EG",{maximumFractionDigits:2}) + " ج.م"} tone="orange"/>
           </div>
-          <div className="content-grid"><section className="panel"><div className="panel-head"><div><h3>آخر الحركات المالية</h3><p>الحركات المسجلة في النظام</p></div><button className="text-button" onClick={()=>setSection("transactions")}>عرض الكل <ChevronLeft size={15}/></button></div><div className="empty-state"><div className="empty-icon"><Activity/></div><b>لا توجد حركات معروضة حتى الآن</b><p>ستظهر الحركات بعد ربط البيانات وتسجيلها.</p></div></section><section className="panel"><div className="panel-head"><div><h3>حالة النظام</h3><p>حسابك وصلاحياتك</p></div><ShieldCheck className="green-icon"/></div><div className="status-row"><span>المستخدم</span><b>{profile?.full_name || "—"}</b></div><div className="status-row"><span>الصلاحية</span><b>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</b></div><div className="status-row"><span>قاعدة البيانات</span><b className="status-ok">متصلة</b></div></section></div>
+          <div className="content-grid"><section className="panel"><div className="panel-head"><div><h3>آخر الحركات المالية</h3><p>الحركات النشطة المسجلة في النظام</p></div><button className="text-button" onClick={()=>setSection("transactions")}>عرض الكل <ChevronLeft size={15}/></button></div>
+          {dashboardLoading ? <div className="empty-state">جارٍ تحميل الحركات...</div> : dashboardTransactions.length === 0 ? <div className="empty-state"><div className="empty-icon"><Activity/></div><b>لا توجد حركات مالية حتى الآن</b><p>ستظهر الحركات بعد تسجيلها.</p></div> : <div className="project-list">{dashboardTransactions.map(item=><article className="project-row" key={item.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{({income:"إيراد",expense:"مصروف",transfer:"تحويل",investment:"استثمار",withdrawal:"سحب",profit:"ربح",loss:"خسارة"} as Record<string,string>)[item.transaction_type] || item.transaction_type} — {Number(item.amount).toLocaleString("ar-EG")} جنيه</b><p>{item.description || "بدون وصف"} · {new Date(item.transaction_date).toLocaleString("ar-EG")}</p></div></article>)}</div>}</section><section className="panel"><div className="panel-head"><div><h3>حالة النظام</h3><p>حسابك وصلاحياتك</p></div><ShieldCheck className="green-icon"/></div><div className="status-row"><span>المستخدم</span><b>{profile?.full_name || "—"}</b></div><div className="status-row"><span>الصلاحية</span><b>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</b></div><div className="status-row"><span>قاعدة البيانات</span><b className="status-ok">متصلة</b></div></section></div>
         </> : section === "projects" ? <section className="panel">
           <div className="panel-head"><div><h3>المشروعات المسجلة</h3><p>بيانات المشروعات المحفوظة في قاعدة البيانات</p></div><button className="primary" onClick={()=>{setShowProjectForm(v=>!v);setProjectSaveError("");}}><Plus size={17}/> مشروع جديد</button></div>
           {showProjectForm && <form className="project-form" onSubmit={addProject}>
@@ -903,7 +995,21 @@ export default function App() {
                 {item.status === "active" && profile?.role === "owner" && <button type="button" className="secondary" disabled={transactionActionBusy} onClick={()=>cancelTransaction(item)}>{transactionActionBusy ? "جارٍ التنفيذ..." : "إلغاء الحركة"}</button>}
               </article>;
             })}</div>}
-        </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
+        </section> : section === "reports" ? <section className="panel">
+          <div className="panel-head"><div><h3>التقارير المالية</h3><p>نتائج المشروعات محسوبة من قيود اليومية المرحلة، وليس من إدخالات يدوية</p></div></div>
+          <form className="project-form" onSubmit={e=>{e.preventDefault();void loadFinancialReport();}}>
+            <label>من تاريخ</label><input type="date" value={reportFrom} onChange={e=>setReportFrom(e.target.value)} required/>
+            <label>إلى تاريخ</label><input type="date" value={reportTo} onChange={e=>setReportTo(e.target.value)} min={reportFrom} required/>
+            {reportError && <p className="error">{reportError}</p>}
+            <div className="form-actions"><button className="primary" disabled={reportLoading || reportFrom > reportTo}>{reportLoading ? "جارٍ إعداد التقرير..." : "عرض التقرير"}</button></div>
+          </form>
+          {reportRows.length > 0 && <><div className="stats-grid">
+            <Stat icon={<ArrowDownLeft/>} label="إجمالي الإيرادات" value={reportRows.reduce((s,r)=>s+r.revenue,0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="green"/>
+            <Stat icon={<ArrowUpLeft/>} label="إجمالي المصروفات" value={reportRows.reduce((s,r)=>s+r.expenses,0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="orange"/>
+            <Stat icon={<ChartNoAxesCombined/>} label="صافي النتيجة" value={reportRows.reduce((s,r)=>s+r.net,0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="blue"/>
+          </div><div className="project-list">{reportRows.map(row=><article className="project-row" key={row.id}><div className="person-details"><b>{row.name}</b><p>الإيرادات: {row.revenue.toLocaleString("ar-EG")} · المصروفات: {row.expenses.toLocaleString("ar-EG")} · الصافي: {row.net.toLocaleString("ar-EG")} جنيه</p></div></article>)}</div></>}
+          {reportRows.length===0 && !reportLoading && <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>حدد الفترة ثم اعرض التقرير</b><p>سيتم عرض نتيجة كل مشروع خلال الفترة المختارة.</p></div>}
+        </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>هذا القسم لم يتم تفعيله بعد. لن يتم عرض بيانات غير مؤكدة أو تنفيذ عمليات مالية قبل اكتمال ضوابطها.</p><span className="coming-soon">قيد التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>
     </main>

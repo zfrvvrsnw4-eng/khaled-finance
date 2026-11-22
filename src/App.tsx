@@ -896,10 +896,10 @@ export default function App() {
                 <div className="person-details">
                   <b>{labels[item.transaction_type] || item.transaction_type} — {Number(item.amount || 0).toLocaleString("ar-EG")} جنيه</b>
                   <p>{item.description || "بدون وصف"} · {new Date(item.transaction_date).toLocaleString("ar-EG")}</p>
-                  <p>المشروع: {projects.find(p=>p.id===item.project_id)?.project_name || "غير مرتبط"} · الشخص: {people.find(p=>p.id===item.person_id)?.full_name || "غير مرتبط"}</p>
+                  <p>المشروع: {projects.find(p=>p.id===item.project_id)?.project_name || "غير مرتبط"} · الشخص: {String(people.find(p=>p.id===item.person_id)?.full_name ?? "غير مرتبط")}</p>
                   <p>الحالة: {item.status === "active" ? "نشطة" : item.status === "superseded" ? "استُبدلت بتعديل" : "ملغاة"}</p>
                 </div>
-                {item.status === "active" && <button type="button" className="secondary" onClick={()=>startEditTransaction(item)}>تعديل</button>}
+                {item.status === "active" && ["income","expense","transfer"].includes(item.transaction_type) && <button type="button" className="secondary" onClick={()=>startEditTransaction(item)}>تعديل</button>}
                 {item.status === "active" && profile?.role === "owner" && <button type="button" className="secondary" disabled={transactionActionBusy} onClick={()=>cancelTransaction(item)}>{transactionActionBusy ? "جارٍ التنفيذ..." : "إلغاء الحركة"}</button>}
               </article>;
             })}</div>}

@@ -8,7 +8,7 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { full_name: string; role: "owner" | "operator" };
-type Section = "home" | "projects" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports";
+type Section = "home" | "projects" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 const accountTypeLabels: Record<string, string> = {
   cash: "خزينة نقدية", bank: "حساب بنكي", investor_funds: "أموال المستثمرين",
@@ -26,12 +26,15 @@ const navItems = [
   { id: "transactions" as const, label: "الحركات المالية", icon: Wallet },
   { id: "journal" as const, label: "قيود اليومية", icon: FileBarChart },
   { id: "reports" as const, label: "التقارير", icon: FileBarChart },
+  { id: "settings" as const, label: "الإعدادات", icon: Settings },
 ];
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [section, setSection] = useState<Section>("home");
+  const [language, setLanguage] = useState<"ar" | "en">(() => (localStorage.getItem("kf-language") === "en" ? "en" : "ar"));
+  const [compactMode, setCompactMode] = useState<boolean>(() => localStorage.getItem("kf-compact") === "true");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1235,17 +1238,18 @@ export default function App() {
     </section>
   </main>;
 
-  const title = navItems.find(item => item.id === section)?.label ?? "الرئيسية";
-  return <div className="app-shell" dir="rtl">
+  const labels = language === "en" ? {home:"Dashboard",projects:"Projects",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
+  const title = labels[section];
+  return <div className={"app-shell" + (compactMode ? " compact-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
       <div className="sidebar-brand"><div className="brand-mark">KF</div><div><b>Khaled Finance</b><small>الإدارة المالية</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
-      <div className="nav-caption">القائمة الرئيسية</div>
-      <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setMobileMenu(false)}}><item.icon size={19}/><span>{item.label}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
-      <div className="sidebar-bottom"><button className="nav-link"><Settings size={19}/><span>الإعدادات</span></button><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</small></div><button className="icon-btn" onClick={signOut} title="تسجيل الخروج"><LogOut size={17}/></button></div></div>
+      <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
+      <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</small></div><button className="icon-btn" onClick={signOut} title="تسجيل الخروج"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Khaled Finance</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> اتصال آمن</span><button className="icon-btn"><CircleHelp/></button></div></header>
+      <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Khaled Finance</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> {language === "ar" ? "اتصال آمن" : "Secure connection"}</span><button className="icon-btn"><CircleHelp/></button></div></header>
       <div className="page-content">
         <div className="page-heading"><div><p className="eyebrow">لوحة التحكم</p><h1>{section==="home" ? "أهلاً بيك في خالد فاينانس" : title}</h1><p className="muted">تابع وضعك المالي وحركة مشروعاتك من مكان واحد.</p></div><button className="primary" onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button></div>
         {section==="home" ? <>
@@ -1491,6 +1495,17 @@ export default function App() {
             </div>
             {Math.abs(trialBalanceRows.reduce((s,r)=>s+Number(r.debit_balance),0)-trialBalanceRows.reduce((s,r)=>s+Number(r.credit_balance),0))>0.01 && <p className="error">تنبيه: ميزان المراجعة غير متوازن. راجع الأرصدة الافتتاحية والقيود.</p>}
           </section>}
+        </section> : section === "settings" ? <section className="panel">
+          <div className="panel-head"><div><h3>{language === "ar" ? "إعدادات البرنامج" : "Application settings"}</h3><p>{language === "ar" ? "خصص طريقة عرض النظام لتناسب استخدامك. تُحفظ الاختيارات على هذا الجهاز." : "Customize the application display. Preferences are saved on this device."}</p></div></div>
+          <div className="project-form">
+            <label>{language === "ar" ? "لغة البرنامج" : "Application language"}</label>
+            <select value={language} onChange={e=>{const next=e.target.value as "ar"|"en";setLanguage(next);localStorage.setItem("kf-language",next);}}><option value="ar">العربية</option><option value="en">English</option></select>
+            <p className="muted">{language === "ar" ? "تغيير اللغة يحدّث اتجاه الواجهة والقائمة الرئيسية والإعدادات. بعض تفاصيل الشاشات المالية ما زالت بالعربية وتحتاج استكمال ترجمتها قبل اعتماد الإنجليزية كلغة تشغيل كاملة." : "Language selection updates layout direction, main navigation and settings. Some financial screen details remain Arabic and need full localization before English can be considered complete."}</p>
+            <label>{language === "ar" ? "طريقة العرض" : "Display density"}</label>
+            <select value={compactMode ? "compact" : "comfortable"} onChange={e=>{const next=e.target.value==="compact";setCompactMode(next);localStorage.setItem("kf-compact",String(next));}}><option value="comfortable">{language === "ar" ? "مريحة" : "Comfortable"}</option><option value="compact">{language === "ar" ? "مضغوطة — محتوى أكثر في الشاشة" : "Compact — more content on screen"}</option></select>
+            <label>{language === "ar" ? "العملة الأساسية" : "Base currency"}</label><input value={language === "ar" ? "الجنيه المصري (EGP)" : "Egyptian Pound (EGP)"} readOnly />
+            <p className="muted">{language === "ar" ? "لا تغيّر العملة الأساسية بعد تسجيل حركات مالية. تغيير العملة يتطلب إعداد تحويل وأرصدة افتتاحية مستقلة." : "Do not change the base currency after recording transactions. Currency changes require a separate conversion and opening-balance process."}</p>
+          </div>
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>هذا القسم لم يتم تفعيله بعد. لن يتم عرض بيانات غير مؤكدة أو تنفيذ عمليات مالية قبل اكتمال ضوابطها.</p><span className="coming-soon">قيد التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>

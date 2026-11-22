@@ -1,0 +1,4 @@
+CREATE INDEX IF NOT EXISTS idx_project_closure_payments_journal_entry_id ON public.project_closure_payments(journal_entry_id);
+CREATE INDEX IF NOT EXISTS idx_project_closure_payments_reversal_journal_entry_id ON public.project_closure_payments(reversal_journal_entry_id);
+CREATE INDEX IF NOT EXISTS idx_project_closure_payments_reversed_by ON public.project_closure_payments(reversed_by);
+CREATE INDEX IF NOT EXISTS idx_project_closure_payments_transaction_id ON public.project_closure_payments(transaction_id);

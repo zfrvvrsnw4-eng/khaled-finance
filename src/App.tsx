@@ -171,7 +171,7 @@ export default function App() {
       }
       const projectList = projectResult.data ?? [];
       const totals = await Promise.all(projectList.map(async project => {
-        const { data, error: resultError } = await supabase.rpc("get_project_financial_result", {
+        const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
           p_project_id: project.id,
           p_period_start: "2000-01-01",
           p_period_end: new Date().toISOString().slice(0,10),

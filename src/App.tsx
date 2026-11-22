@@ -42,6 +42,10 @@ export default function App() {
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
+  const [projectProfitMethod, setProjectProfitMethod] = useState<"capital" | "agreement">("capital");
+  const [projectLossMethod, setProjectLossMethod] = useState<"capital" | "agreement">("agreement");
+  const [projectBabaLossPct, setProjectBabaLossPct] = useState("0");
+
   const [savingProject, setSavingProject] = useState(false);
   const [projectSaveError, setProjectSaveError] = useState("");
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
@@ -326,7 +330,7 @@ export default function App() {
     let active = true;
     setProjectsLoading(true);
     setProjectsError("");
-    supabase.from("projects").select("id, project_name, description").then(({ data, error: queryError }) => {
+    supabase.from("projects").select("id, project_name, description, status, profit_distribution_method, loss_distribution_method, baba_loss_share_pct").then(({ data, error: queryError }) => {
       if (!active) return;
       if (queryError) setProjectsError("تعذر تحميل المشروعات. راجع صلاحيات الحساب.");
       else setProjects(data ?? []);
@@ -693,8 +697,8 @@ export default function App() {
     setProjectSaveError("");
     const { data, error: insertError } = await supabase
       .from("projects")
-      .insert({ project_name: projectName.trim(), description: projectDescription.trim() || null })
-      .select("id, project_name, description")
+      .insert({ project_name: projectName.trim(), description: projectDescription.trim() || null, profit_distribution_method: projectProfitMethod, loss_distribution_method: projectLossMethod, baba_loss_share_pct: Number(projectBabaLossPct || 0) })
+      .select("id, project_name, description, status, profit_distribution_method, loss_distribution_method, baba_loss_share_pct")
       .single();
     if (insertError) {
       setProjectSaveError("لم نتمكن من حفظ المشروع. قد تكون هناك بيانات إلزامية أخرى أو صلاحية إضافة غير متاحة لهذا الحساب.");
@@ -702,6 +706,9 @@ export default function App() {
       setProjects(current => [data, ...current]);
       setProjectName("");
       setProjectDescription("");
+      setProjectProfitMethod("capital");
+      setProjectLossMethod("agreement");
+      setProjectBabaLossPct("0");
       setShowProjectForm(false);
     }
     setSavingProject(false);
@@ -937,6 +944,9 @@ export default function App() {
             <input value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="اكتب اسم المشروع" required maxLength={150}/>
             <label>وصف المشروع (اختياري)</label>
             <textarea value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} placeholder="اكتب وصفاً مختصراً" rows={3}/>
+            <label>طريقة توزيع الأرباح</label><select value={projectProfitMethod} onChange={e=>setProjectProfitMethod(e.target.value as "capital" | "agreement")}><option value="capital">حسب نسبة رأس المال</option><option value="agreement">حسب نسب الاتفاقيات</option></select>
+            <label>طريقة توزيع الخسائر</label><select value={projectLossMethod} onChange={e=>setProjectLossMethod(e.target.value as "capital" | "agreement")}><option value="capital">حسب نسبة رأس المال</option><option value="agreement">حسب نسب الاتفاقيات</option></select>
+            <label>نسبة تحمل المالك للخسارة (%)</label><input type="number" min="0" max="100" step="0.01" value={projectBabaLossPct} onChange={e=>setProjectBabaLossPct(e.target.value)} required/>
             {projectSaveError && <p className="error">{projectSaveError}</p>}
             <div className="form-actions"><button className="primary" disabled={savingProject || !projectName.trim()}>{savingProject ? "جارٍ الحفظ..." : "حفظ المشروع"}</button><button type="button" className="secondary" onClick={()=>setShowProjectForm(false)}>إلغاء</button></div>
           </form>}
@@ -945,7 +955,7 @@ export default function App() {
           {projectsLoading ? <div className="empty-state"><p>جارٍ تحميل المشروعات...</p></div>
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
-            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p></div><button type="button" className="secondary" disabled={deletingProjectId === project.id} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
+            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>الأرباح: {project.profit_distribution_method === "agreement" ? "حسب الاتفاقيات" : "حسب رأس المال"} · الخسائر: {project.loss_distribution_method === "capital" ? "حسب رأس المال" : "حسب الاتفاقيات"} · حصة المالك من الخسارة: {Number(project.baba_loss_share_pct || 0)}%</p></div><button type="button" className="secondary" disabled={deletingProjectId === project.id} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "people" ? <section className="panel">
           <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>{peopleView === "active" ? "الأشخاص النشطون" : "الأشخاص غير النشطين"}</p></div><div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div></div>
           {showPersonForm && <form className="project-form" onSubmit={addPerson}>

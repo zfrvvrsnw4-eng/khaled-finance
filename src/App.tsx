@@ -763,7 +763,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (section !== "settlements" || !supabase || !session?.user) return;
+    if ((section !== "settlements" && section !== "projects") || !supabase || !session?.user) return;
     let active = true;
     setSettlementsLoading(true);
     setSettlementsError("");

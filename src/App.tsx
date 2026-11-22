@@ -224,30 +224,32 @@ export default function App() {
     }
     setReportLoading(true);
     setReportError("");
-    const { data: projectList, error: projectError } = await supabase.from("projects").select("id,project_name").order("project_name");
-    if (projectError) {
-      setReportError("تعذر تحميل المشروعات: " + projectError.message);
+    try {
+      const { data: projectList, error: projectError } = await supabase.from("projects").select("id,project_name").order("project_name");
+      if (projectError) throw projectError;
+      const results = await Promise.all((projectList ?? []).map(async project => {
+        const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
+          p_project_id: project.id,
+          p_period_start: reportFrom,
+          p_period_end: reportTo,
+        });
+        if (resultError) throw resultError;
+        const result = Array.isArray(data) ? data[0] : data;
+        return {
+          id: project.id,
+          name: project.project_name,
+          revenue: Number(result?.total_revenue ?? 0),
+          expenses: Number(result?.total_expenses ?? 0),
+          net: Number(result?.net_result ?? 0),
+        };
+      }));
+      setReportRows(results);
+    } catch (error: any) {
+      setReportRows([]);
+      setReportError("تعذر إعداد التقرير: " + (error?.message || "حدث خطأ غير متوقع"));
+    } finally {
       setReportLoading(false);
-      return;
     }
-    const results = await Promise.all((projectList ?? []).map(async project => {
-      const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
-        p_project_id: project.id,
-        p_period_start: reportFrom,
-        p_period_end: reportTo,
-      });
-      if (resultError) throw resultError;
-      const result = Array.isArray(data) ? data[0] : data;
-      return {
-        id: project.id,
-        name: project.project_name,
-        revenue: Number(result?.total_revenue ?? 0),
-        expenses: Number(result?.total_expenses ?? 0),
-        net: Number(result?.net_result ?? 0),
-      };
-    }));
-    setReportRows(results);
-    setReportLoading(false);
   }
 
   async function createSettlement(event: FormEvent) {

@@ -33,7 +33,7 @@ Last reviewed: 2026-11-23
 - Final-loss treatment remains unresolved: if an approved settlement leaves investor or owner loss balances unrecovered at the end of the project, closure deliberately blocks. There is not yet a dedicated loss-contribution or final capital write-down workflow. This accounting policy must be agreed before closing a loss-making project; do not bypass the closure guard.
 - The investor payable-accrual/payout/reversal and owner closure accrual/payout/reversal flows passed rollback-only database tests. The tests covered partial payments, idempotent retries, overpayment rejection, test/shared account rejection, Operator denial, balanced journals, and reversal restoring liabilities/cash. All test transactions were rolled back; no live settlement approval, project closure, or payment rows were created.
 - Overlapping draft/approved settlement periods are rejected by a transaction-safe database trigger and checked again during settlement preparation and final project closure.
-- Project closure rejects project funds/cash/bank accounts in currencies other than EGP; this rejection was verified in a rollback-only database test.
+- The current application and database are EGP-only until foreign-exchange conversion and realized/unrealized FX accounting are implemented. Account creation and new financial transactions in other currencies are rejected; the rejection was verified in rollback-only database tests. Project closure independently checks all project-funds/cash/bank accounts are EGP.
 - Database migration versions and repository migration files are synchronized.
 - The repository contains additive migrations for the existing database, not a complete schema baseline for provisioning a brand-new Supabase project.
 

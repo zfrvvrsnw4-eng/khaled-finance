@@ -368,7 +368,7 @@ export default function App() {
       if (ar.error) setAgreementsError("تعذر تحميل الاتفاقيات: " + ar.error.message);
       else setAgreements(ar.data ?? []);
       if (pr.error) setProjectsError("تعذر تحميل المشروعات: " + pr.error.message);
-      else setProjects((pr.data ?? []).map(p => ({ id: p.id, project_name: p.project_name, description: null })));
+      else setProjects((pr.data ?? []).map(p => ({ id: p.id, project_name: p.project_name, description: null, profit_distribution_method: p.profit_distribution_method, loss_distribution_method: p.loss_distribution_method, baba_loss_share_pct: p.baba_loss_share_pct })));
       if (pe.error) setPeopleError("تعذر تحميل المستثمرين: " + pe.error.message);
       else setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setAgreementsLoading(false);

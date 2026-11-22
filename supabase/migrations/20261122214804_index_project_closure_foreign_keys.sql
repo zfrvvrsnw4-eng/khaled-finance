@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS idx_project_closures_closed_by ON public.project_closures(closed_by);
+CREATE INDEX IF NOT EXISTS idx_project_closures_final_settlement_id ON public.project_closures(final_settlement_id);

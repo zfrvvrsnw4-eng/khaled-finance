@@ -693,7 +693,9 @@ export default function App() {
     const d = new Date(item.transaction_date);
     setTransactionDate(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,16));
     setTransactionDescription(item.description ?? "");
-    setTransactionProjectId(item.project_id ?? "");
+    const sourceProjectId = accounts.find(account => account.id === item.from_account_id)?.project_id ?? "";
+    const targetProjectId = accounts.find(account => account.id === item.to_account_id)?.project_id ?? "";
+    setTransactionProjectId(item.project_id ?? (item.transaction_type === "transfer" ? (sourceProjectId || targetProjectId || "") : ""));
     setTransactionPersonId(item.person_id ?? "");
     setTransactionFromAccountId(item.from_account_id ?? "");
     setTransactionToAccountId(item.to_account_id ?? "");
@@ -1304,6 +1306,14 @@ export default function App() {
             <label>تاريخ الحركة</label><input type="datetime-local" value={transactionDate} onChange={e=>setTransactionDate(e.target.value)} required/>
             {(transactionType !== "transfer") && <>
               <label>المشروع</label><select value={transactionProjectId} onChange={e=>{setTransactionProjectId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
+            </>}
+            {transactionType === "transfer" && <>
+              <label>نطاق التحويل</label>
+              <select value={transactionProjectId} onChange={e=>{setTransactionProjectId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}}>
+                <option value="">الحسابات العامة المشتركة فقط</option>
+                {projects.map(p=><option key={p.id} value={p.id}>{p.project_name} + الحسابات العامة</option>)}
+              </select>
+              <p className="muted">اختيار مشروع يُظهر حساباته مع الحسابات العامة. لا يمكن التحويل مباشرة بين حسابات مشروعين مختلفين.</p>
             </>}
             {(transactionType === "investment" || transactionType === "withdrawal") && <>
               <label>المستثمر</label><select value={transactionPersonId} onChange={e=>{setTransactionPersonId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}} required><option value="">اختر المستثمر</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>

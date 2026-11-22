@@ -210,9 +210,9 @@ export default function App() {
     setDashboardError("");
     (async () => {
       const [projectResult, peopleResult, transactionResult] = await Promise.all([
-        supabase.from("projects").select("id,status"),
-        supabase.from("people").select("id", { count: "exact", head: true }).eq("is_active", true),
-        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").order("transaction_date", { ascending: false }).limit(6),
+        supabase.from("projects").select("id,status").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%"),
+        supabase.from("people").select("id", { count: "exact", head: true }).eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%"),
+        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false }).limit(6),
       ]);
       if (!active) return;
       if (projectResult.error || peopleResult.error || transactionResult.error) {
@@ -258,7 +258,7 @@ export default function App() {
     setReportLoading(true);
     setReportError("");
     try {
-      const { data: projectList, error: projectError } = await supabase.from("projects").select("id,project_name").order("project_name");
+      const { data: projectList, error: projectError } = await supabase.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name");
       if (projectError) throw projectError;
       const results = await Promise.all((projectList ?? []).map(async project => {
         const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
@@ -442,7 +442,7 @@ export default function App() {
     const endExclusive = new Date(reportTo + "T00:00:00");
     endExclusive.setDate(endExclusive.getDate() + 1);
     const [accountResult, lineResult] = await Promise.all([
-      supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").order("account_name"),
+      supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").not("account_name","ilike","%test%").order("account_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(entry_date,status)")
         .eq("journal_entries.status","posted")
         .lt("journal_entries.entry_date",endExclusive.toISOString()),
@@ -510,7 +510,7 @@ export default function App() {
     let active = true;
     setPeopleLoading(true);
     setPeopleError("");
-    supabase.from("people").select("*").eq("is_active", peopleView === "active").then(({ data, error: queryError }) => {
+    supabase.from("people").select("*").eq("is_active", peopleView === "active").not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").then(({ data, error: queryError }) => {
       if (!active) return;
       if (queryError) setPeopleError("تعذر تحميل الأشخاص. راجع صلاحيات الحساب وسياسات الوصول.");
       else setPeople((data ?? []) as Array<Record<string, unknown>>);
@@ -526,8 +526,8 @@ export default function App() {
     setAgreementsError("");
     Promise.all([
       supabase.from("agreements").select("*, projects(project_name), people(full_name)").order("created_at", { ascending: false }),
-      supabase.from("projects").select("id, project_name, profit_distribution_method, loss_distribution_method, baba_loss_share_pct").order("project_name"),
-      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
+      supabase.from("projects").select("id, project_name, profit_distribution_method, loss_distribution_method, baba_loss_share_pct").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
+      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
     ]).then(([ar, pr, pe]) => {
       if (!active) return;
       if (ar.error) setAgreementsError("تعذر تحميل الاتفاقيات: " + ar.error.message);
@@ -547,8 +547,8 @@ export default function App() {
     setAccountsLoading(true);
     setAccountsError("");
     Promise.all([
-      supabase.from("accounts").select("*, projects(project_name), people(full_name)").order("created_at", { ascending: false }),
-      supabase.from("projects").select("id, project_name, description").order("project_name"),
+      supabase.from("accounts").select("*, projects(project_name), people(full_name)").not("account_name","ilike","%test%").order("created_at", { ascending: false }),
+      supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status", "posted"),
     ]).then(([ar, pr, pe, jr]) => {
@@ -633,7 +633,7 @@ export default function App() {
     setTransactionsLoading(true);
     setTransactionsError("");
     Promise.all([
-      supabase.from("transactions").select("*").order("transaction_date", { ascending: false }),
+      supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false }),
       supabase.from("accounts").select("*").eq("is_active", true).order("account_name"),
       supabase.from("projects").select("id, project_name, description").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
@@ -1255,7 +1255,7 @@ export default function App() {
         {section==="home" ? <>
           <div className="welcome-banner"><div><span>نظرة عامة</span><h2>كل تفاصيل شغلك في صورة واحدة</h2><p>ابدأ بمتابعة المشروعات والحسابات والتقارير.</p></div><div className="banner-icon"><ChartNoAxesCombined size={48}/></div></div>
           {dashboardError && <p className="error">{dashboardError}</p>}
-          <p className="muted">تنبيه: قاعدة البيانات الحالية تحتوي سجلات اختبار؛ إجماليات لوحة التحكم والتقارير تشملها حتى يتم فصلها أو أرشفتها.</p>
+          <p className="muted">تم إخفاء السجلات التجريبية من الشاشات التشغيلية والتقارير. تظل محفوظة في قاعدة البيانات كسجل تدقيق ولا تُحذف تلقائيًا.</p>
           <div className="stats-grid">
             <Stat icon={<BriefcaseBusiness/>} label="المشروعات النشطة" value={dashboardLoading ? "…" : dashboardStats.activeProjects.toLocaleString("ar-EG")} tone="blue"/>
             <Stat icon={<Users/>} label="الأشخاص والمستثمرون النشطون" value={dashboardLoading ? "…" : dashboardStats.peopleCount.toLocaleString("ar-EG")} tone="purple"/>

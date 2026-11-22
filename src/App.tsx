@@ -355,7 +355,6 @@ export default function App() {
       supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").order("account_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(entry_date,status)")
         .eq("journal_entries.status","posted")
-        .gte("journal_entries.entry_date",reportFrom + "T00:00:00")
         .lt("journal_entries.entry_date",endExclusive.toISOString()),
     ]);
     if (accountResult.error || lineResult.error) {
@@ -1260,7 +1259,7 @@ export default function App() {
           </div><div className="project-list">{reportRows.map(row=><article className="project-row" key={row.id}><div className="person-details"><b>{row.name}</b><p>الإيرادات: {row.revenue.toLocaleString("ar-EG")} · المصروفات: {row.expenses.toLocaleString("ar-EG")} · الصافي: {row.net.toLocaleString("ar-EG")} جنيه</p></div></article>)}</div></>}
           {reportRows.length===0 && !reportLoading && <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>حدد الفترة ثم اعرض التقرير</b><p>سيتم عرض نتيجة كل مشروع خلال الفترة المختارة.</p></div>}
           {trialBalanceRows.length > 0 && <section className="panel">
-            <div className="panel-head"><div><h3>ميزان المراجعة</h3><p>أرصدة الحسابات من القيود المرحلة خلال الفترة المحددة</p></div></div>
+            <div className="panel-head"><div><h3>ميزان المراجعة</h3><p>الأرصدة الختامية حتى تاريخ نهاية الفترة المحددة</p></div></div>
             <div className="project-list">{trialBalanceRows.map(row=><article className="project-row" key={row.id}><div className="person-details"><b>{row.account_name}</b><p>مدين: {Number(row.debit_balance).toLocaleString("ar-EG",{maximumFractionDigits:2})} · دائن: {Number(row.credit_balance).toLocaleString("ar-EG",{maximumFractionDigits:2})} جنيه</p></div></article>)}</div>
             <div className="stats-grid">
               <Stat icon={<ArrowDownLeft/>} label="إجمالي الأرصدة المدينة" value={trialBalanceRows.reduce((s,r)=>s+Number(r.debit_balance),0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="blue"/>

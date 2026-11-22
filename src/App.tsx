@@ -242,7 +242,7 @@ export default function App() {
     if (!supabase) return;
     setSavingTransaction(true);
     setTransactionSaveError("");
-    const { data, error: saveError } = await supabase.rpc("record_and_post_transaction", {
+    const { error: saveError } = await supabase.rpc("record_and_post_transaction", {
       p_transaction_type: transactionType,
       p_amount: Number(transactionAmount),
       p_transaction_date: new Date(transactionDate).toISOString(),

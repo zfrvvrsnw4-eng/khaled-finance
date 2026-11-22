@@ -1173,7 +1173,7 @@ export default function App() {
                 </div>
               </article>)}</div>}
         </section> : section === "accounts" ? <section className="panel">
-          <div className="panel-head"><div><h3>الحسابات المالية</h3><p>إدارة الخزائن والبنوك وحسابات المشروعات والأطراف</p></div><button className="primary" type="button" onClick={()=>{setEditingAccountId(null);setShowAccountForm(v=>!v);setAccountSaveError("");}}><Plus size={17}/> حساب جديد</button></div>
+          <div className="panel-head"><div><h3>الحسابات المالية</h3><p>إدارة الخزائن والبنوك وحسابات المشروعات والأطراف</p></div><button className="primary" type="button" onClick={()=>{setEditingAccountId(null);setAccountName("");setAccountType("cash");setAccountProjectId("");setAccountOwnerId("");setAccountOpeningBalance("0");setAccountCategory("");setShowAccountForm(v=>!v);setAccountSaveError("");}}><Plus size={17}/> حساب جديد</button></div>
           {showAccountForm && <form className="project-form" onSubmit={saveAccount}>
             {editingAccountId && <h3>تعديل بيانات الحساب</h3>}
             <label>اسم الحساب</label><input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="مثلاً: الخزينة الرئيسية" required maxLength={150}/>

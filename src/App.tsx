@@ -632,13 +632,18 @@ export default function App() {
     setSavingTransaction(true);
     setTransactionSaveError("");
     const rpcName = editingTransactionId ? "edit_transaction" : "record_and_post_transaction";
+    const sourceAccount = accounts.find(account => account.id === transactionFromAccountId);
+    const destinationAccount = accounts.find(account => account.id === transactionToAccountId);
+    const transactionProjectForRpc = transactionType === "transfer"
+      ? (sourceAccount?.project_id || destinationAccount?.project_id || null)
+      : (transactionProjectId || null);
     const rpcArgs = editingTransactionId ? {
       p_transaction_id: editingTransactionId,
       p_transaction_type: transactionType,
       p_amount: Number(transactionAmount),
       p_transaction_date: new Date(transactionDate).toISOString(),
       p_description: transactionDescription.trim() || null,
-      p_project_id: transactionType === "transfer" ? null : (transactionProjectId || null),
+      p_project_id: transactionProjectForRpc,
       p_person_id: transactionPersonId || null,
       p_from_account_id: transactionFromAccountId,
       p_to_account_id: transactionToAccountId,
@@ -649,7 +654,7 @@ export default function App() {
       p_amount: Number(transactionAmount),
       p_transaction_date: new Date(transactionDate).toISOString(),
       p_description: transactionDescription.trim() || null,
-      p_project_id: transactionType === "transfer" ? null : (transactionProjectId || null),
+      p_project_id: transactionProjectForRpc,
       p_person_id: transactionPersonId || null,
       p_from_account_id: transactionFromAccountId,
       p_to_account_id: transactionToAccountId,
@@ -1326,11 +1331,11 @@ export default function App() {
             </>}
             <label>{transactionType === "income" ? "حساب الإيرادات" : transactionType === "expense" ? "حساب الدفع (خزينة/بنك)" : transactionType === "investment" ? "حساب أموال المستثمر" : transactionType === "withdrawal" ? "حساب أموال المشروع" : "حساب المصدر"}</label>
             <select value={transactionFromAccountId} onChange={e=>setTransactionFromAccountId(e.target.value)} required><option value="">اختر الحساب</option>
-              {accounts.filter(a => transactionType === "income" ? String(a.account_type ?? "").trim().toLowerCase() === "revenue" && String(a.project_id ?? "") === String(transactionProjectId) : transactionType === "expense" || transactionType === "transfer" ? ["cash","bank"].includes(String(a.account_type ?? "").trim().toLowerCase()) && (!a.project_id || String(a.project_id) === String(transactionProjectId)) : transactionType === "investment" ? a.account_type === "investor_funds" && a.owner_person_id === transactionPersonId : transactionType === "withdrawal" ? a.account_type === "project_funds" && a.project_id === transactionProjectId : false).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
+              {accounts.filter(a => transactionType === "income" ? String(a.account_type ?? "").trim().toLowerCase() === "revenue" && String(a.project_id ?? "") === String(transactionProjectId) : transactionType === "expense" ? ["cash","bank"].includes(String(a.account_type ?? "").trim().toLowerCase()) && (!a.project_id || String(a.project_id) === String(transactionProjectId)) : transactionType === "transfer" ? ["cash","bank","project_funds"].includes(String(a.account_type ?? "").trim().toLowerCase()) && (!a.project_id || String(a.project_id) === String(transactionProjectId)) : transactionType === "investment" ? a.account_type === "investor_funds" && a.owner_person_id === transactionPersonId : transactionType === "withdrawal" ? a.account_type === "project_funds" && a.project_id === transactionProjectId : false).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
             </select>
             <label>{transactionType === "income" ? "الحساب الذي استلم المبلغ (خزينة/بنك)" : transactionType === "expense" ? "حساب المصروفات" : transactionType === "investment" ? "حساب أموال المشروع" : transactionType === "withdrawal" ? "حساب أموال المستثمر" : "حساب الوجهة"}</label>
             <select value={transactionToAccountId} onChange={e=>setTransactionToAccountId(e.target.value)} required><option value="">اختر الحساب</option>
-              {accounts.filter(a => transactionType === "income" ? ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : transactionType === "expense" ? a.account_type === "expense" && a.project_id === transactionProjectId : transactionType === "investment" ? a.account_type === "project_funds" && a.project_id === transactionProjectId : transactionType === "withdrawal" ? a.account_type === "investor_funds" && a.owner_person_id === transactionPersonId : ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
+              {accounts.filter(a => transactionType === "income" ? ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : transactionType === "expense" ? a.account_type === "expense" && a.project_id === transactionProjectId : transactionType === "investment" ? a.account_type === "project_funds" && a.project_id === transactionProjectId : transactionType === "withdrawal" ? a.account_type === "investor_funds" && a.owner_person_id === transactionPersonId : transactionType === "transfer" ? ["cash","bank","project_funds"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : false).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
             </select>
             {!["investment","withdrawal"].includes(transactionType) && <><label>الشخص المرتبط (اختياري)</label><select value={transactionPersonId} onChange={e=>{setTransactionPersonId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}}><option value="">بدون شخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select></>}
             <label>الوصف / البيان</label><textarea value={transactionDescription} onChange={e=>setTransactionDescription(e.target.value)} rows={2} placeholder="اكتب سبب الحركة أو تفاصيلها"/>

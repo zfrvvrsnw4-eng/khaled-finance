@@ -100,7 +100,6 @@ export default function App() {
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] = useState("cash");
-  const [accountNormalBalance, setAccountNormalBalance] = useState("debit");
   const [accountProjectId, setAccountProjectId] = useState("");
   const [accountOwnerId, setAccountOwnerId] = useState("");
   const [accountOpeningBalance, setAccountOpeningBalance] = useState("0");
@@ -656,7 +655,6 @@ export default function App() {
     setEditingAccountId(account.id);
     setAccountName(account.account_name ?? "");
     setAccountType(account.account_type ?? "cash");
-    setAccountNormalBalance(account.normal_balance ?? "debit");
     setAccountProjectId(account.project_id ?? "");
     setAccountOwnerId(account.owner_person_id ?? "");
     setAccountOpeningBalance(String(account.opening_balance ?? 0));
@@ -673,26 +671,43 @@ export default function App() {
     const accountValues = {
       account_name: accountName.trim(),
       account_type: accountType,
-      normal_balance: accountNormalBalance,
       project_id: accountProjectId || null,
       owner_person_id: accountOwnerId || null,
-      currency: "EGP",
-      opening_balance: Number(accountOpeningBalance || 0),
       account_category: accountCategory.trim() || null,
     };
-    const query = editingAccountId
-      ? supabase.from("accounts").update(accountValues).eq("id", editingAccountId)
-      : supabase.from("accounts").insert({ ...accountValues, is_active: true });
-    const { data, error: saveError } = await query.select("*, projects(project_name), people(full_name)").single();
+    let savedAccount: Record<string, any> | null = null;
+    let saveError: {message:string;code?:string} | null = null;
+    if (editingAccountId) {
+      const result = await supabase.from("accounts").update(accountValues).eq("id", editingAccountId)
+        .select("*, projects(project_name), people(full_name)").single();
+      savedAccount = result.data;
+      saveError = result.error;
+    } else {
+      const created = await supabase.rpc("create_account_with_opening_balance", {
+        p_account_name: accountName.trim(),
+        p_account_type: accountType,
+        p_project_id: accountProjectId || null,
+        p_owner_person_id: accountOwnerId || null,
+        p_currency: "EGP",
+        p_opening_amount: Number(accountOpeningBalance || 0),
+        p_account_category: accountCategory.trim() || null,
+      });
+      if (created.error) {
+        saveError = created.error;
+      } else {
+        const fetched = await supabase.from("accounts").select("*, projects(project_name), people(full_name)").eq("id", created.data).single();
+        savedAccount = fetched.data;
+        saveError = fetched.error;
+      }
+    }
     if (saveError) {
       setAccountSaveError((editingAccountId ? "تعذر تعديل الحساب: " : "تعذر حفظ الحساب: ") + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
-    } else {
+    } else if (savedAccount) {
       setAccounts(current => editingAccountId
-        ? current.map(account => account.id === editingAccountId ? data : account)
-        : [data, ...current]);
+        ? current.map(account => account.id === editingAccountId ? savedAccount : account)
+        : [savedAccount, ...current]);
       setAccountName("");
       setAccountType("cash");
-      setAccountNormalBalance("debit");
       setAccountProjectId("");
       setAccountOwnerId("");
       setAccountOpeningBalance("0");
@@ -1162,24 +1177,23 @@ export default function App() {
           {showAccountForm && <form className="project-form" onSubmit={saveAccount}>
             {editingAccountId && <h3>تعديل بيانات الحساب</h3>}
             <label>اسم الحساب</label><input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="مثلاً: الخزينة الرئيسية" required maxLength={150}/>
-            <label>نوع الحساب</label><select value={accountType} onChange={e=>{setAccountType(e.target.value);setAccountProjectId("");}} required>
+            <label>نوع الحساب</label><select value={accountType} onChange={e=>{setAccountType(e.target.value);setAccountProjectId("");setAccountOwnerId("");setAccountOpeningBalance("0");}} required>
               <option value="cash">خزينة نقدية</option><option value="bank">حساب بنكي</option><option value="investor_funds">أموال المستثمرين</option><option value="project_funds">أموال المشروعات</option><option value="personal">حساب شخصي</option><option value="asset">أصول</option><option value="liability">التزامات</option><option value="equity">حقوق ملكية</option><option value="revenue">إيرادات</option><option value="expense">مصروفات</option>
             </select>
-            <label>طبيعة الرصيد</label><select value={accountNormalBalance} onChange={e=>setAccountNormalBalance(e.target.value)} required><option value="debit">مدين</option><option value="credit">دائن</option></select>
-            {(accountType === "revenue" || accountType === "expense") && <><label>المشروع المرتبط (إجباري)</label><select value={accountProjectId} onChange={e=>setAccountProjectId(e.target.value)} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select></>}
-            <label>الشخص / المستثمر المرتبط (اختياري)</label><select value={accountOwnerId} onChange={e=>setAccountOwnerId(e.target.value)}><option value="">بدون ربط بشخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
-            <label>الرصيد الافتتاحي (جنيه)</label><input type="number" min="0" step="0.01" value={accountOpeningBalance} onChange={e=>setAccountOpeningBalance(e.target.value)} required/>
+            {(["project_funds","revenue","expense"].includes(accountType)) && <><label>المشروع المرتبط (إجباري)</label><select value={accountProjectId} onChange={e=>setAccountProjectId(e.target.value)} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select></>}
+            <label>الشخص / المستثمر المرتبط {accountType === "investor_funds" ? "(إجباري)" : "(اختياري)"}</label><select value={accountOwnerId} onChange={e=>setAccountOwnerId(e.target.value)} required={accountType === "investor_funds"}><option value="">بدون ربط بشخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
+            {!editingAccountId ? <><label>الرصيد الافتتاحي (جنيه)</label><input type="number" min="0" step="0.01" value={accountOpeningBalance} onChange={e=>setAccountOpeningBalance(e.target.value)} required/><p className="muted">سيُسجّل الرصيد الافتتاحي بقيد يومية متوازن، ويتطلب اعتماد المالك إذا كان أكبر من صفر.</p></> : <p className="muted">لا يمكن تعديل الرصيد الافتتاحي بعد إنشاء الحساب؛ سجّل أي تغيير لاحق بحركة أو قيد محاسبي.</p>}
             <label>تصنيف إضافي (اختياري)</label><input value={accountCategory} onChange={e=>setAccountCategory(e.target.value)} placeholder="مثلاً: تشغيل أو استثمار" maxLength={80}/>
             {accountSaveError && <p className="error">{accountSaveError}</p>}
             {(accountType === "revenue" || accountType === "expense") && projects.length === 0 && <p className="error">لازم تسجل مشروعًا أولًا لإنشاء حساب إيرادات أو مصروفات.</p>}
-            <div className="form-actions"><button className="primary" disabled={savingAccount || !accountName.trim() || ((accountType === "revenue" || accountType === "expense") && (!accountProjectId || projects.length === 0))}>{savingAccount ? (editingAccountId ? "جارٍ حفظ التعديل..." : "جارٍ الحفظ...") : (editingAccountId ? "حفظ التعديل" : "حفظ الحساب")}</button><button type="button" className="secondary" onClick={()=>{setShowAccountForm(false);setEditingAccountId(null);}}>إلغاء</button></div>
+            <div className="form-actions"><button className="primary" disabled={savingAccount || !accountName.trim() || ((["project_funds","revenue","expense"].includes(accountType)) && (!accountProjectId || projects.length === 0)) || (accountType === "investor_funds" && !accountOwnerId)}>{savingAccount ? (editingAccountId ? "جارٍ حفظ التعديل..." : "جارٍ الحفظ...") : (editingAccountId ? "حفظ التعديل" : "حفظ الحساب")}</button><button type="button" className="secondary" onClick={()=>{setShowAccountForm(false);setEditingAccountId(null);}}>إلغاء</button></div>
           </form>}
           {accountDeleteError && <p className="error">{accountDeleteError}</p>}
           <div className="project-count">{accounts.length} حساب مسجل</div>
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
-            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
+            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
           <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الإيرادات والمصروفات والتحويلات والاستثمارات والسحوبات مع ترحيل القيد تلقائيًا</p></div><div className="form-actions"><button className="secondary" type="button" onClick={()=>setShowTransactionAudit(v=>!v)}>{showTransactionAudit ? "إخفاء سجل التدقيق" : "سجل التدقيق"}</button><button className="primary" type="button" onClick={()=>{setEditingTransactionId(null);setTransactionReason("");setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div></div>
           {transactionActionError && <p className="error">{transactionActionError}</p>}

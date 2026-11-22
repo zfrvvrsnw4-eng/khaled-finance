@@ -110,6 +110,17 @@ export default function App() {
   const [transactions, setTransactions] = useState<Array<Record<string, any>>>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
   const [transactionsError, setTransactionsError] = useState("");
+  const [showTransactionForm, setShowTransactionForm] = useState(false);
+  const [transactionType, setTransactionType] = useState<"income" | "expense" | "transfer">("income");
+  const [transactionAmount, setTransactionAmount] = useState("");
+  const [transactionDate, setTransactionDate] = useState(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,16));
+  const [transactionDescription, setTransactionDescription] = useState("");
+  const [transactionProjectId, setTransactionProjectId] = useState("");
+  const [transactionPersonId, setTransactionPersonId] = useState("");
+  const [transactionFromAccountId, setTransactionFromAccountId] = useState("");
+  const [transactionToAccountId, setTransactionToAccountId] = useState("");
+  const [savingTransaction, setSavingTransaction] = useState(false);
+  const [transactionSaveError, setTransactionSaveError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -209,14 +220,54 @@ export default function App() {
     let active = true;
     setTransactionsLoading(true);
     setTransactionsError("");
-    supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).then(({ data, error: queryError }) => {
+    Promise.all([
+      supabase.from("transactions").select("*").order("transaction_date", { ascending: false }),
+      supabase.from("accounts").select("*").eq("is_active", true).order("account_name"),
+      supabase.from("projects").select("id, project_name, description").order("project_name"),
+      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
+    ]).then(([tr, ar, pr, pe]) => {
       if (!active) return;
-      if (queryError) setTransactionsError("تعذر تحميل الحركات المالية: " + queryError.message);
-      else setTransactions(data ?? []);
+      if (tr.error) setTransactionsError("تعذر تحميل الحركات المالية: " + tr.error.message);
+      else setTransactions(tr.data ?? []);
+      if (!ar.error) setAccounts(ar.data ?? []);
+      if (!pr.error) setProjects(pr.data ?? []);
+      if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setTransactionsLoading(false);
     });
     return () => { active = false; };
   }, [section, session]);
+
+  async function saveTransaction(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSavingTransaction(true);
+    setTransactionSaveError("");
+    const { data, error: saveError } = await supabase.rpc("record_and_post_transaction", {
+      p_transaction_type: transactionType,
+      p_amount: Number(transactionAmount),
+      p_transaction_date: new Date(transactionDate).toISOString(),
+      p_description: transactionDescription.trim() || null,
+      p_project_id: transactionProjectId || null,
+      p_person_id: transactionPersonId || null,
+      p_from_account_id: transactionFromAccountId,
+      p_to_account_id: transactionToAccountId,
+    });
+    if (saveError) {
+      setTransactionSaveError("تعذر تسجيل الحركة: " + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
+    } else {
+      const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
+      if (!refreshError) setTransactions(refreshed ?? []);
+      setShowTransactionForm(false);
+      setTransactionAmount("");
+      setTransactionDescription("");
+      setTransactionProjectId("");
+      setTransactionPersonId("");
+      setTransactionFromAccountId("");
+      setTransactionToAccountId("");
+      setTransactionSaveError("");
+    }
+    setSavingTransaction(false);
+  }
 
   useEffect(() => {
     if (section !== "settlements" || !supabase || !session?.user) return;
@@ -738,12 +789,36 @@ export default function App() {
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
             : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
-          <div className="panel-head"><div><h3>الحركات المالية</h3><p>عرض سجل الحركات المسجلة في النظام</p></div></div>
-          <p className="muted">هذه الشاشة للعرض فقط حاليًا. لن نسمح بإضافة حركة مالية قبل تجهيز ربطها بقيد يومية متوازن ومنع تكرار الترحيل.</p>
+          <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الدخل والمصروف والتحويل مع ترحيل القيد تلقائيًا</p></div><button className="primary" type="button" onClick={()=>{setShowTransactionForm(v=>!v);setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div>
+          {showTransactionForm && <form className="project-form" onSubmit={saveTransaction}>
+            <label>نوع الحركة</label>
+            <select value={transactionType} onChange={e=>{setTransactionType(e.target.value as "income" | "expense" | "transfer");setTransactionFromAccountId("");setTransactionToAccountId("");setTransactionSaveError("");}}>
+              <option value="income">إيراد</option><option value="expense">مصروف</option><option value="transfer">تحويل بين حسابات</option>
+            </select>
+            <label>المبلغ بالجنيه</label><input type="number" min="0.01" step="0.01" value={transactionAmount} onChange={e=>setTransactionAmount(e.target.value)} required placeholder="المبلغ"/>
+            <label>تاريخ الحركة</label><input type="datetime-local" value={transactionDate} onChange={e=>setTransactionDate(e.target.value)} required/>
+            {(transactionType !== "transfer") && <>
+              <label>المشروع</label><select value={transactionProjectId} onChange={e=>{setTransactionProjectId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
+            </>}
+            <label>{transactionType === "income" ? "حساب الإيرادات" : transactionType === "expense" ? "حساب الدفع (خزينة/بنك)" : "حساب المصدر"}</label>
+            <select value={transactionFromAccountId} onChange={e=>setTransactionFromAccountId(e.target.value)} required><option value="">اختر الحساب</option>
+              {accounts.filter(a => transactionType === "income" ? a.account_type === "revenue" && a.project_id === transactionProjectId : a.account_type === "expense" ? false : transactionType === "expense" || transactionType === "transfer" ? ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : false).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
+            </select>
+            <label>{transactionType === "income" ? "الحساب الذي استلم المبلغ (خزينة/بنك)" : transactionType === "expense" ? "حساب المصروفات" : "حساب الوجهة"}</label>
+            <select value={transactionToAccountId} onChange={e=>setTransactionToAccountId(e.target.value)} required><option value="">اختر الحساب</option>
+              {accounts.filter(a => transactionType === "income" ? ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : transactionType === "expense" ? a.account_type === "expense" && a.project_id === transactionProjectId : ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
+            </select>
+            <label>الشخص المرتبط (اختياري)</label><select value={transactionPersonId} onChange={e=>setTransactionPersonId(e.target.value)}><option value="">بدون شخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
+            <label>الوصف / البيان</label><textarea value={transactionDescription} onChange={e=>setTransactionDescription(e.target.value)} rows={2} placeholder="اكتب سبب الحركة أو تفاصيلها"/>
+            {transactionSaveError && <p className="error">{transactionSaveError}</p>}
+            {projects.length === 0 && transactionType !== "transfer" && <p className="error">لا يوجد مشروع مسجل. أضف مشروعًا أولًا.</p>}
+            <div className="form-actions"><button className="primary" disabled={savingTransaction || !transactionAmount || Number(transactionAmount) <= 0 || !transactionFromAccountId || !transactionToAccountId || (transactionType !== "transfer" && !transactionProjectId)}>{savingTransaction ? "جارٍ تسجيل الحركة وترحيلها..." : "حفظ وترحيل الحركة"}</button><button type="button" className="secondary" onClick={()=>setShowTransactionForm(false)}>إلغاء</button></div>
+          </form>}
+          <p className="muted">كل حركة محفوظة من هذه الشاشة تُنشأ معها قيود يومية متوازنة وتُرحّل تلقائيًا. الاستثمار والسحب والتسويات النهائية غير مفعّلة في هذه المرحلة.</p>
           <div className="project-count">{transactions.length} حركة مسجلة</div>
           {transactionsLoading ? <div className="empty-state"><p>جارٍ تحميل الحركات المالية...</p></div>
             : transactionsError ? <div className="empty-state"><p className="error">{transactionsError}</p></div>
-            : transactions.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حركات مالية مسجلة</b><p>ستظهر الحركات هنا بعد تفعيل دورة التسجيل والترحيل المحاسبي.</p></div>
+            : transactions.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حركات مالية مسجلة</b><p>سجل أول حركة من الزر بالأعلى.</p></div>
             : <div className="project-list">{transactions.map(item => {
               const labels: Record<string, string> = { income: "إيراد", expense: "مصروف", transfer: "تحويل", investment: "استثمار", withdrawal: "سحب", profit: "ربح", loss: "خسارة" };
               return <article className="project-row" key={item.id}>

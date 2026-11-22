@@ -107,6 +107,9 @@ export default function App() {
   const [settlements, setSettlements] = useState<Array<Record<string, any>>>([]);
   const [settlementsLoading, setSettlementsLoading] = useState(false);
   const [settlementsError, setSettlementsError] = useState("");
+  const [transactions, setTransactions] = useState<Array<Record<string, any>>>([]);
+  const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [transactionsError, setTransactionsError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -197,6 +200,20 @@ export default function App() {
       if (!pr.error) setProjects(pr.data ?? []);
       if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setAccountsLoading(false);
+    });
+    return () => { active = false; };
+  }, [section, session]);
+
+  useEffect(() => {
+    if (section !== "transactions" || !supabase || !session?.user) return;
+    let active = true;
+    setTransactionsLoading(true);
+    setTransactionsError("");
+    supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).then(({ data, error: queryError }) => {
+      if (!active) return;
+      if (queryError) setTransactionsError("تعذر تحميل الحركات المالية: " + queryError.message);
+      else setTransactions(data ?? []);
+      setTransactionsLoading(false);
     });
     return () => { active = false; };
   }, [section, session]);
@@ -720,6 +737,24 @@ export default function App() {
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
             : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
+        </section> : section === "transactions" ? <section className="panel">
+          <div className="panel-head"><div><h3>الحركات المالية</h3><p>عرض سجل الحركات المسجلة في النظام</p></div></div>
+          <p className="muted">هذه الشاشة للعرض فقط حاليًا. لن نسمح بإضافة حركة مالية قبل تجهيز ربطها بقيد يومية متوازن ومنع تكرار الترحيل.</p>
+          <div className="project-count">{transactions.length} حركة مسجلة</div>
+          {transactionsLoading ? <div className="empty-state"><p>جارٍ تحميل الحركات المالية...</p></div>
+            : transactionsError ? <div className="empty-state"><p className="error">{transactionsError}</p></div>
+            : transactions.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حركات مالية مسجلة</b><p>ستظهر الحركات هنا بعد تفعيل دورة التسجيل والترحيل المحاسبي.</p></div>
+            : <div className="project-list">{transactions.map(item => {
+              const labels: Record<string, string> = { income: "إيراد", expense: "مصروف", transfer: "تحويل", investment: "استثمار", withdrawal: "سحب", profit: "ربح", loss: "خسارة" };
+              return <article className="project-row" key={item.id}>
+                <div className="empty-icon"><Wallet/></div>
+                <div className="person-details">
+                  <b>{labels[item.transaction_type] || item.transaction_type} — {Number(item.amount || 0).toLocaleString("ar-EG")} جنيه</b>
+                  <p>{item.description || "بدون وصف"} · {new Date(item.transaction_date).toLocaleString("ar-EG")}</p>
+                  <p>المشروع: {item.project_id || "غير مرتبط"} · الشخص: {item.person_id || "غير مرتبط"}</p>
+                </div>
+              </article>;
+            })}</div>}
         </section> : <section className="panel section-placeholder"><div className="empty-icon"><Activity/></div><h3>{title}</h3><p>تم تجهيز التنقل بين أقسام النظام. سنربط هذا القسم بالجداول والصلاحيات الموجودة قبل تفعيل أي عمليات مالية.</p><span className="coming-soon">جارٍ التجهيز</span></section>}
         <footer>© {new Date().getFullYear()} Khaled Finance <span>نظام إدارة مالي داخلي</span></footer>
       </div>

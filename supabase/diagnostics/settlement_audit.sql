@@ -281,6 +281,7 @@ WITH findings AS (
   ) balances
   WHERE ABS(expected_balance-actual_balance)>0.01
 
+  UNION ALL
   SELECT
     'owner_closures_without_owner_payable_accrual',
     COUNT(*),

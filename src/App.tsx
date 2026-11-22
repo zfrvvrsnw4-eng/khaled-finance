@@ -300,7 +300,7 @@ export default function App() {
       const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم تجهيز التسوية لكن تعذر تحديث القائمة: " + refreshError.message);
       else setSettlements(data ?? []);
-      await viewSettlementAllocations(settlementId);
+      await viewSettlementAllocations(settlementId, true);
     }
     setPreparingSettlementId(null);
   }
@@ -323,9 +323,9 @@ export default function App() {
     setApprovingSettlementId(null);
   }
 
-  async function viewSettlementAllocations(settlementId: string) {
+  async function viewSettlementAllocations(settlementId: string, forceReload = false) {
     if (!supabase) return;
-    if (settlementDetailId === settlementId) {
+    if (settlementDetailId === settlementId && !forceReload) {
       setSettlementDetailId(null);
       setSettlementAllocations([]);
       return;
@@ -1168,7 +1168,7 @@ export default function App() {
                     {item.status === "draft" && profile?.role === "owner" && settlementDetailId === item.id && settlementAllocations.length > 0 && <button type="button" className="primary" disabled={approvingSettlementId === item.id} onClick={()=>approveSettlement(item.id)}>{approvingSettlementId === item.id ? "جارٍ الاعتماد..." : "اعتماد التسوية"}</button>}
                   </div>
                   {settlementDetailId === item.id && <div className="project-form">
-                    {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>صافي الربح: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة حالية: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد خسائر ختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" && <small className="muted">استحقاق متراكم غير مصروف</small>}</div>)}
+                    {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>أساس الربح: {Number(allocation.profit_base_share || 0).toLocaleString("ar-EG")} · نسبة المالك: {Number(allocation.baba_profit_cut || 0).toLocaleString("ar-EG")} · استرداد خسائر سابقة: {Number(allocation.loss_recovered_from_profit || 0).toLocaleString("ar-EG")}</span><span>صافي الاستحقاق المحاسبي: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة الفترة: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد الخسائر الختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" && <small className="muted">استحقاق متراكم غير مصروف، ولا يدخل ضمن مدفوعات التسوية الدورية</small>}</div>)}
                   </div>}
                 </div>
               </article>)}</div>}

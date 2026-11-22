@@ -1314,7 +1314,7 @@ export default function App() {
                   <p>الحالة: {item.status === "active" ? "نشطة" : item.status === "superseded" ? "استُبدلت بتعديل" : "ملغاة"}</p>
                 </div>
                 {item.status === "active" && ["income","expense","transfer","investment","withdrawal"].includes(item.transaction_type) && <button type="button" className="secondary" onClick={()=>startEditTransaction(item)}>تعديل</button>}
-                {item.status === "active" && profile?.role === "owner" && <button type="button" className="secondary" disabled={transactionActionBusy} onClick={()=>cancelTransaction(item)}>{transactionActionBusy ? "جارٍ التنفيذ..." : "إلغاء الحركة"}</button>}
+                {item.status === "active" && item.transaction_type !== "profit" && profile?.role === "owner" && <button type="button" className="secondary" disabled={transactionActionBusy} onClick={()=>cancelTransaction(item)}>{transactionActionBusy ? "جارٍ التنفيذ..." : "إلغاء الحركة"}</button>}
               </article>;
             })}</div>}
         </section> : section === "journal" ? <section className="panel">

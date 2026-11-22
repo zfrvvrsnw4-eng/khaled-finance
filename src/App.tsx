@@ -802,7 +802,7 @@ export default function App() {
             </>}
             <label>{transactionType === "income" ? "حساب الإيرادات" : transactionType === "expense" ? "حساب الدفع (خزينة/بنك)" : "حساب المصدر"}</label>
             <select value={transactionFromAccountId} onChange={e=>setTransactionFromAccountId(e.target.value)} required><option value="">اختر الحساب</option>
-              {accounts.filter(a => transactionType === "income" ? a.account_type === "revenue" && a.project_id === transactionProjectId : a.account_type === "expense" ? false : transactionType === "expense" || transactionType === "transfer" ? ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : false).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
+              {accounts.filter(a => transactionType === "income" ? String(a.account_type ?? "").trim().toLowerCase() === "revenue" && String(a.project_id ?? "") === String(transactionProjectId) : transactionType === "expense" ? false : transactionType === "expense" || transactionType === "transfer" ? ["cash","bank"].includes(String(a.account_type ?? "").trim().toLowerCase()) && (!a.project_id || String(a.project_id) === String(transactionProjectId)) : false).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
             </select>
             <label>{transactionType === "income" ? "الحساب الذي استلم المبلغ (خزينة/بنك)" : transactionType === "expense" ? "حساب المصروفات" : "حساب الوجهة"}</label>
             <select value={transactionToAccountId} onChange={e=>setTransactionToAccountId(e.target.value)} required><option value="">اختر الحساب</option>

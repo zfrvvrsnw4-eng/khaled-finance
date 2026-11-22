@@ -121,6 +121,7 @@ export default function App() {
   const [savingSettlement, setSavingSettlement] = useState(false);
   const [settlementActionError, setSettlementActionError] = useState("");
   const [preparingSettlementId, setPreparingSettlementId] = useState<string | null>(null);
+  const [approvingSettlementId, setApprovingSettlementId] = useState<string | null>(null);
   const [settlementDetailId, setSettlementDetailId] = useState<string | null>(null);
   const [settlementAllocations, setSettlementAllocations] = useState<Array<Record<string, any>>>([]);
   const [settlementAllocationsLoading, setSettlementAllocationsLoading] = useState(false);
@@ -294,6 +295,24 @@ export default function App() {
       await viewSettlementAllocations(settlementId);
     }
     setPreparingSettlementId(null);
+  }
+
+  async function approveSettlement(settlementId: string) {
+    if (!supabase || profile?.role !== "owner") return;
+    if (!window.confirm("سيتم اعتماد نتائج التسوية وتسجيل الخسائر والاستردادات في دفتر الخسائر. لن يتم صرف أي أموال، وسيظل استحقاق الوالد متراكمًا وغير مصروف. هل تريد الاعتماد؟")) return;
+    setApprovingSettlementId(settlementId);
+    setSettlementActionError("");
+    const { error: approvalError } = await supabase.rpc("approve_project_settlement", {
+      p_settlement_id: settlementId,
+    });
+    if (approvalError) {
+      setSettlementActionError("تعذر اعتماد التسوية: " + approvalError.message);
+    } else {
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false });
+      if (refreshError) setSettlementActionError("تم الاعتماد لكن تعذر تحديث القائمة: " + refreshError.message);
+      else setSettlements(data ?? []);
+    }
+    setApprovingSettlementId(null);
   }
 
   async function viewSettlementAllocations(settlementId: string) {
@@ -1048,7 +1067,7 @@ export default function App() {
           </form>}
           {settlementActionError && <p className="error">{settlementActionError}</p>}
           <div className="project-count">{settlements.length} تسوية مسجلة</div>
-          <p className="muted">تجهيز التسوية يحسب الاستحقاقات فقط ولا يصرف أموالًا. لا توجد حاليًا آلية صرف أو اعتماد نهائي مفعّلة، لذلك لن يظهر زر دفع أو اعتماد قبل إضافة ضوابطها المحاسبية.</p>
+          <p className="muted">حساب التسوية يجهز التوزيع. اعتمادها يسجل الخسائر والاستردادات ويربط استرداد الخسائر القديمة، ولا يصرف أي أموال. استحقاق الوالد يظل متراكمًا وغير مصروف حتى إقفال المشروع وتسوية أمواله.</p>
           {settlementsLoading ? <div className="empty-state"><p>جارٍ تحميل التسويات...</p></div>
             : settlementsError ? <div className="empty-state"><p className="error">{settlementsError}</p></div>
             : settlements.length === 0 ? <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>لا توجد تسويات مسجلة</b><p>ستظهر التسويات هنا بعد إنشاء أول تسوية.</p></div>
@@ -1064,6 +1083,7 @@ export default function App() {
                   <div className="form-actions">
                     {item.status === "draft" && <button type="button" className="primary" disabled={preparingSettlementId === item.id} onClick={()=>prepareSettlement(item.id)}>{preparingSettlementId === item.id ? "جارٍ الحساب..." : "حساب التوزيع"}</button>}
                     <button type="button" className="secondary" onClick={()=>viewSettlementAllocations(item.id)}>{settlementDetailId === item.id ? "إخفاء التوزيع" : "عرض التوزيع"}</button>
+                    {item.status === "draft" && profile?.role === "owner" && settlementDetailId === item.id && settlementAllocations.length > 0 && <button type="button" className="primary" disabled={approvingSettlementId === item.id} onClick={()=>approveSettlement(item.id)}>{approvingSettlementId === item.id ? "جارٍ الاعتماد..." : "اعتماد التسوية"}</button>}
                   </div>
                   {settlementDetailId === item.id && <div className="project-form">
                     {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>صافي الربح: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة حالية: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد خسائر ختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" && <small className="muted">استحقاق متراكم غير مصروف</small>}</div>)}

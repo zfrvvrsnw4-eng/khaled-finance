@@ -10,6 +10,8 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 type Profile = { full_name: string; role: "owner" | "operator" };
 type Section = "home" | "projects" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
+function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
+
 const accountTypeLabels: Record<string, string> = {
   cash: "خزينة نقدية", bank: "حساب بنكي", investor_funds: "أموال المستثمرين",
   project_funds: "أموال المشروعات", personal: "حساب شخصي", asset: "أصول",
@@ -323,7 +325,7 @@ export default function App() {
     } else {
       const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم تجهيز التسوية لكن تعذر تحديث القائمة: " + refreshError.message);
-      else setSettlements(data ?? []);
+      else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
       await viewSettlementAllocations(settlementId, true);
     }
     setPreparingSettlementId(null);
@@ -342,7 +344,7 @@ export default function App() {
     } else {
       const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم الاعتماد لكن تعذر تحديث القائمة: " + refreshError.message);
-      else setSettlements(data ?? []);
+      else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
     }
     setApprovingSettlementId(null);
   }
@@ -491,7 +493,7 @@ export default function App() {
     setProjectsLoading(true);
     setProjectsError("");
     Promise.all([
-      supabase.from("projects").select("id, project_name, description, status, profit_distribution_method, loss_distribution_method, baba_loss_share_pct"),
+      supabase.from("projects").select("id, project_name, description, status, profit_distribution_method, loss_distribution_method, baba_loss_share_pct").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%"),
       profile?.role === "owner" ? supabase.from("project_closures").select("id,project_id,closing_date,capital_returned,owner_profit_due") : Promise.resolve({data:[],error:null}),
       profile?.role === "owner" ? supabase.from("project_closure_payments").select("id,closure_id,amount,payment_date,status,reversal_reason,accounts(account_name)") : Promise.resolve({data:[],error:null}),
     ]).then(([projectResult, closureResult, closurePaymentResult]) => {
@@ -531,7 +533,7 @@ export default function App() {
     ]).then(([ar, pr, pe]) => {
       if (!active) return;
       if (ar.error) setAgreementsError("تعذر تحميل الاتفاقيات: " + ar.error.message);
-      else setAgreements(ar.data ?? []);
+      else setAgreements((ar.data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name) && !isTestLabel(item.people?.full_name)));
       if (pr.error) setProjectsError("تعذر تحميل المشروعات: " + pr.error.message);
       else setProjects((pr.data ?? []).map(p => ({ id: p.id, project_name: p.project_name, description: null, profit_distribution_method: p.profit_distribution_method, loss_distribution_method: p.loss_distribution_method, baba_loss_share_pct: p.baba_loss_share_pct })));
       if (pe.error) setPeopleError("تعذر تحميل المستثمرين: " + pe.error.message);
@@ -549,7 +551,7 @@ export default function App() {
     Promise.all([
       supabase.from("accounts").select("*, projects(project_name), people(full_name)").not("account_name","ilike","%test%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
-      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
+      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status", "posted"),
     ]).then(([ar, pr, pe, jr]) => {
       if (!active) return;
@@ -584,7 +586,7 @@ export default function App() {
     if ((section !== "settlements" && section !== "projects") || !supabase || !session?.user) return;
     let active = true;
     Promise.all([
-      supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).in("account_type", ["cash","bank"]).order("account_name"),
+      supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).not("account_name","ilike","%test%").in("account_type", ["cash","bank"]).order("account_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status","posted"),
     ]).then(([ar,jr]) => {
       if (!active) return;
@@ -634,8 +636,8 @@ export default function App() {
     setTransactionsError("");
     Promise.all([
       supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false }),
-      supabase.from("accounts").select("*").eq("is_active", true).order("account_name"),
-      supabase.from("projects").select("id, project_name, description").order("project_name"),
+      supabase.from("accounts").select("*").eq("is_active", true).not("account_name","ilike","%test%").order("account_name"),
+      supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
     ]).then(([tr, ar, pr, pe]) => {
       if (!active) return;
@@ -687,7 +689,7 @@ export default function App() {
     if (saveError) {
       setTransactionSaveError("تعذر تسجيل الحركة: " + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
     } else {
-      const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
+      const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false });
       if (!refreshError) setTransactions(refreshed ?? []);
       setShowTransactionForm(false);
       setTransactionAmount("");
@@ -776,7 +778,7 @@ export default function App() {
     ]).then(([settlementResult, projectResult]) => {
       if (!active) return;
       if (settlementResult.error) setSettlementsError("تعذر تحميل التسويات: " + settlementResult.error.message);
-      else setSettlements(settlementResult.data ?? []);
+      else setSettlements((settlementResult.data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
       if (projectResult.error) setSettlementsError(current => current || "تعذر تحميل المشروعات: " + projectResult.error!.message);
       else setSettlementProjects(projectResult.data ?? []);
       setSettlementsLoading(false);

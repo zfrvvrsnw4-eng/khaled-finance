@@ -10,6 +10,7 @@ Last reviewed: 2026-11-22
 - Investor settlement payout path was exercised in a transaction that was rolled back: one payment per request ID, linked transaction and posted journal, balanced debit/credit, and creation audit entry.
 - Negative-path checks were exercised in rollback transactions: overpayment rejected, owner allocation rejected from periodic investor payout, insufficient cash rejected, investor-specific over-withdrawal rejected even when the project-wide fund account had enough, valid withdrawal accepted, and editing an existing withdrawal did not double-count the old transaction.
 - Expense overdraft and direct transfer between two different project-scoped cash accounts were rejected in rollback tests.
+- Transfer from a project-funds account to its project-scoped cash account was tested: both balances updated correctly; cross-project and cross-currency transfers were rejected.
 - Direct authenticated INSERT/UPDATE on `settlement_payments` is disabled; payout/reversal goes through owner-checked RPC functions.
 - The internal journal reversal helper is not executable directly by authenticated or anonymous API roles.
 - Supabase health advisor returned no lints. The performance advisor no longer reports unindexed foreign keys.
@@ -24,7 +25,7 @@ Last reviewed: 2026-11-22
 - There is currently only one non-test account, a shared cash account with a zero balance; there are no real project-scoped cash/bank accounts yet.
 - Investor profit entitlements are calculated in settlement allocations; unpaid amounts are not yet recognized as a separate payable liability in the general ledger before payment.
 - Final project closure, owner accumulated-profit payout, final capital return, and moving the released capital into a new project are not implemented. The periodic workflow intentionally prevents paying the owner's share.
-- The capital movement model still needs a final accounting sign-off before live use: the current posting rules treat `investor_funds` as credit-normal and `project_funds` as debit-normal, provide no separate external investor-deposit workflow, and post project expenses against cash/bank accounts. Reconcile the exact investor-treasury → project-funds → expense/return flow with the agreed separation of investor, project, and personal funds before recording real capital.
+- The capital movement model still needs a final accounting sign-off before live use: the current posting rules treat `investor_funds` as credit-normal and `project_funds` as debit-normal, provide no separate external investor-deposit workflow, and post project expenses against cash/bank accounts. Project-funds ↔ cash/bank transfers are now supported with project-scope, currency, and available-balance validation. Reconcile the exact investor-treasury → project-funds → expense/return flow with the agreed separation of investor, project, and personal funds before recording real capital.
 - The repository contains additive migrations for the existing database, not a complete schema baseline for provisioning a brand-new Supabase project.
 
 ## Safe operating rules

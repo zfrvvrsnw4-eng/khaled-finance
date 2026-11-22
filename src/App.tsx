@@ -95,6 +95,7 @@ export default function App() {
   const [accounts, setAccounts] = useState<Array<Record<string, any>>>([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [accountsError, setAccountsError] = useState("");
+  const [accountBalances, setAccountBalances] = useState<Record<string, number>>({});
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] = useState("cash");
@@ -384,10 +385,29 @@ export default function App() {
       supabase.from("accounts").select("*, projects(project_name), people(full_name)").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, description").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
-    ]).then(([ar, pr, pe]) => {
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status", "posted"),
+    ]).then(([ar, pr, pe, jr]) => {
       if (!active) return;
       if (ar.error) setAccountsError("تعذر تحميل الحسابات: " + ar.error.message);
-      else setAccounts(ar.data ?? []);
+      else {
+        setAccounts(ar.data ?? []);
+        if (jr.error) setAccountsError("تعذر تحميل أرصدة الحسابات: " + jr.error.message);
+        else {
+          const movement: Record<string, {debit:number;credit:number}> = {};
+          for (const line of jr.data ?? []) {
+            const current = movement[line.account_id] ?? {debit:0,credit:0};
+            current.debit += Number(line.debit || 0);
+            current.credit += Number(line.credit || 0);
+            movement[line.account_id] = current;
+          }
+          const balances: Record<string,number> = {};
+          for (const account of ar.data ?? []) {
+            const totals = movement[account.id] ?? {debit:0,credit:0};
+            balances[account.id] = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
+          }
+          setAccountBalances(balances);
+        }
+      }
       if (!pr.error) setProjects(pr.data ?? []);
       if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setAccountsLoading(false);
@@ -1070,7 +1090,7 @@ export default function App() {
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
-            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
+            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الافتتاحي: {Number(account.opening_balance || 0).toLocaleString("ar-EG")} جنيه · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
           <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الإيرادات والمصروفات والتحويلات والاستثمارات والسحوبات مع ترحيل القيد تلقائيًا</p></div><div className="form-actions"><button className="secondary" type="button" onClick={()=>setShowTransactionAudit(v=>!v)}>{showTransactionAudit ? "إخفاء سجل التدقيق" : "سجل التدقيق"}</button><button className="primary" type="button" onClick={()=>{setEditingTransactionId(null);setTransactionReason("");setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button></div></div>
           {transactionActionError && <p className="error">{transactionActionError}</p>}

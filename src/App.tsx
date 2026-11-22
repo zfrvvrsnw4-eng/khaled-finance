@@ -619,6 +619,7 @@ export default function App() {
     supabase.from("journal_entries")
       .select("*, journal_lines(*, accounts(account_name,account_type))")
       .not("description","ilike","%test%")
+      .not("description","ilike","%تجريب%")
       .order("entry_date", { ascending: false })
       .limit(200)
       .then(({ data, error: queryError }) => {
@@ -637,9 +638,9 @@ export default function App() {
     setTransactionsError("");
     Promise.all([
       supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false }),
-      supabase.from("accounts").select("*").eq("is_active", true).not("account_name","ilike","%test%").order("account_name"),
+      supabase.from("accounts").select("*").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
-      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).order("full_name"),
+      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
     ]).then(([tr, ar, pr, pe]) => {
       if (!active) return;
       if (tr.error) setTransactionsError("تعذر تحميل الحركات المالية: " + tr.error.message);

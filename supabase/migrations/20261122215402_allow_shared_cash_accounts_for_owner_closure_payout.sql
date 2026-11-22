@@ -44,11 +44,11 @@ BEGIN
  IF v_available<p_amount THEN RAISE EXCEPTION 'رصيد الحساب غير كافٍ. المتاح: %، المطلوب: %',v_available,p_amount; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('owner-closure-profit:'||v_closure.project_id::text,0));
  SELECT id INTO v_distribution_account FROM public.accounts
- WHERE project_id=v_closure.project_id AND account_type='equity'
-   AND account_category='owner_profit_distribution' AND is_active ORDER BY created_at LIMIT 1 FOR UPDATE;
+ WHERE project_id=v_closure.project_id AND account_type='liability'
+   AND account_category='owner_profit_payable' AND is_active ORDER BY created_at LIMIT 1 FOR UPDATE;
  IF v_distribution_account IS NULL THEN
   INSERT INTO public.accounts(account_name,account_type,project_id,currency,opening_balance,is_active,normal_balance,account_category)
-  SELECT 'مستحقات أرباح المالك - '||p.project_name,'equity',p.id,'EGP',0,true,'credit','owner_profit_distribution'
+  SELECT 'مستحقات المالك - '||p.project_name,'liability',p.id,'EGP',0,true,'credit','owner_profit_payable'
   FROM public.projects p WHERE p.id=v_closure.project_id RETURNING id INTO v_distribution_account;
  END IF;
  v_description:='صرف مستحقات المالك بعد إقفال المشروع - '||v_closure.closing_date::text;
@@ -58,7 +58,7 @@ BEGIN
  INSERT INTO public.journal_entries(entry_date,description,status,transaction_id)
  VALUES(COALESCE(p_payment_date,now()),v_description,'draft',v_transaction) RETURNING id INTO v_entry;
  INSERT INTO public.journal_lines(journal_entry_id,account_id,debit,credit,description)
- VALUES(v_entry,v_distribution_account,p_amount,0,'إقفال مستحقات أرباح المالك'),
+ VALUES(v_entry,v_distribution_account,p_amount,0,'تخفيض التزام مستحقات المالك'),
        (v_entry,v_cash.id,0,p_amount,'صرف مستحقات المالك من الخزينة');
  PERFORM public.post_journal_entry(v_entry);
  INSERT INTO public.project_closure_payments(closure_id,account_id,amount,payment_date,reference_number,notes,request_id,transaction_id,journal_entry_id)

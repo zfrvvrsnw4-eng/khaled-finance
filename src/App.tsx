@@ -125,6 +125,12 @@ export default function App() {
   const [settlementDetailId, setSettlementDetailId] = useState<string | null>(null);
   const [settlementAllocations, setSettlementAllocations] = useState<Array<Record<string, any>>>([]);
   const [settlementAllocationsLoading, setSettlementAllocationsLoading] = useState(false);
+  const [settlementCashAccounts, setSettlementCashAccounts] = useState<Array<{id:string;account_name:string;balance:number}>>([]);
+  const [payoutAllocationId, setPayoutAllocationId] = useState<string | null>(null);
+  const [payoutAccountId, setPayoutAccountId] = useState("");
+  const [payoutAmount, setPayoutAmount] = useState("");
+  const [payoutBusy, setPayoutBusy] = useState(false);
+  const [settlementCashRefresh, setSettlementCashRefresh] = useState(0);
 
   const [transactions, setTransactions] = useState<Array<Record<string, any>>>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
@@ -333,12 +339,46 @@ export default function App() {
     setSettlementDetailId(settlementId);
     setSettlementAllocationsLoading(true);
     const { data, error: queryError } = await supabase.from("settlement_allocations")
-      .select("*, people(full_name)")
+      .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,accounts(account_name))")
       .eq("settlement_id", settlementId)
       .order("party_type");
     if (queryError) setSettlementActionError("تعذر تحميل توزيع التسوية: " + queryError.message);
     else setSettlementAllocations(data ?? []);
     setSettlementAllocationsLoading(false);
+  }
+
+  async function recordInvestorPayout(allocation: Record<string, any>) {
+    if (!supabase || profile?.role !== "owner" || allocation.party_type !== "investor") return;
+    const amount = Number(payoutAmount);
+    if (!payoutAccountId || !Number.isFinite(amount) || amount <= 0) {
+      setSettlementActionError("اختر حساب الصرف وأدخل مبلغًا صحيحًا أكبر من صفر.");
+      return;
+    }
+    setPayoutBusy(true);
+    setSettlementActionError("");
+    const { error: payoutError } = await supabase.rpc("record_investor_settlement_payment", {
+      p_allocation_id: allocation.id,
+      p_account_id: payoutAccountId,
+      p_amount: amount,
+      p_payment_date: new Date().toISOString(),
+      p_reference_number: null,
+      p_notes: null,
+      p_request_id: crypto.randomUUID(),
+    });
+    if (payoutError) {
+      setSettlementActionError("تعذر تسجيل الصرف: " + payoutError.message);
+    } else {
+      setPayoutAllocationId(null);
+      setPayoutAmount("");
+      const { data, error: refreshError } = await supabase.from("settlement_allocations")
+        .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,accounts(account_name))")
+        .eq("settlement_id", settlementDetailId)
+        .order("party_type");
+      if (refreshError) setSettlementActionError("تم تسجيل الصرف لكن تعذر تحديث التفاصيل: " + refreshError.message);
+      else setSettlementAllocations(data ?? []);
+      setSettlementCashRefresh(value => value + 1);
+    }
+    setPayoutBusy(false);
   }
 
   async function loadTrialBalance() {
@@ -482,6 +522,35 @@ export default function App() {
     });
     return () => { active = false; };
   }, [section, session]);
+
+  useEffect(() => {
+    if (section !== "settlements" || !supabase || !session?.user) return;
+    let active = true;
+    Promise.all([
+      supabase.from("accounts").select("id,account_name,account_type,project_id,normal_balance,opening_balance").eq("is_active", true).in("account_type", ["cash","bank"]).order("account_name"),
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status","posted"),
+    ]).then(([ar,jr]) => {
+      if (!active) return;
+      if (ar.error || jr.error) {
+        setSettlementActionError("تعذر تحميل حسابات الصرف وأرصدتها: " + (ar.error?.message || jr.error?.message));
+        setSettlementCashAccounts([]);
+        return;
+      }
+      const movement: Record<string,{debit:number;credit:number}> = {};
+      for (const line of jr.data ?? []) {
+        const current = movement[line.account_id] ?? {debit:0,credit:0};
+        current.debit += Number(line.debit || 0);
+        current.credit += Number(line.credit || 0);
+        movement[line.account_id] = current;
+      }
+      setSettlementCashAccounts((ar.data ?? []).map(account => {
+        const totals = movement[account.id] ?? {debit:0,credit:0};
+        const balance = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
+        return {id:account.id,account_name:account.account_name,balance};
+      }));
+    });
+    return () => { active = false; };
+  }, [section, session, settlementCashRefresh]);
 
   useEffect(() => {
     if (section !== "journal" || !supabase || !session?.user) return;
@@ -1168,7 +1237,7 @@ export default function App() {
                     {item.status === "draft" && profile?.role === "owner" && settlementDetailId === item.id && settlementAllocations.length > 0 && <button type="button" className="primary" disabled={approvingSettlementId === item.id} onClick={()=>approveSettlement(item.id)}>{approvingSettlementId === item.id ? "جارٍ الاعتماد..." : "اعتماد التسوية"}</button>}
                   </div>
                   {settlementDetailId === item.id && <div className="project-form">
-                    {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>أساس الربح: {Number(allocation.profit_base_share || 0).toLocaleString("ar-EG")} · نسبة المالك: {Number(allocation.baba_profit_cut || 0).toLocaleString("ar-EG")} · استرداد خسائر سابقة: {Number(allocation.loss_recovered_from_profit || 0).toLocaleString("ar-EG")}</span><span>صافي الاستحقاق المحاسبي: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة الفترة: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد الخسائر الختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" && <small className="muted">استحقاق متراكم غير مصروف، ولا يدخل ضمن مدفوعات التسوية الدورية</small>}</div>)}
+                    {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>أساس الربح: {Number(allocation.profit_base_share || 0).toLocaleString("ar-EG")} · خصم المالك: {Number(allocation.baba_profit_cut || 0).toLocaleString("ar-EG")} · استرداد خسائر سابقة: {Number(allocation.loss_recovered_from_profit || 0).toLocaleString("ar-EG")}</span><span>صافي الاستحقاق: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة الفترة: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد الخسائر الختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" ? <small className="muted">استحقاق متراكم غير مصروف؛ لا يُصرف إلا بعد إقفال المشروع وجمع أمواله</small> : <><span>المدفوع: {Number((allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0)).toLocaleString("ar-EG")} · المتبقي: {Math.max(Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0),0).toLocaleString("ar-EG")} جنيه</span>{(allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").map((payment:any)=><small className="muted" key={payment.id}>صرف {Number(payment.amount).toLocaleString("ar-EG")} جنيه بتاريخ {new Date(payment.payment_date).toLocaleDateString("ar-EG")} من {payment.accounts?.account_name || "حساب غير معروف"}{payment.reference_number ? " · مرجع: " + payment.reference_number : ""}</small>)}{item.status === "approved" && profile?.role === "owner" && Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0) > 0 && <>{payoutAllocationId === allocation.id ? <div className="project-form"><label>حساب الصرف</label><select value={payoutAccountId} onChange={e=>setPayoutAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{settlementCashAccounts.map(account=><option key={account.id} value={account.id}>{account.account_name} · متاح {account.balance.toLocaleString("ar-EG")} جنيه</option>)}</select><label>مبلغ الصرف</label><input type="number" min="0.01" step="0.01" max={Math.max(Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0),0)} value={payoutAmount} onChange={e=>setPayoutAmount(e.target.value)} required/><div className="form-actions"><button type="button" className="primary" disabled={payoutBusy || settlementCashAccounts.length === 0} onClick={()=>recordInvestorPayout(allocation)}>{payoutBusy ? "جارٍ تسجيل الصرف..." : "تأكيد الصرف وتسجيل القيد"}</button><button type="button" className="secondary" onClick={()=>setPayoutAllocationId(null)}>إلغاء</button></div>{settlementCashAccounts.length === 0 && <small className="muted">لا توجد خزينة أو حسابات بنكية نشطة متاحة.</small>}</div> : <button type="button" className="secondary" onClick={()=>{setPayoutAllocationId(allocation.id);setPayoutAmount("");setPayoutAccountId(settlementCashAccounts[0]?.id || "");}}>صرف أرباح المستثمر</button>}</>}</>}</div>)}
                   </div>}
                 </div>
               </article>)}</div>}

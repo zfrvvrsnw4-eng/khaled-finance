@@ -1097,13 +1097,16 @@ export default function App() {
           {showTransactionForm && <form className="project-form" onSubmit={saveTransaction}>
             {editingTransactionId && <><h3>تعديل حركة مالية</h3><label>سبب التعديل (إجباري)</label><input value={transactionReason} onChange={e=>setTransactionReason(e.target.value)} minLength={3} required placeholder="اكتب سبب تعديل الحركة"/></>}
             <label>نوع الحركة</label>
-            <select value={transactionType} onChange={e=>{setTransactionType(e.target.value as "income" | "expense" | "transfer" | "investment" | "withdrawal");setTransactionFromAccountId("");setTransactionToAccountId("");setTransactionSaveError("");}}>
+            <select value={transactionType} onChange={e=>{setTransactionType(e.target.value as "income" | "expense" | "transfer" | "investment" | "withdrawal");setTransactionFromAccountId("");setTransactionToAccountId("");setTransactionPersonId("");setTransactionSaveError("");}}>
               <option value="income">إيراد</option><option value="expense">مصروف</option><option value="transfer">تحويل بين حسابات</option><option value="investment">استثمار من مستثمر</option><option value="withdrawal">سحب مستثمر من المشروع</option>
             </select>
             <label>المبلغ بالجنيه</label><input type="number" min="0.01" step="0.01" value={transactionAmount} onChange={e=>setTransactionAmount(e.target.value)} required placeholder="المبلغ"/>
             <label>تاريخ الحركة</label><input type="datetime-local" value={transactionDate} onChange={e=>setTransactionDate(e.target.value)} required/>
             {(transactionType !== "transfer") && <>
               <label>المشروع</label><select value={transactionProjectId} onChange={e=>{setTransactionProjectId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}} required><option value="">اختر المشروع</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
+            </>}
+            {(transactionType === "investment" || transactionType === "withdrawal") && <>
+              <label>المستثمر</label><select value={transactionPersonId} onChange={e=>{setTransactionPersonId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}} required><option value="">اختر المستثمر</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
             </>}
             <label>{transactionType === "income" ? "حساب الإيرادات" : transactionType === "expense" ? "حساب الدفع (خزينة/بنك)" : transactionType === "investment" ? "حساب أموال المستثمر" : transactionType === "withdrawal" ? "حساب أموال المشروع" : "حساب المصدر"}</label>
             <select value={transactionFromAccountId} onChange={e=>setTransactionFromAccountId(e.target.value)} required><option value="">اختر الحساب</option>
@@ -1113,7 +1116,7 @@ export default function App() {
             <select value={transactionToAccountId} onChange={e=>setTransactionToAccountId(e.target.value)} required><option value="">اختر الحساب</option>
               {accounts.filter(a => transactionType === "income" ? ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : transactionType === "expense" ? a.account_type === "expense" && a.project_id === transactionProjectId : transactionType === "investment" ? a.account_type === "project_funds" && a.project_id === transactionProjectId : transactionType === "withdrawal" ? a.account_type === "investor_funds" && a.owner_person_id === transactionPersonId : ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
             </select>
-            <label>الشخص المرتبط (اختياري)</label><select value={transactionPersonId} onChange={e=>setTransactionPersonId(e.target.value)}><option value="">بدون شخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>
+            {!["investment","withdrawal"].includes(transactionType) && <><label>الشخص المرتبط (اختياري)</label><select value={transactionPersonId} onChange={e=>setTransactionPersonId(e.target.value)}><option value="">بدون شخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select></>}
             <label>الوصف / البيان</label><textarea value={transactionDescription} onChange={e=>setTransactionDescription(e.target.value)} rows={2} placeholder="اكتب سبب الحركة أو تفاصيلها"/>
             {transactionSaveError && <p className="error">{transactionSaveError}</p>}
             {projects.length === 0 && transactionType !== "transfer" && <p className="error">لا يوجد مشروع مسجل. أضف مشروعًا أولًا.</p>}

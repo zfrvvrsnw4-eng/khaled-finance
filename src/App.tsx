@@ -339,7 +339,7 @@ export default function App() {
     setSettlementDetailId(settlementId);
     setSettlementAllocationsLoading(true);
     const { data, error: queryError } = await supabase.from("settlement_allocations")
-      .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,accounts(account_name))")
+      .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")
       .eq("settlement_id", settlementId)
       .order("party_type");
     if (queryError) setSettlementActionError("تعذر تحميل توزيع التسوية: " + queryError.message);
@@ -371,10 +371,38 @@ export default function App() {
       setPayoutAllocationId(null);
       setPayoutAmount("");
       const { data, error: refreshError } = await supabase.from("settlement_allocations")
-        .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,accounts(account_name))")
+        .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")
         .eq("settlement_id", settlementDetailId)
         .order("party_type");
       if (refreshError) setSettlementActionError("تم تسجيل الصرف لكن تعذر تحديث التفاصيل: " + refreshError.message);
+      else setSettlementAllocations(data ?? []);
+      setSettlementCashRefresh(value => value + 1);
+    }
+    setPayoutBusy(false);
+  }
+
+  async function reverseInvestorPayout(payment: Record<string, any>) {
+    if (!supabase || profile?.role !== "owner" || payment.status !== "completed") return;
+    const reason = window.prompt("اكتب سبب عكس عملية الصرف (3 أحرف على الأقل):");
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setSettlementActionError("سبب عكس الصرف يجب ألا يقل عن 3 أحرف.");
+      return;
+    }
+    setPayoutBusy(true);
+    setSettlementActionError("");
+    const { error: reverseError } = await supabase.rpc("reverse_investor_settlement_payment", {
+      p_payment_id: payment.id,
+      p_reason: reason.trim(),
+    });
+    if (reverseError) {
+      setSettlementActionError("تعذر عكس الصرف: " + reverseError.message);
+    } else {
+      const { data, error: refreshError } = await supabase.from("settlement_allocations")
+        .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")
+        .eq("settlement_id", settlementDetailId)
+        .order("party_type");
+      if (refreshError) setSettlementActionError("تم عكس الصرف لكن تعذر تحديث التفاصيل: " + refreshError.message);
       else setSettlementAllocations(data ?? []);
       setSettlementCashRefresh(value => value + 1);
     }
@@ -1237,7 +1265,7 @@ export default function App() {
                     {item.status === "draft" && profile?.role === "owner" && settlementDetailId === item.id && settlementAllocations.length > 0 && <button type="button" className="primary" disabled={approvingSettlementId === item.id} onClick={()=>approveSettlement(item.id)}>{approvingSettlementId === item.id ? "جارٍ الاعتماد..." : "اعتماد التسوية"}</button>}
                   </div>
                   {settlementDetailId === item.id && <div className="project-form">
-                    {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>أساس الربح: {Number(allocation.profit_base_share || 0).toLocaleString("ar-EG")} · خصم المالك: {Number(allocation.baba_profit_cut || 0).toLocaleString("ar-EG")} · استرداد خسائر سابقة: {Number(allocation.loss_recovered_from_profit || 0).toLocaleString("ar-EG")}</span><span>صافي الاستحقاق: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة الفترة: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد الخسائر الختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" ? <small className="muted">استحقاق متراكم غير مصروف؛ لا يُصرف إلا بعد إقفال المشروع وجمع أمواله</small> : <><span>المدفوع: {Number((allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0)).toLocaleString("ar-EG")} · المتبقي: {Math.max(Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0),0).toLocaleString("ar-EG")} جنيه</span>{(allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").map((payment:any)=><small className="muted" key={payment.id}>صرف {Number(payment.amount).toLocaleString("ar-EG")} جنيه بتاريخ {new Date(payment.payment_date).toLocaleDateString("ar-EG")} من {payment.accounts?.account_name || "حساب غير معروف"}{payment.reference_number ? " · مرجع: " + payment.reference_number : ""}</small>)}{item.status === "approved" && profile?.role === "owner" && Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0) > 0 && <>{payoutAllocationId === allocation.id ? <div className="project-form"><label>حساب الصرف</label><select value={payoutAccountId} onChange={e=>setPayoutAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{settlementCashAccounts.map(account=><option key={account.id} value={account.id}>{account.account_name} · متاح {account.balance.toLocaleString("ar-EG")} جنيه</option>)}</select><label>مبلغ الصرف</label><input type="number" min="0.01" step="0.01" max={Math.max(Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0),0)} value={payoutAmount} onChange={e=>setPayoutAmount(e.target.value)} required/><div className="form-actions"><button type="button" className="primary" disabled={payoutBusy || settlementCashAccounts.length === 0} onClick={()=>recordInvestorPayout(allocation)}>{payoutBusy ? "جارٍ تسجيل الصرف..." : "تأكيد الصرف وتسجيل القيد"}</button><button type="button" className="secondary" onClick={()=>setPayoutAllocationId(null)}>إلغاء</button></div>{settlementCashAccounts.length === 0 && <small className="muted">لا توجد خزينة أو حسابات بنكية نشطة متاحة.</small>}</div> : <button type="button" className="secondary" onClick={()=>{setPayoutAllocationId(allocation.id);setPayoutAmount("");setPayoutAccountId(settlementCashAccounts[0]?.id || "");}}>صرف أرباح المستثمر</button>}</>}</>}</div>)}
+                    {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>أساس الربح: {Number(allocation.profit_base_share || 0).toLocaleString("ar-EG")} · خصم المالك: {Number(allocation.baba_profit_cut || 0).toLocaleString("ar-EG")} · استرداد خسائر سابقة: {Number(allocation.loss_recovered_from_profit || 0).toLocaleString("ar-EG")}</span><span>صافي الاستحقاق: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة الفترة: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد الخسائر الختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" ? <small className="muted">استحقاق متراكم غير مصروف؛ لا يُصرف إلا بعد إقفال المشروع وجمع أمواله</small> : <><span>المدفوع: {Number((allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout" && payment.status === "completed").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0)).toLocaleString("ar-EG")} · المتبقي: {Math.max(Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0),0).toLocaleString("ar-EG")} جنيه</span>{(allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").map((payment:any)=><div key={payment.id}><small className="muted">{payment.status === "reversed" ? "صرف معكوس" : "صرف منفذ"} · {Number(payment.amount).toLocaleString("ar-EG")} جنيه بتاريخ {new Date(payment.payment_date).toLocaleDateString("ar-EG")} من {payment.accounts?.account_name || "حساب غير معروف"}{payment.reference_number ? " · مرجع: " + payment.reference_number : ""}{payment.reversal_reason ? " · سبب العكس: " + payment.reversal_reason : ""}</small>{payment.status === "completed" && profile?.role === "owner" && <button type="button" className="secondary" disabled={payoutBusy} onClick={()=>reverseInvestorPayout(payment)}>عكس الصرف</button>}</div>)}{item.status === "approved" && profile?.role === "owner" && Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0) > 0 && <>{payoutAllocationId === allocation.id ? <div className="project-form"><label>حساب الصرف</label><select value={payoutAccountId} onChange={e=>setPayoutAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{settlementCashAccounts.map(account=><option key={account.id} value={account.id}>{account.account_name} · متاح {account.balance.toLocaleString("ar-EG")} جنيه</option>)}</select><label>مبلغ الصرف</label><input type="number" min="0.01" step="0.01" max={Math.max(Number(allocation.net_payable || 0) - (allocation.settlement_payments || []).filter((payment:any)=>payment.payment_type === "profit_payout").reduce((sum:number,payment:any)=>sum+Number(payment.amount || 0),0),0)} value={payoutAmount} onChange={e=>setPayoutAmount(e.target.value)} required/><div className="form-actions"><button type="button" className="primary" disabled={payoutBusy || settlementCashAccounts.length === 0} onClick={()=>recordInvestorPayout(allocation)}>{payoutBusy ? "جارٍ تسجيل الصرف..." : "تأكيد الصرف وتسجيل القيد"}</button><button type="button" className="secondary" onClick={()=>setPayoutAllocationId(null)}>إلغاء</button></div>{settlementCashAccounts.length === 0 && <small className="muted">لا توجد خزينة أو حسابات بنكية نشطة متاحة.</small>}</div> : <button type="button" className="secondary" onClick={()=>{setPayoutAllocationId(allocation.id);setPayoutAmount("");setPayoutAccountId(settlementCashAccounts[0]?.id || "");}}>صرف أرباح المستثمر</button>}</>}</>}</div>)}
                   </div>}
                 </div>
               </article>)}</div>}

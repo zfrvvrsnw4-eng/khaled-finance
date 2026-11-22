@@ -597,7 +597,7 @@ export default function App() {
         current.credit += Number(line.credit || 0);
         movement[line.account_id] = current;
       }
-      setSettlementCashAccounts((ar.data ?? []).map(account => {
+      setSettlementCashAccounts((ar.data ?? []).filter(account => !account.account_name.toLowerCase().includes("test")).map(account => {
         const totals = movement[account.id] ?? {debit:0,credit:0};
         const balance = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
         return {id:account.id,account_name:account.account_name,balance};

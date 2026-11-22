@@ -107,6 +107,19 @@ export default function App() {
   const [settlements, setSettlements] = useState<Array<Record<string, any>>>([]);
   const [settlementsLoading, setSettlementsLoading] = useState(false);
   const [settlementsError, setSettlementsError] = useState("");
+  const [settlementProjects, setSettlementProjects] = useState<Array<{id:string;project_name:string}>>([]);
+  const [showSettlementForm, setShowSettlementForm] = useState(false);
+  const [settlementProjectId, setSettlementProjectId] = useState("");
+  const [settlementPeriodStart, setSettlementPeriodStart] = useState(new Date(new Date().getFullYear(),0,1).toISOString().slice(0,10));
+  const [settlementPeriodEnd, setSettlementPeriodEnd] = useState(new Date().toISOString().slice(0,10));
+  const [settlementNotes, setSettlementNotes] = useState("");
+  const [savingSettlement, setSavingSettlement] = useState(false);
+  const [settlementActionError, setSettlementActionError] = useState("");
+  const [preparingSettlementId, setPreparingSettlementId] = useState<string | null>(null);
+  const [settlementDetailId, setSettlementDetailId] = useState<string | null>(null);
+  const [settlementAllocations, setSettlementAllocations] = useState<Array<Record<string, any>>>([]);
+  const [settlementAllocationsLoading, setSettlementAllocationsLoading] = useState(false);
+
   const [transactions, setTransactions] = useState<Array<Record<string, any>>>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
   const [transactionsError, setTransactionsError] = useState("");
@@ -230,6 +243,68 @@ export default function App() {
     }));
     setReportRows(results);
     setReportLoading(false);
+  }
+
+  async function createSettlement(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !settlementProjectId || settlementPeriodStart > settlementPeriodEnd) {
+      setSettlementActionError("اختر المشروع وتأكد من صحة فترة التسوية.");
+      return;
+    }
+    setSavingSettlement(true);
+    setSettlementActionError("");
+    const { data, error: insertError } = await supabase.from("project_settlements").insert({
+      project_id: settlementProjectId,
+      period_start: settlementPeriodStart,
+      period_end: settlementPeriodEnd,
+      status: "draft",
+      notes: settlementNotes.trim() || null,
+    }).select("*, projects(project_name)").single();
+    if (insertError) {
+      setSettlementActionError("تعذر إنشاء المسودة: " + insertError.message);
+    } else {
+      setSettlements(current => [data, ...current]);
+      setShowSettlementForm(false);
+      setSettlementNotes("");
+      setSettlementProjectId("");
+    }
+    setSavingSettlement(false);
+  }
+
+  async function prepareSettlement(settlementId: string) {
+    if (!supabase || !window.confirm("سيتم حساب نتيجة المشروع وتوزيع الأرباح والخسائر وفق الاتفاقيات السارية، دون صرف أي مبالغ. هل تريد المتابعة؟")) return;
+    setPreparingSettlementId(settlementId);
+    setSettlementActionError("");
+    const { error: prepareError } = await supabase.rpc("prepare_project_settlement_v2", {
+      p_settlement_id: settlementId,
+    });
+    if (prepareError) {
+      setSettlementActionError("تعذر تجهيز التسوية: " + prepareError.message);
+    } else {
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false });
+      if (refreshError) setSettlementActionError("تم تجهيز التسوية لكن تعذر تحديث القائمة: " + refreshError.message);
+      else setSettlements(data ?? []);
+      await viewSettlementAllocations(settlementId);
+    }
+    setPreparingSettlementId(null);
+  }
+
+  async function viewSettlementAllocations(settlementId: string) {
+    if (!supabase) return;
+    if (settlementDetailId === settlementId) {
+      setSettlementDetailId(null);
+      setSettlementAllocations([]);
+      return;
+    }
+    setSettlementDetailId(settlementId);
+    setSettlementAllocationsLoading(true);
+    const { data, error: queryError } = await supabase.from("settlement_allocations")
+      .select("*, people(full_name)")
+      .eq("settlement_id", settlementId)
+      .order("party_type");
+    if (queryError) setSettlementActionError("تعذر تحميل توزيع التسوية: " + queryError.message);
+    else setSettlementAllocations(data ?? []);
+    setSettlementAllocationsLoading(false);
   }
 
   useEffect(() => {
@@ -452,15 +527,17 @@ export default function App() {
     let active = true;
     setSettlementsLoading(true);
     setSettlementsError("");
-    supabase.from("project_settlements")
-      .select("*, projects(project_name)")
-      .order("created_at", { ascending: false })
-      .then(({ data, error: queryError }) => {
-        if (!active) return;
-        if (queryError) setSettlementsError("تعذر تحميل التسويات: " + queryError.message + " (code: " + (queryError.code ?? "غير متاح") + ")");
-        else setSettlements(data ?? []);
-        setSettlementsLoading(false);
-      });
+    Promise.all([
+      supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false }),
+      supabase.from("projects").select("id,project_name").order("project_name"),
+    ]).then(([settlementResult, projectResult]) => {
+      if (!active) return;
+      if (settlementResult.error) setSettlementsError("تعذر تحميل التسويات: " + settlementResult.error.message);
+      else setSettlements(settlementResult.data ?? []);
+      if (projectResult.error) setSettlementsError(current => current || "تعذر تحميل المشروعات: " + projectResult.error!.message);
+      else setSettlementProjects(projectResult.data ?? []);
+      setSettlementsLoading(false);
+    });
     return () => { active = false; };
   }, [section, session]);
 
@@ -929,9 +1006,17 @@ export default function App() {
             : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
             : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{a.people?.full_name || "مستثمر غير معروف"} — {a.projects?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · حصة الوالد: {a.baba_profit_cut_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div><button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementBabaPct(String(a.baba_profit_cut_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementValidTo(a.valid_to ?? "");setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>{!a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء الاتفاقية</button>}<button type="button" className="secondary" disabled={deletingAgreementId === a.id} onClick={()=>deleteAgreement(a.id, (a.people?.full_name || "مستثمر غير معروف") + " — " + (a.projects?.project_name || "مشروع غير معروف"))}>{deletingAgreementId === a.id ? "جارٍ الحذف..." : "حذف"}</button>{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">اترك التاريخ فارغًا إذا كنت تريد إنهاء الاتفاقية دون تحديد تاريخ.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
         </section> : section === "settlements" ? <section className="panel">
-          <div className="panel-head"><div><h3>التسويات المالية</h3><p>مراجعة فترات المشروعات وحالة كل تسوية</p></div></div>
+          <div className="panel-head"><div><h3>التسويات المالية</h3><p>إنشاء مسودات وحساب الاستحقاقات من القيود والاتفاقيات</p></div><button className="primary" type="button" onClick={()=>{setShowSettlementForm(v=>!v);setSettlementActionError("");}}><Plus size={17}/> تسوية جديدة</button></div>
+          {showSettlementForm && <form className="project-form" onSubmit={createSettlement}>
+            <label>المشروع</label><select value={settlementProjectId} onChange={e=>setSettlementProjectId(e.target.value)} required><option value="">اختر المشروع</option>{settlementProjects.map(project=><option key={project.id} value={project.id}>{project.project_name}</option>)}</select>
+            <label>بداية الفترة</label><input type="date" value={settlementPeriodStart} onChange={e=>setSettlementPeriodStart(e.target.value)} required/>
+            <label>نهاية الفترة</label><input type="date" value={settlementPeriodEnd} min={settlementPeriodStart} onChange={e=>setSettlementPeriodEnd(e.target.value)} required/>
+            <label>ملاحظات (اختياري)</label><textarea rows={2} value={settlementNotes} onChange={e=>setSettlementNotes(e.target.value)} placeholder="ملاحظات التسوية"/>
+            <div className="form-actions"><button className="primary" disabled={savingSettlement || !settlementProjectId || settlementPeriodStart > settlementPeriodEnd}>{savingSettlement ? "جارٍ إنشاء المسودة..." : "إنشاء مسودة"}</button><button type="button" className="secondary" onClick={()=>setShowSettlementForm(false)}>إلغاء</button></div>
+          </form>}
+          {settlementActionError && <p className="error">{settlementActionError}</p>}
           <div className="project-count">{settlements.length} تسوية مسجلة</div>
-          <p className="muted">هذه الشاشة للعرض والمراجعة فقط في المرحلة الأولى. لن يتم تعديل أو اعتماد أو حذف أي تسوية قبل تجهيز ضوابطها المحاسبية.</p>
+          <p className="muted">تجهيز التسوية يحسب الاستحقاقات فقط ولا يصرف أموالًا. لا توجد حاليًا آلية صرف أو اعتماد نهائي مفعّلة، لذلك لن يظهر زر دفع أو اعتماد قبل إضافة ضوابطها المحاسبية.</p>
           {settlementsLoading ? <div className="empty-state"><p>جارٍ تحميل التسويات...</p></div>
             : settlementsError ? <div className="empty-state"><p className="error">{settlementsError}</p></div>
             : settlements.length === 0 ? <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>لا توجد تسويات مسجلة</b><p>ستظهر التسويات هنا بعد إنشاء أول تسوية.</p></div>
@@ -943,6 +1028,14 @@ export default function App() {
                   <p>الحالة: {item.status === "draft" ? "مسودة" : item.status === "approved" ? "معتمدة" : item.status}</p>
                   <p>الربح: {Number(item.total_project_profit || 0).toLocaleString("ar-EG")} جنيه · الخسارة: {Number(item.total_project_loss || 0).toLocaleString("ar-EG")} جنيه</p>
                   {item.approved_at && <p>تاريخ الاعتماد: {new Date(item.approved_at).toLocaleString("ar-EG")}</p>}
+                  {item.notes && <p>ملاحظات: {item.notes}</p>}
+                  <div className="form-actions">
+                    {item.status === "draft" && <button type="button" className="primary" disabled={preparingSettlementId === item.id} onClick={()=>prepareSettlement(item.id)}>{preparingSettlementId === item.id ? "جارٍ الحساب..." : "حساب التوزيع"}</button>}
+                    <button type="button" className="secondary" onClick={()=>viewSettlementAllocations(item.id)}>{settlementDetailId === item.id ? "إخفاء التوزيع" : "عرض التوزيع"}</button>
+                  </div>
+                  {settlementDetailId === item.id && <div className="project-form">
+                    {settlementAllocationsLoading ? <p>جارٍ تحميل التوزيع...</p> : settlementAllocations.length === 0 ? <p className="muted">لا توجد توزيعات محسوبة بعد. جهّز المسودة أولًا.</p> : settlementAllocations.map(allocation=><div className="status-row" key={allocation.id}><b>{allocation.party_type === "owner" ? "استحقاق المالك المتراكم" : allocation.people?.full_name || "مستثمر"}</b><span>صافي الربح: {Number(allocation.net_profit_entitlement || 0).toLocaleString("ar-EG")} · خسارة حالية: {Number(allocation.current_loss_share || 0).toLocaleString("ar-EG")} · رصيد خسائر ختامي: {Number(allocation.closing_loss_balance || 0).toLocaleString("ar-EG")} جنيه</span>{allocation.party_type === "owner" && <small className="muted">استحقاق متراكم غير مصروف</small>}</div>)}
+                  </div>}
                 </div>
               </article>)}</div>}
         </section> : section === "accounts" ? <section className="panel">

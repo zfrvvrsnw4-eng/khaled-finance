@@ -8,7 +8,7 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { full_name: string; role: "owner" | "operator" };
-type Section = "home" | "projects" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "reports";
+type Section = "home" | "projects" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports";
 
 const accountTypeLabels: Record<string, string> = {
   cash: "خزينة نقدية", bank: "حساب بنكي", investor_funds: "أموال المستثمرين",
@@ -24,6 +24,7 @@ const navItems = [
   { id: "settlements" as const, label: "التسويات المالية", icon: FileBarChart },
   { id: "accounts" as const, label: "الحسابات", icon: Wallet },
   { id: "transactions" as const, label: "الحركات المالية", icon: Wallet },
+  { id: "journal" as const, label: "قيود اليومية", icon: FileBarChart },
   { id: "reports" as const, label: "التقارير", icon: FileBarChart },
 ];
 
@@ -129,6 +130,10 @@ export default function App() {
   const [transactions, setTransactions] = useState<Array<Record<string, any>>>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
   const [transactionsError, setTransactionsError] = useState("");
+  const [journalEntries, setJournalEntries] = useState<Array<Record<string, any>>>([]);
+  const [journalLoading, setJournalLoading] = useState(false);
+  const [journalError, setJournalError] = useState("");
+
   const [showTransactionForm, setShowTransactionForm] = useState(false);
   const [transactionType, setTransactionType] = useState<"income" | "expense" | "transfer" | "investment" | "withdrawal">("income");
   const [transactionAmount, setTransactionAmount] = useState("");
@@ -433,6 +438,24 @@ export default function App() {
       if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setAccountsLoading(false);
     });
+    return () => { active = false; };
+  }, [section, session]);
+
+  useEffect(() => {
+    if (section !== "journal" || !supabase || !session?.user) return;
+    let active = true;
+    setJournalLoading(true);
+    setJournalError("");
+    supabase.from("journal_entries")
+      .select("*, journal_lines(*, accounts(account_name,account_type))")
+      .order("entry_date", { ascending: false })
+      .limit(200)
+      .then(({ data, error: queryError }) => {
+        if (!active) return;
+        if (queryError) setJournalError("تعذر تحميل قيود اليومية: " + queryError.message);
+        else setJournalEntries(data ?? []);
+        setJournalLoading(false);
+      });
     return () => { active = false; };
   }, [section, session]);
 
@@ -970,6 +993,7 @@ export default function App() {
         {section==="home" ? <>
           <div className="welcome-banner"><div><span>نظرة عامة</span><h2>كل تفاصيل شغلك في صورة واحدة</h2><p>ابدأ بمتابعة المشروعات والحسابات والتقارير.</p></div><div className="banner-icon"><ChartNoAxesCombined size={48}/></div></div>
           {dashboardError && <p className="error">{dashboardError}</p>}
+          <p className="muted">تنبيه: قاعدة البيانات الحالية تحتوي سجلات اختبار؛ إجماليات لوحة التحكم والتقارير تشملها حتى يتم فصلها أو أرشفتها.</p>
           <div className="stats-grid">
             <Stat icon={<BriefcaseBusiness/>} label="المشروعات النشطة" value={dashboardLoading ? "…" : dashboardStats.activeProjects.toLocaleString("ar-EG")} tone="blue"/>
             <Stat icon={<Users/>} label="الأشخاص والمستثمرون النشطون" value={dashboardLoading ? "…" : dashboardStats.peopleCount.toLocaleString("ar-EG")} tone="purple"/>
@@ -1138,7 +1162,7 @@ export default function App() {
             <select value={transactionToAccountId} onChange={e=>setTransactionToAccountId(e.target.value)} required><option value="">اختر الحساب</option>
               {accounts.filter(a => transactionType === "income" ? ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId) : transactionType === "expense" ? a.account_type === "expense" && a.project_id === transactionProjectId : transactionType === "investment" ? a.account_type === "project_funds" && a.project_id === transactionProjectId : transactionType === "withdrawal" ? a.account_type === "investor_funds" && a.owner_person_id === transactionPersonId : ["cash","bank"].includes(a.account_type) && (!a.project_id || a.project_id === transactionProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}
             </select>
-            {!["investment","withdrawal"].includes(transactionType) && <><label>الشخص المرتبط (اختياري)</label><select value={transactionPersonId} onChange={e=>setTransactionPersonId(e.target.value)}><option value="">بدون شخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select></>}
+            {!["investment","withdrawal"].includes(transactionType) && <><label>الشخص المرتبط (اختياري)</label><select value={transactionPersonId} onChange={e=>{setTransactionPersonId(e.target.value);setTransactionFromAccountId("");setTransactionToAccountId("");}}><option value="">بدون شخص</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select></>}
             <label>الوصف / البيان</label><textarea value={transactionDescription} onChange={e=>setTransactionDescription(e.target.value)} rows={2} placeholder="اكتب سبب الحركة أو تفاصيلها"/>
             {transactionSaveError && <p className="error">{transactionSaveError}</p>}
             {projects.length === 0 && transactionType !== "transfer" && <p className="error">لا يوجد مشروع مسجل. أضف مشروعًا أولًا.</p>}
@@ -1167,6 +1191,15 @@ export default function App() {
                 {item.status === "active" && profile?.role === "owner" && <button type="button" className="secondary" disabled={transactionActionBusy} onClick={()=>cancelTransaction(item)}>{transactionActionBusy ? "جارٍ التنفيذ..." : "إلغاء الحركة"}</button>}
               </article>;
             })}</div>}
+        </section> : section === "journal" ? <section className="panel">
+          <div className="panel-head"><div><h3>قيود اليومية</h3><p>عرض آخر 200 قيد مع تفاصيل الطرف المدين والدائن</p></div></div>
+          <p className="muted">القيود المرحلة محمية من التعديل المباشر. تصحيح أي حركة يتم من شاشة الحركات المالية باستخدام التعديل أو الإلغاء الموثق.</p>
+          {journalLoading ? <div className="empty-state">جارٍ تحميل القيود...</div> : journalError ? <p className="error">{journalError}</p> : journalEntries.length===0 ? <div className="empty-state"><b>لا توجد قيود يومية</b></div> : <div className="project-list">{journalEntries.map(entry=>{
+            const lines=entry.journal_lines ?? [];
+            const debit=lines.reduce((sum:number,line:any)=>sum+Number(line.debit||0),0);
+            const credit=lines.reduce((sum:number,line:any)=>sum+Number(line.credit||0),0);
+            return <article className="project-row" key={entry.id}><div className="person-details"><b>قيد رقم {entry.entry_number} · {entry.status==="posted"?"مرحّل":"مسودة"}</b><p>{entry.description || "بدون وصف"} · {new Date(entry.entry_date).toLocaleString("ar-EG")}</p><p>إجمالي المدين: {debit.toLocaleString("ar-EG")} · إجمالي الدائن: {credit.toLocaleString("ar-EG")} جنيه · {Math.abs(debit-credit)<0.005?"متوازن":"غير متوازن"}</p><details><summary>تفاصيل القيد ({lines.length} سطر)</summary><div className="project-list">{lines.map((line:any)=><div className="status-row" key={line.id}><b>{line.accounts?.account_name || "حساب غير معروف"}</b><span>مدين: {Number(line.debit||0).toLocaleString("ar-EG")} · دائن: {Number(line.credit||0).toLocaleString("ar-EG")} جنيه</span></div>)}</div></details></div></article>;
+          })}</div>}
         </section> : section === "reports" ? <section className="panel">
           <div className="panel-head"><div><h3>التقارير المالية</h3><p>نتائج المشروعات محسوبة من قيود اليومية المرحلة، وليس من إدخالات يدوية</p></div></div>
           <form className="project-form" onSubmit={e=>{e.preventDefault();void loadFinancialReport();}}>

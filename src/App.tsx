@@ -51,6 +51,12 @@ export default function App() {
   const [projectSaveError, setProjectSaveError] = useState("");
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [projectDeleteError, setProjectDeleteError] = useState("");
+  const [closingProjectId, setClosingProjectId] = useState<string | null>(null);
+  const [closureSettlementId, setClosureSettlementId] = useState("");
+  const [closureDate, setClosureDate] = useState(new Date().toISOString().slice(0,10));
+  const [closureNotes, setClosureNotes] = useState("");
+  const [closureBusy, setClosureBusy] = useState(false);
+  const [closureError, setClosureError] = useState("");
   const [people, setPeople] = useState<Array<Record<string, unknown>>>([]);
   const [peopleView, setPeopleView] = useState<"active" | "inactive">("active");
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -946,6 +952,36 @@ export default function App() {
     setSavingProject(false);
   }
 
+  async function closeProject(event: FormEvent, projectId: string) {
+    event.preventDefault();
+    if (!supabase || profile?.role !== "owner" || !closureSettlementId || !closureDate) return;
+    const finalSettlement = settlements.find(item => item.id === closureSettlementId && item.project_id === projectId && item.status === "approved");
+    if (!finalSettlement || finalSettlement.period_end !== closureDate) {
+      setClosureError("اختر تسوية معتمدة لنفس المشروع، ويجب أن يطابق تاريخ الإقفال تاريخ نهاية التسوية.");
+      return;
+    }
+    if (!window.confirm("سيتم إقفال المشروع نهائيًا بعد التحقق من إعادة رؤوس أموال المستثمرين، وصرف مستحقاتهم، وتسوية الخسائر. سيتم حفظ مستحقات الوالد المتراكمة دون صرفها. هل تريد المتابعة؟")) return;
+    setClosureBusy(true);
+    setClosureError("");
+    const { data, error: closeError } = await supabase.rpc("close_project_after_reconciliation", {
+      p_project_id: projectId,
+      p_final_settlement_id: closureSettlementId,
+      p_closing_date: closureDate,
+      p_notes: closureNotes.trim() || null,
+    });
+    if (closeError) {
+      setClosureError("تعذر إقفال المشروع: " + closeError.message);
+    } else {
+      setProjects(current => current.map(project => project.id === projectId ? {...project, status:"completed"} : project));
+      setClosingProjectId(null);
+      setClosureSettlementId("");
+      setClosureNotes("");
+      setClosureError("");
+      window.alert("تم إقفال المشروع بنجاح. رقم سجل الإقفال: " + data);
+    }
+    setClosureBusy(false);
+  }
+
   async function deleteProject(projectId: string, projectName: string) {
     if (!supabase) return;
     const confirmed = window.confirm(`هل أنت متأكد من حذف المشروع "${projectName}"؟ إذا كان مرتبطًا بحسابات أو اتفاقيات أو حركات مالية، سترفض قاعدة البيانات الحذف للحفاظ على السجلات.`);
@@ -1188,7 +1224,7 @@ export default function App() {
           {projectsLoading ? <div className="empty-state"><p>جارٍ تحميل المشروعات...</p></div>
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
-            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>الأرباح: {project.profit_distribution_method === "agreement" ? "حسب الاتفاقيات" : "حسب رأس المال"} · الخسائر: {project.loss_distribution_method === "capital" ? "حسب رأس المال" : "حسب الاتفاقيات"} · حصة المالك من الخسارة: {Number(project.baba_loss_share_pct || 0)}%</p></div><button type="button" className="secondary" disabled={deletingProjectId === project.id} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الحذف..." : "حذف"}</button></article>)}</div>}
+            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>الأرباح: {project.profit_distribution_method === "agreement" ? "حسب الاتفاقيات" : "حسب رأس المال"} · الخسائر: {project.loss_distribution_method === "capital" ? "حسب رأس المال" : "حسب الاتفاقيات"} · حصة المالك من الخسارة: {Number(project.baba_loss_share_pct || 0)}%</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p>{closingProjectId === project.id && <form className="project-form" onSubmit={e=>closeProject(e,project.id)}><label>التسوية النهائية المعتمدة</label><select value={closureSettlementId} onChange={e=>{setClosureSettlementId(e.target.value);const selected=settlements.find(item=>item.id===e.target.value);if(selected?.period_end)setClosureDate(selected.period_end);}} required><option value="">اختر التسوية</option>{settlements.filter(item=>item.project_id===project.id && item.status==="approved").map(item=><option key={item.id} value={item.id}>{item.period_start} إلى {item.period_end}</option>)}</select><label>تاريخ الإقفال</label><input type="date" value={closureDate} onChange={e=>setClosureDate(e.target.value)} required/><label>ملاحظات الإقفال (اختياري)</label><textarea rows={2} value={closureNotes} onChange={e=>setClosureNotes(e.target.value)}/>{closureError && <p className="error">{closureError}</p>}<div className="form-actions"><button className="primary" disabled={closureBusy || !closureSettlementId}>{closureBusy ? "جارٍ التحقق والإقفال..." : "تأكيد إقفال المشروع"}</button><button type="button" className="secondary" onClick={()=>{setClosingProjectId(null);setClosureError("");}}>إلغاء</button></div></form>}</div>{profile?.role==="owner" && project.status==="active" && <button type="button" className="secondary" onClick={()=>{setClosingProjectId(closingProjectId===project.id?null:project.id);setClosureSettlementId("");setClosureDate(new Date().toISOString().slice(0,10));setClosureError("");}}>إقفال المشروع</button>}{profile?.role==="owner" && <button type="button" className="secondary" disabled={deletingProjectId === project.id || project.status==="completed"} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الحذف..." : "حذف"}</button>}</article>)}</div>}
         </section> : section === "people" ? <section className="panel">
           <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>{peopleView === "active" ? "الأشخاص النشطون" : "الأشخاص غير النشطين"}</p></div><div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div></div>
           {showPersonForm && <form className="project-form" onSubmit={addPerson}>

@@ -23,7 +23,7 @@ Last reviewed: 2026-11-23
 - No end-to-end browser session was run as both Owner and Operator. A successful TypeScript/Vite build is not an end-to-end test.
 - Cloudflare Pages deployment was not verified from this repository's GitHub Actions workflow.
 - Supabase Auth leaked-password protection is disabled and must be enabled in Authentication settings.
-- The current database still contains test projects, test accounts, and test transactions. The test bank account has a negative balance. Do not use the dashboard totals as real financial figures until test records are reviewed and isolated.
+- The current database still contains test projects, test accounts, and test transactions. The test bank account has a negative balance. The dashboard displays a warning; new transaction, agreement, settlement, and closure forms hide test projects/accounts, and payout RPCs reject test-named accounts. Do not use dashboard totals as real financial figures until test records are reviewed and isolated.
 - One intentionally unbalanced journal entry remains in `draft` status for testing; it is not included in posted balances and was not deleted.
 - There is currently only one non-test account, a shared cash account with a zero balance; there are no real project-scoped cash/bank accounts yet.
 - Investor profit entitlements are accrued as a separate project liability when a settlement is approved. Investor payout debits that liability and credits the selected EGP cash/bank account; the RPC checks the remaining allocation, accrued liability balance, cash balance, non-test account, and request idempotency. Reversal restores both liability and cash.

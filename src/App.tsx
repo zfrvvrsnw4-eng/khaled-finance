@@ -1217,7 +1217,7 @@ export default function App() {
     </div>;
   }
 
-  if (!session) return <main className="login-page" dir="rtl">
+  if (!session) return <main className="login-page" dir={language === "ar" ? "rtl" : "ltr"}>
     <section className="login-brand">
       <div className="brand-mark large">KF</div>
       <p className="eyebrow">KHALED FINANCE</p>
@@ -1227,16 +1227,17 @@ export default function App() {
     </section>
     <section className="login-panel">
       <form className="login-card" onSubmit={signIn}>
-        <span className="welcome">مرحباً بعودتك</span>
-        <h2>تسجيل الدخول</h2>
-        <p className="muted">استخدم الحساب الذي تم إنشاؤه لك في النظام.</p>
-        <label>البريد الإلكتروني</label>
+        <label className="language-login-label">{language === "ar" ? "لغة البرنامج" : "Language"}</label><select value={language} onChange={e=>{const next=e.target.value as "ar"|"en";setLanguage(next);localStorage.setItem("kf-language",next);}}><option value="ar">العربية</option><option value="en">English</option></select>
+        <span className="welcome">{language === "ar" ? "مرحباً بعودتك" : "Welcome back"}</span>
+        <h2>{language === "ar" ? "تسجيل الدخول" : "Sign in"}</h2>
+        <p className="muted">{language === "ar" ? "استخدم الحساب الذي تم إنشاؤه لك في النظام." : "Use the account created for you."}</p>
+        <label>{language === "ar" ? "البريد الإلكتروني" : "Email address"}</label>
         <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required />
-        <label>كلمة المرور</label>
+        <label>{language === "ar" ? "كلمة المرور" : "Password"}</label>
         <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="أدخل كلمة المرور" required />
         {error && <p className="error">{error}</p>}
-        <button className="primary full" disabled={busy}>{busy ? "جارٍ الدخول..." : "دخول آمن"}</button>
-        <p className="security"><ShieldCheck size={15}/> تسجيل الدخول محمي بواسطة Supabase</p>
+        <button className="primary full" disabled={busy}>{busy ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...") : (language === "ar" ? "دخول آمن" : "Secure sign in")}</button>
+        <p className="security"><ShieldCheck size={15}/> {language === "ar" ? "تسجيل الدخول محمي بواسطة Supabase" : "Sign-in protected by Supabase"}</p>
       </form>
     </section>
   </main>;

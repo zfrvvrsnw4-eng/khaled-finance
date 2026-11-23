@@ -19,7 +19,21 @@ function resolveProjectRef(url: string) {
 
 export const isCommercialDevProject = resolveProjectRef(supabaseUrl) === DEVELOPMENT_PROJECT_REF;
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
+
+let activeOrganizationId: string | null = null;
+
+export function setActiveOrganizationId(organizationId: string | null) {
+  activeOrganizationId = organizationId;
+}
+
+const organizationScopedFetch: typeof fetch = async (input, init) => {
+  const inheritedHeaders = init?.headers ?? (input instanceof Request ? input.headers : undefined);
+  const headers = new Headers(inheritedHeaders);
+  if (activeOrganizationId) headers.set("x-organization-id", activeOrganizationId);
+  else headers.delete("x-organization-id");
+  return fetch(input, { ...init, headers });
+};
 // Never even create a client when an environment override points to production.
 export const supabase = isSupabaseConfigured && isCommercialDevProject
-  ? createClient<Database>(supabaseUrl, supabaseKey)
+  ? createClient<Database>(supabaseUrl, supabaseKey, { global: { fetch: organizationScopedFetch } })
   : null;

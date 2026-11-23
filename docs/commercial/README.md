@@ -18,7 +18,7 @@
 - Existing business tables do not yet consistently carry organization_id/tenant_id. The legacy accounting app is therefore still not tenant-safe and is not exposed through the new SaaS onboarding route.
 - Production currently contains live financial records. No commercial schema changes or test writes are authorized on production.
 - Isolated Supabase development project created and verified ACTIVE_HEALTHY: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), created at $0/month.
-- The first commercial control-plane migration and a security-hardening migration are applied only to that development project. Eight control-plane tables exist with RLS enabled; the 14-day trial plan is seeded.
+- The first commercial control-plane, security-hardening, and verified-email onboarding migrations are applied only to that development project. Eight control-plane tables exist with RLS enabled; the 14-day trial plan is seeded. The organization-creation RPC requires an authenticated, email-confirmed user.
 - The public helper functions were moved into the non-exposed `private` schema. The remaining `public.create_customer_organization` SECURITY DEFINER RPC is intentionally callable by authenticated users only and is the sole security-advisor warning at this stage.
 - An Arabic-first responsive SaaS signup/login and organization-onboarding portal is the default entry point on this branch. It uses the configured Supabase project from environment variables and contains a hard project-ref guard that disables all portal operations unless the URL resolves to the isolated development project `buvaukrdvsxvfynwyoku`; this prevents accidental registration or writes against production.
 

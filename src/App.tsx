@@ -311,7 +311,9 @@ export default function App({ organizationId, organizationRole, organizationName
       setRealEstateProjects(data??[]);
       if(!realEstateProjectId && data?.length) setRealEstateProjectId(data[0].id);
       if(realEstateProjectId && !data?.some(p=>p.id===realEstateProjectId)) setRealEstateProjectId(data?.[0]?.id??"");
-    })();
+    })().catch((err)=>{
+      if(active) setRealEstateError("تعذر تحميل قائمة المشروعات العقارية: "+(err?.message||"خطأ غير معروف"));
+    });
     return ()=>{active=false;};
   }, [section,session,realEstateProjectId]);
 

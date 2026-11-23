@@ -1,53 +1,27 @@
--- Organization-scoped master-data write policies; table grants are intentionally separate.
-
+-- Enable only low-risk master-data and workflow writes; all ledger posting remains RPC-only.
 begin;
-
-drop policy if exists accounts_tenant_update on public.accounts;
-
-create policy accounts_tenant_update on public.accounts for update to authenticated using (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text]))) with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists agreements_tenant_insert on public.agreements;
-
-create policy agreements_tenant_insert on public.agreements for insert to authenticated with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists agreements_tenant_update on public.agreements;
-
-create policy agreements_tenant_update on public.agreements for update to authenticated using (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text]))) with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists people_tenant_insert on public.people;
-
-create policy people_tenant_insert on public.people for insert to authenticated with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists people_tenant_update on public.people;
-
-create policy people_tenant_update on public.people for update to authenticated using (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text]))) with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists project_units_tenant_insert on public.project_units;
-
-create policy project_units_tenant_insert on public.project_units for insert to authenticated with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists project_units_tenant_update on public.project_units;
-
-create policy project_units_tenant_update on public.project_units for update to authenticated using (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text]))) with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists projects_tenant_insert on public.projects;
-
-create policy projects_tenant_insert on public.projects for insert to authenticated with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists projects_tenant_update on public.projects;
-
-create policy projects_tenant_update on public.projects for update to authenticated using (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text]))) with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists unit_reservations_tenant_insert on public.unit_reservations;
-
-create policy unit_reservations_tenant_insert on public.unit_reservations for insert to authenticated with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists unit_reservations_tenant_update on public.unit_reservations;
-
-create policy unit_reservations_tenant_update on public.unit_reservations for update to authenticated using (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text]))) with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
-drop policy if exists unit_sales_tenant_insert on public.unit_sales;
-
-create policy unit_sales_tenant_insert on public.unit_sales for insert to authenticated with check (((organization_id = private.current_organization_id()) AND private.has_org_role(organization_id, ARRAY['organization_owner'::text, 'accountant'::text, 'operator'::text])));
-
+create policy projects_tenant_insert on public.projects for insert to authenticated with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy projects_tenant_update on public.projects for update to authenticated using (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])) ) with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy people_tenant_insert on public.people for insert to authenticated with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy people_tenant_update on public.people for update to authenticated using (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])) ) with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy accounts_tenant_update on public.accounts for update to authenticated using (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant'])) ) with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant'])));
+create policy agreements_tenant_insert on public.agreements for insert to authenticated with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant'])));
+create policy agreements_tenant_update on public.agreements for update to authenticated using (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant'])) ) with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant'])));
+create policy project_units_tenant_insert on public.project_units for insert to authenticated with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy unit_reservations_tenant_insert on public.unit_reservations for insert to authenticated with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy unit_reservations_tenant_update on public.unit_reservations for update to authenticated using (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])) ) with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy unit_sales_tenant_insert on public.unit_sales for insert to authenticated with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant','operator'])));
+create policy project_settlements_tenant_insert on public.project_settlements for insert to authenticated with check (organization_id = (select private.current_organization_id()) and (select private.has_org_role(organization_id, array['organization_owner','accountant'])));
+grant insert (project_name,description,profit_distribution_method,loss_distribution_method,baba_loss_share_pct) on public.projects to authenticated;
+grant update (status) on public.projects to authenticated;
+grant insert (full_name,phone,notes,is_active) on public.people to authenticated;
+grant update (full_name,phone,notes,is_active) on public.people to authenticated;
+grant update (account_name,account_type,project_id,owner_person_id,account_category,is_active) on public.accounts to authenticated;
+grant insert (project_id,person_id,capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,baba_profit_cut_pct,agreement_date,valid_from,valid_to,notes) on public.agreements to authenticated;
+grant update (project_id,person_id,capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,baba_profit_cut_pct,agreement_date,valid_from,valid_to,notes,is_terminated) on public.agreements to authenticated;
+grant insert (project_id,unit_code,floor_label,area_m2,bedrooms,notes) on public.project_units to authenticated;
+grant insert (unit_id,customer_name,customer_phone,reservation_date,deposit_agreed,notes) on public.unit_reservations to authenticated;
+grant update (status,updated_at) on public.unit_reservations to authenticated;
+grant insert (unit_id,buyer_name,buyer_phone,sale_price,contract_date,notes) on public.unit_sales to authenticated;
+grant insert (project_id,period_start,period_end,notes) on public.project_settlements to authenticated;
 commit;

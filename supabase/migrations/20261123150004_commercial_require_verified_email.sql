@@ -1,3 +1,5 @@
+begin;
+
 create or replace function public.create_customer_organization(
   p_legal_name text,
   p_display_name text
@@ -45,3 +47,5 @@ end;
 $$;
 revoke all on function public.create_customer_organization(text,text) from public, anon;
 grant execute on function public.create_customer_organization(text,text) to authenticated;
+
+commit;

@@ -123,6 +123,10 @@ export default function CommercialPortal() {
         try { await loadWorkspace(data.session.user.id); }
         catch (e: any) { setError(friendlyError(e.message || "تعذر تحميل بيانات المؤسسة.")); }
       }
+    }).catch((e: any) => {
+      if (!alive) return;
+      setError(friendlyError(e?.message || "تعذر التحقق من جلسة الدخول."));
+    }).finally(() => {
       if (alive) setLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {

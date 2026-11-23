@@ -6,8 +6,9 @@ import App from "./App";
 import "./commercial.css";
 
 type Membership = { organization_id: string; role: string; status: string };
-type Organization = { id: string; legal_name: string; display_name: string; default_currency: string; timezone: string; created_at?: string };
+type Organization = { id: string; legal_name: string; display_name: string; default_currency: string; timezone: string; status: string; created_at?: string };
 type Subscription = { status: string; trial_ends_at: string | null; current_period_end: string | null; subscription_plans?: { name: string } | null };
+type BillingWorkspace = { organization: Organization; role: string; subscription?: Subscription; message: string };
 type Invitation = { id: string; organization_id: string; invite_email: string; role: string; expires_at: string };
 
 const roleLabels: Record<string, string> = {
@@ -23,6 +24,25 @@ function friendlyError(message: string) {
   if (/User already registered/i.test(message)) return "هذا البريد مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.";
   if (/An active owned organization already exists/i.test(message)) return "هذا الحساب لديه مؤسسة بالفعل.";
   return message;
+}
+
+function getSubscriptionAccess(organization: Organization, subscription?: Subscription) {
+  if (organization.status !== "active") {
+    return { allowed: false, message: "حالة المؤسسة لا تسمح بفتح البيانات المالية حاليًا. تواصل مع إدارة المنصة." };
+  }
+  if (!subscription) {
+    return { allowed: false, message: "لا يوجد اشتراك صالح لهذه المؤسسة. يحتاج مالك المؤسسة إلى مراجعة الاشتراك مع إدارة المنصة." };
+  }
+  const now = Date.now();
+  const trialEnd = subscription.trial_ends_at ? new Date(subscription.trial_ends_at).getTime() : Number.NaN;
+  const periodEnd = subscription.current_period_end ? new Date(subscription.current_period_end).getTime() : Number.NaN;
+  if (subscription.status === "trialing" && trialEnd > now) return { allowed: true, message: "" };
+  if (subscription.status === "active" && periodEnd > now) return { allowed: true, message: "" };
+  if (subscription.status === "past_due" && periodEnd > now - 7 * 24 * 60 * 60 * 1000) return { allowed: true, message: "" };
+  if (subscription.status === "trialing") return { allowed: false, message: "انتهت الفترة التجريبية. يلزم تفعيل اشتراك مدفوع لاستعادة الوصول إلى البيانات المالية." };
+  if (subscription.status === "past_due") return { allowed: false, message: "انتهت مهلة السماح بعد تعثر السداد. يلزم تسوية الاشتراك لاستعادة الوصول." };
+  if (subscription.status === "suspended") return { allowed: false, message: "تم تعليق الاشتراك. تواصل مع إدارة المنصة لإعادة تفعيله." };
+  return { allowed: false, message: "الاشتراك غير نشط حاليًا. تواصل مع إدارة المنصة لاستعادة الوصول." };
 }
 
 export default function CommercialPortal() {
@@ -43,6 +63,7 @@ export default function CommercialPortal() {
   const [subscriptions, setSubscriptions] = useState<Record<string, Subscription>>({});
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string } | null>(null);
+  const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -74,7 +95,7 @@ export default function CommercialPortal() {
 
     if (platformAdmin || ids.length) {
       const orgQuery = platformAdmin
-        ? supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at").order("created_at", { ascending: false })
+        ? supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at, status").order("created_at", { ascending: false })
         : supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at").in("id", ids);
       const subQuery = platformAdmin
         ? supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").order("created_at", { ascending: false })
@@ -107,7 +128,7 @@ export default function CommercialPortal() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       if (!nextSession) {
-        setActiveOrganizationId(null); setActiveWorkspace(null);
+        setActiveOrganizationId(null); setActiveWorkspace(null); setBillingWorkspace(null);
         setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setIsPlatformAdmin(false);
       } else {
         window.setTimeout(() => loadWorkspace(nextSession.user.id).catch((e: any) => setError(friendlyError(e.message))), 0);
@@ -202,6 +223,15 @@ export default function CommercialPortal() {
   function openOrganization(organization: Organization) {
     const membership = memberships.find((item) => item.organization_id === organization.id && item.status === "active");
     if (!membership) return;
+    const subscription = subscriptions[organization.id];
+    const access = getSubscriptionAccess(organization, subscription);
+    if (!access.allowed) {
+      setActiveOrganizationId(null);
+      setActiveWorkspace(null);
+      setBillingWorkspace({ organization, role: membership.role, subscription, message: access.message });
+      return;
+    }
+    setBillingWorkspace(null);
     setActiveOrganizationId(organization.id);
     setActiveWorkspace({ organization, role: membership.role });
   }
@@ -210,6 +240,7 @@ export default function CommercialPortal() {
     if (!supabase) return;
     setActiveOrganizationId(null);
     setActiveWorkspace(null);
+    setBillingWorkspace(null);
     setBusy(true);
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) setError(friendlyError(signOutError.message));
@@ -222,6 +253,32 @@ export default function CommercialPortal() {
 
   if (!isSupabaseConfigured || !supabase || !isCommercialDevProject) {
     return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Khaled Finance</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
+  }
+
+  if (billingWorkspace && session?.user) {
+    const subscription = billingWorkspace.subscription;
+    const expiry = subscription?.status === "trialing" ? subscription.trial_ends_at : subscription?.current_period_end;
+    const statusLabel = subscription?.status === "trialing" ? "فترة تجريبية" : subscription?.status === "active" ? "نشط" : subscription?.status === "past_due" ? "متأخر السداد" : subscription?.status || "غير محدد";
+    return (
+      <main className="kf-portal" dir="rtl">
+        <header className="kf-topbar">
+          <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Khaled Finance</b><small>الإدارة المالية باحتراف</small></span></a>
+          <button className="kf-ghost" onClick={signOut} disabled={busy}>تسجيل الخروج</button>
+        </header>
+        <section className="kf-content kf-billing-content">
+          <section className="kf-panel kf-billing-gate">
+            <span className="kf-eyebrow">حالة الاشتراك</span>
+            <h2>لا يمكن فتح البيانات المالية الآن</h2>
+            <p>{billingWorkspace.message}</p>
+            <div className="kf-org-meta"><span>المؤسسة</span><b>{billingWorkspace.organization.display_name}</b></div>
+            <div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div>
+            <div className="kf-org-meta"><span>نهاية الفترة الحالية</span><b>{dateLabel(expiry)}</b></div>
+            <p>{billingWorkspace.role === "organization_owner" ? "بصفتك مالك المؤسسة، يمكنك التواصل مع إدارة Khaled Finance لتفعيل الاشتراك أو تجديده." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
+            <button className="kf-primary kf-open-org" type="button" onClick={() => { setBillingWorkspace(null); setActiveOrganizationId(null); }}>العودة إلى المؤسسات</button>
+          </section>
+        </section>
+      </main>
+    );
   }
 
   if (activeWorkspace && session?.user) {

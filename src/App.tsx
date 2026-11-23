@@ -1135,21 +1135,11 @@ export default function App() {
       return;
     }
     setScheduleBusy(true);setRealEstateError("");
-    const totalCents=Math.round(remaining*100);
-    const base=Math.floor(totalCents/count);
-    const rows=Array.from({length:count},(_,index)=>{
-      const firstDue=new Date(scheduleFirstDate+"T12:00:00");
-      const monthStart=new Date(firstDue.getFullYear(),firstDue.getMonth()+index,1,12);
-      const lastDay=new Date(monthStart.getFullYear(),monthStart.getMonth()+1,0).getDate();
-      const due=new Date(monthStart.getFullYear(),monthStart.getMonth(),Math.min(firstDue.getDate(),lastDay),12);
-      const dueDate=due.getFullYear()+"-"+String(due.getMonth()+1).padStart(2,"0")+"-"+String(due.getDate()).padStart(2,"0");
-      const cents=index===count-1?totalCents-base*(count-1):base;
-      return {sale_id:sale.id,installment_no:index+1,due_date:dueDate,amount:cents/100,description:"قسط "+(index+1)+" من عقد "+sale.id.slice(0,8)};
+    const {data:scheduleResult,error:scheduleError}=await supabase.rpc("create_unit_installment_schedule",{
+      p_sale_id:sale.id,p_installment_count:count,p_first_due_date:scheduleFirstDate
     });
-    const {error:scheduleError}=await supabase.from("unit_installments").insert(rows);
     if(scheduleError)setRealEstateError("تعذر إنشاء جدول الأقساط: "+scheduleError.message);
     else{setScheduleSaleId("");setRealEstateRefresh(v=>v+1);}
-    setScheduleBusy(false);
   }
 
   async function recordUnitReceipt(event: FormEvent) {
@@ -1580,7 +1570,7 @@ export default function App() {
                   <div className="form-actions"><button className="primary" disabled={reservationBusy||!reservationUnitId}>{reservationBusy?"جارٍ تسجيل الحجز...":"تأكيد الحجز"}</button><button type="button" className="secondary" onClick={()=>setShowReservationForm(false)}>إلغاء</button></div>
                 </form>}
                 {showUnitSaleForm && <form className="project-form" onSubmit={recordUnitSale}>
-                  <label>الشقة</label><select value={saleUnitId} onChange={e=>setSaleUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>u.status==="available"&&!realEstateSales.some(s=>s.unit_id===u.id)).map(u=><option key={u.id} value={u.id}>{u.unit_code} {u.floor_label?"· الدور "+u.floor_label:""}</option>)}</select>
+                  <label>الشقة</label><select value={saleUnitId} onChange={e=>setSaleUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>(u.status==="available"||(u.status==="reserved"&&realEstateReservations.some(r=>r.unit_id===u.id&&r.status==="active")))&&!realEstateSales.some(s=>s.unit_id===u.id)).map(u=><option key={u.id} value={u.id}>{u.unit_code} {u.floor_label?"· الدور "+u.floor_label:""}</option>)}</select>
                   <label>اسم المشتري</label><input value={saleBuyerName} onChange={e=>setSaleBuyerName(e.target.value)} required/>
                   <label>هاتف المشتري</label><input value={saleBuyerPhone} onChange={e=>setSaleBuyerPhone(e.target.value)}/>
                   <label>سعر البيع المتفق عليه</label><input type="number" min="0.01" step="0.01" value={salePrice} onChange={e=>setSalePrice(e.target.value)} required/>

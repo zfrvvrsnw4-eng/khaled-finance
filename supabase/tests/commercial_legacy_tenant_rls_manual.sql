@@ -29,6 +29,7 @@ insert into public.organization_members(organization_id,user_id,role,status) val
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000001","email":"tenant-owner-a@kfinvalid.test"}',true);
 select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
 insert into public.projects(id,project_name) values ('72000000-0000-4000-8000-000000000001','Project A');
 insert into public.people(id,full_name) values ('73000000-0000-4000-8000-000000000001','Person A');
 insert into public.accounts(id,account_name,account_type,project_id) values ('74000000-0000-4000-8000-000000000001','Cash A','cash',null);
@@ -41,6 +42,7 @@ values ('75000000-0000-4000-8000-000000000001','edited','QA audit','70000000-000
 
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000005',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000005","email":"tenant-owner-b@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000002"}',true);
 select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000002"}',true);
 insert into public.projects(id,project_name) values ('72000000-0000-4000-8000-000000000002','Project B');
 insert into public.people(id,full_name) values ('73000000-0000-4000-8000-000000000002','Person B');
@@ -86,16 +88,19 @@ insert into tenant_qa select 'owner_a_summary_view',count(*)::int,1 from public.
 
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000002","email":"tenant-accountant-a@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
 insert into tenant_qa select 'accountant_a_projects',count(*)::int,1 from public.projects;
 insert into tenant_qa select 'accountant_a_audit_logs',count(*)::int,1 from public.audit_logs;
 
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000003","email":"tenant-operator-a@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
 insert into tenant_qa select 'operator_a_projects',count(*)::int,1 from public.projects;
 insert into tenant_qa select 'operator_a_audit_logs_hidden',count(*)::int,0 from public.audit_logs;
 
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000004',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000004","email":"tenant-viewer-a@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
 insert into tenant_qa select 'viewer_a_projects',count(*)::int,1 from public.projects;
 insert into tenant_qa select 'viewer_a_transactions',count(*)::int,1 from public.transactions;
 insert into tenant_qa select 'viewer_a_audit_logs_hidden',count(*)::int,0 from public.audit_logs;
@@ -109,6 +114,7 @@ insert into tenant_qa select 'owner_b_cannot_see_a',count(*)::int,0 from public.
 
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000006',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000006","email":"tenant-outsider@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
 insert into tenant_qa select 'outsider_projects',count(*)::int,0 from public.projects;
 insert into tenant_qa select 'outsider_transactions',count(*)::int,0 from public.transactions;
 insert into tenant_qa select 'outsider_summary_view',count(*)::int,0 from public.project_real_estate_financial_summary;

@@ -79,8 +79,15 @@ insert into qa_results select 'support_visible_orgs',count(*)::int from public.o
 with changed as (update public.organizations set status='active' where id='40000000-0000-4000-8000-000000000002' returning 1)
 insert into qa_results select 'support_update_org_blocked',count(*)::int from changed;
 insert into qa_results select 'support_can_read_subscriptions',count(*)::int from public.subscriptions;
-with changed as (update public.subscriptions set status='expired' where status='trialing' returning 1)
-insert into qa_results select 'support_subscription_update_blocked',count(*)::int from changed;
+do $ declare n integer; begin
+  begin
+    update public.subscriptions set status='expired' where status='trialing';
+    get diagnostics n = row_count;
+    insert into qa_results values ('support_subscription_update_blocked',n);
+  exception when insufficient_privilege then
+    insert into qa_results values ('support_subscription_update_blocked',0);
+  end;
+end $;
 
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 insert into qa_results

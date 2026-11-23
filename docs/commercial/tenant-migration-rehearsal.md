@@ -1,6 +1,6 @@
 # Tenant migration rehearsal — production schema inventory
 
-**Status:** schema-only legacy baseline reconstructed in the isolated development project; tenant columns and composite foreign keys added there only. No production schema or production row data has been changed or copied. Financial RLS remains default-deny in development until tenant-aware RPCs and policies are complete.
+**Status:** tenant-isolated development schema and scoped customer access are implemented and regression-tested. No production schema or production row data has been changed or copied. Development contains no legacy financial rows; full backfill and balance reconciliation remain release gates.
 
 ## Production inventory captured 2026-11-23
 
@@ -66,22 +66,22 @@ For every RPC and trigger function:
 5. Prefer `SECURITY INVOKER`; where `SECURITY DEFINER` is required for atomic accounting or RLS helper access, document the reason and test direct RPC abuse and cross-tenant IDs.
 6. Preserve idempotency keys, row locks, double-entry balancing, reversal records, audit logs, and existing settlement/closure invariants.
 
-The control-plane RLS test does not certify these legacy financial RPCs. Production has 46 public functions, including 21 SECURITY DEFINER functions and two overloads of `record_and_post_transaction`; all require tenant authorization review before customer data-plane access is enabled. Their schema-only definitions are preserved in `supabase/baseline/010_functions_*.sql`.
+The control-plane RLS test does not certify these legacy financial RPCs. Production has 46 public functions, including 21 SECURITY DEFINER functions and two overloads of `record_and_post_transaction`; all were reviewed for the isolated development tenant model. Eighteen customer-facing financial implementations now live in the non-exposed `private` schema behind SECURITY INVOKER wrappers in `public`, with active-organization and referenced-record checks. Internal reversal helpers and the legacy unscoped settlement-preparation RPC are not callable by browser users. The production definitions remain preserved in `supabase/baseline/010_functions_*.sql`.
 
 ## Current isolated development status (2026-11-23)
 
 The development project now contains the full legacy schema snapshot and the first tenant-isolation layer. This is separate from production; production still has zero `organization_id` columns.
 
 - 28 legacy financial tables; 5 security-invoker views; 46 copied legacy functions; 20 copied triggers.
-- 27 business tables now have `organization_id NOT NULL`; `user_profiles` remains a global identity/profile table and is intentionally inaccessible to customer browser roles.
-- 86 tenant-related foreign keys: 27 organization foreign keys plus 59 same-organization composite foreign keys.
-- 27 unique indexes on `(organization_id,id)`.
-- 27 tenant read policies; authenticated users have SELECT only. Direct INSERT/UPDATE/DELETE is not granted.
-- Legacy financial RPC functions are not callable by authenticated browser users until individually adapted and tested for tenant authorization.
-- RLS tests passed for owners, accountants, operators, viewers, a second tenant, and an unrelated user; cross-tenant project/account foreign keys were rejected.
-- No production rows or production schema changes were made. The development legacy tables are empty.
+- 27 business tables have `organization_id NOT NULL`; `user_profiles` remains global and has a self-read-only policy.
+- 27 unique `(organization_id,id)` keys and 59 same-organization composite foreign keys are present.
+- 27 tenant SELECT policies and 27 parent-derived organization-scope triggers are active. Audit-log SELECT is limited to owner/accountant.
+- Role-scoped master-data writes are enabled for approved tables. Ledger/journal mutations remain behind private financial implementations and public invoker wrappers; draft settlement creation is separately restricted to `status='draft'`.
+- Eighteen financial RPC implementations are private SECURITY DEFINER functions; public RPC endpoints are SECURITY INVOKER wrappers. The internal reversal helper and old unscoped settlement-preparation RPC are not callable by authenticated users.
+- Ten rollback-only regression suites passed 95 checks across control-plane roles, invitations, organization context, tenant RLS, composite foreign keys, financial RPC authorization, and master-data writes.
+- The development project is healthy and its legacy financial tables remain empty. All QA fixtures were rolled back. No production rows or production schema changes were made.
 
-This is a deliberately read-only stage. It is not yet safe to enable financial writes or expose the old application.
+The tenant data plane is now enabled in the isolated development project, but this is still not a production release: the live financial data has not been backfilled, full accounting workflows need end-to-end testing, and deployment/CI verification remains open.
 
 ## Required rehearsal checks
 
@@ -97,4 +97,4 @@ This is a deliberately read-only stage. It is not yet safe to enable financial w
 
 ## Release gate
 
-The baseline has been reconstructed in development: 28 financial tables, 66 original foreign keys, 59 non-constraint indexes, 46 public functions, 20 triggers, and five security-invoker views. Twenty-seven tenant-owned tables now have nullable `organization_id` columns and 59 composite foreign keys. Rollback-only tests confirmed that agreements, accounts, and journal entries cannot reference records from another organization. An organization-context helper reads the `x-organization-id` request header, verifies active membership, and refuses ambiguous multi-organization sessions without an explicit selection. A financial-record trigger derives child organization IDs from their parent records and rejects mismatched or unauthorized organization IDs. This still is not a release-ready tenant migration: the active-organization selector is not yet wired into the complete financial UI; tenant RLS policies and authenticated grants remain default-deny; SECURITY DEFINER financial RPCs still need tenant-aware authorization or safe invoker conversion; full role tests, backfill, and financial reconciliation remain open. Do not apply any of these changes to production.
+The isolated development baseline contains 28 financial tables, five security-invoker views, the legacy financial function set, and the original business triggers. The 27 tenant-owned tables have `organization_id NOT NULL`, 59 same-organization composite foreign keys, organization-aware unique keys, and parent-derived scope validation. The React financial workspace is opened from the commercial portal with the selected organization ID sent in `x-organization-id`; the database rejects ambiguous or unauthorized organization context. Eighteen financial implementations have been moved to the non-exposed `private` schema behind public invoker wrappers. All 95 rollback-only regression checks pass, and the development security advisor currently reports zero findings. The performance advisor reports unused-index INFO items because the development database is empty. Still open: production backup/restore verification, full legacy data backfill, trial-balance/investor/settlement reconciliation, complete end-to-end financial workflows, Auth dashboard hardening, and a verified deployment pipeline. Do not apply any of these changes to production without explicit approval.

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowLeft, BarChart3, Building2, CheckCircle2, Clock3, ShieldCheck, Sparkles, WalletCards } from "lucide-react";
-import { supabase, isSupabaseConfigured, isCommercialDevProject } from "./lib/commercialSupabase";
+import { supabase, isSupabaseConfigured, isCommercialDevProject, setActiveOrganizationId } from "./lib/commercialSupabase";
+import App from "./App";
 import "./commercial.css";
 
 type Membership = { organization_id: string; role: string; status: string };
@@ -41,6 +42,7 @@ export default function CommercialPortal() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [subscriptions, setSubscriptions] = useState<Record<string, Subscription>>({});
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string } | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -105,6 +107,7 @@ export default function CommercialPortal() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       if (!nextSession) {
+        setActiveOrganizationId(null); setActiveWorkspace(null);
         setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setIsPlatformAdmin(false);
       } else {
         window.setTimeout(() => loadWorkspace(nextSession.user.id).catch((e: any) => setError(friendlyError(e.message))), 0);
@@ -196,8 +199,17 @@ export default function CommercialPortal() {
     finally { setBusy(false); }
   }
 
+  function openOrganization(organization: Organization) {
+    const membership = memberships.find((item) => item.organization_id === organization.id && item.status === "active");
+    if (!membership) return;
+    setActiveOrganizationId(organization.id);
+    setActiveWorkspace({ organization, role: membership.role });
+  }
+
   async function signOut() {
     if (!supabase) return;
+    setActiveOrganizationId(null);
+    setActiveWorkspace(null);
     setBusy(true);
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) setError(friendlyError(signOutError.message));
@@ -210,6 +222,16 @@ export default function CommercialPortal() {
 
   if (!isSupabaseConfigured || !supabase || !isCommercialDevProject) {
     return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Khaled Finance</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
+  }
+
+  if (activeWorkspace && session?.user) {
+    return <App
+      organizationId={activeWorkspace.organization.id}
+      organizationRole={activeWorkspace.role}
+      organizationName={activeWorkspace.organization.display_name}
+      fullName={session.user.user_metadata?.full_name || session.user.email || ""}
+      onExit={() => { setActiveOrganizationId(null); setActiveWorkspace(null); }}
+    />;
   }
 
   return (
@@ -256,6 +278,7 @@ export default function CommercialPortal() {
             <><div className="kf-panel-heading"><span className="kf-eyebrow">مساحة العمل الخاصة بك</span><h2>أهلًا بعودتك</h2><p>تم تسجيل الدخول بنجاح. هذه المؤسسات المرتبطة بحسابك.</p></div>
               {isPlatformAdmin && <div className="kf-admin-note"><ShieldCheck/> حساب إدارة المنصة</div>}
               <div className="kf-org-list">{organizations.map(org=>{const member=memberships.find(m=>m.organization_id===org.id);const sub=subscriptions[org.id];return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>الدور</span><b>{roleLabels[member?.role || ""] || member?.role}</b></div><div className="kf-org-meta"><span>الاشتراك</span><b>{sub?.status === "trialing" ? "فترة تجريبية" : sub?.status === "active" ? "نشط" : sub?.status || "غير محدد"}</b></div>{sub?.trial_ends_at && <div className="kf-org-meta"><span>نهاية التجربة</span><b>{dateLabel(sub.trial_ends_at)}</b></div>}<div className="kf-org-meta"><span>العملة</span><b>{org.default_currency}</b></div>
+                <button className="kf-primary kf-open-org" type="button" disabled={!member} onClick={()=>openOrganization(org)}>فتح مساحة العمل<ArrowLeft size={16}/></button>
                 {member?.role === "organization_owner" && <form className="kf-invite-form" onSubmit={(event)=>createInvitation(event,org.id)}><b>إضافة عضو للفريق</b><input type="email" value={inviteEmail} onChange={event=>setInviteEmail(event.target.value)} required placeholder="البريد الإلكتروني للعضو"/><select value={inviteRole} onChange={event=>setInviteRole(event.target.value as "accountant"|"operator"|"viewer")}><option value="accountant">محاسب</option><option value="operator">مشغّل</option><option value="viewer">مشاهد</option></select><button className="kf-primary" disabled={busy}>{busy ? "جارٍ إنشاء الدعوة…" : "إنشاء دعوة"}</button></form>}
               </article>;})}</div>
               {invitations.length > 0 && <div className="kf-invitation-panel"><h3>الدعوات المعلقة</h3>{invitations.map(inv => <article className="kf-invitation-row" key={inv.id}><span><b>{inv.invite_email}</b><small>{roleLabels[inv.role] || inv.role} · تنتهي {dateLabel(inv.expires_at)}</small></span>{memberships.some(m=>m.organization_id===inv.organization_id && m.role==="organization_owner") && <button className="kf-ghost" type="button" onClick={()=>revokeInvitation(inv.id)} disabled={busy}>إلغاء</button>}{inv.invite_email.toLowerCase()===session.user.email?.toLowerCase() && <button className="kf-primary kf-invite-action" type="button" onClick={()=>acceptInvitation(inv.id)} disabled={busy}>قبول الدعوة</button>}</article>)}</div>}

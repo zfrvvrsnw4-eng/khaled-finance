@@ -23,14 +23,14 @@ select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-00000000
 insert into invitation_fixture select public.create_organization_invitation('60000000-0000-4000-8000-000000000001','INVITEE@KFINVALID.TEST','accountant'),'invitee';
 insert into invitation_fixture select public.create_organization_invitation('60000000-0000-4000-8000-000000000001','revokee@kfinvalid.test','viewer'),'revokee';
 insert into invitation_qa values ('owner_created_invitation',1,1);
-do $ begin
+do $$ begin
   begin
     perform public.create_organization_invitation('60000000-0000-4000-8000-000000000001','promote@kfinvalid.test','organization_owner');
     insert into invitation_qa values ('owner_cannot_grant_owner_role',0,1);
   exception when sqlstate '22023' then
     insert into invitation_qa values ('owner_cannot_grant_owner_role',1,1);
   end;
-end $;
+end $$;
 
 do $$ begin
   begin
@@ -47,14 +47,14 @@ select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-00000000
 insert into invitation_qa
 select 'unrelated_user_cannot_read_invitation',count(*)::int,0
 from public.organization_invitations;
-do $ begin
+do $$ begin
   begin
     perform public.accept_organization_invitation((select id from invitation_fixture where fixture_role='invitee'));
     insert into invitation_qa values ('unrelated_user_cannot_accept_invitation',0,1);
   exception when sqlstate '22023' then
     insert into invitation_qa values ('unrelated_user_cannot_accept_invitation',1,1);
   end;
-end $;
+end $$;
 
 select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-000000000002","email":"invitee@kfinvalid.test"}',true);
@@ -84,14 +84,14 @@ from public.organization_invitations
 where id=(select id from invitation_fixture where fixture_role='revokee') and revoked_at is not null;
 select set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000004',true);
 select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-000000000004","email":"revokee@kfinvalid.test"}',true);
-do $ begin
+do $$ begin
   begin
     perform public.accept_organization_invitation((select id from invitation_fixture where fixture_role='revokee'));
     insert into invitation_qa values ('revoked_invitation_cannot_be_accepted',0,1);
   exception when sqlstate '22023' then
     insert into invitation_qa values ('revoked_invitation_cannot_be_accepted',1,1);
   end;
-end $;
+end $$;
 
 reset role;
 do $$ declare failures text; begin

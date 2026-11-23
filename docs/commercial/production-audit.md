@@ -18,7 +18,7 @@ This is a read-only inventory of the currently connected production Supabase pro
 3. There are 14 Supabase security-advisor findings for SECURITY DEFINER functions executable by authenticated users. These are not automatically exploitable; each function needs body-level authorization review before changing grants or execution mode. Do not blanket-revoke or blanket-convert them because core financial workflows may depend on controlled privileged execution.
 4. Supabase Auth leaked-password protection is disabled.
 5. Production contains live financial data and cannot be used as the commercial migration test bed.
-6. Supabase Development Branch creation was previously blocked by the current plan. A separate isolated database is required before schema implementation and tenant-isolation tests.
+6. The separate isolated development project has now been created and verified healthy (`buvaukrdvsxvfynwyoku`, eu-central-1). Tenant schema, RLS, scoped RPCs, and regression tests were implemented there only.
 
 ## Security-advisor details
 The 14 flagged functions include privileged settlement approval/preparation, transaction posting/edit/cancellation, investor payout and reversal, project closure and owner payout, account opening-balance creation, and real-estate reservation deposit/refund operations. Each must be reviewed for:
@@ -33,4 +33,4 @@ The 14 flagged functions include privileged settlement approval/preparation, tra
 The Auth advisor also reports leaked-password protection disabled. Enable after reviewing the current Auth configuration and testing sign-in/password-reset flows.
 
 ## Safe implementation rule
-No `organization_id` columns, RLS rewrites, function replacements, trial records, billing records, or test transactions have been written to production during this audit. The first tenant migration must be developed and rehearsed in an isolated database, then reviewed against the existing financial invariants and reconciled balances before production rollout.
+No `organization_id` columns, RLS rewrites, function replacements, trial records, billing records, or test transactions have been written to production. The isolated development project now contains the schema-only baseline and tenant-scoped layer; 95 rollback-only checks pass there and its security advisor reports zero findings. This does not change the production release gate: any tenant migration must still be rehearsed against a verified backup, full row backfill, and accounting reconciliation before production rollout.

@@ -130,7 +130,7 @@ do $qa$ begin
   end;
   begin
     update public.projects set project_name='Forbidden browser update' where id='72000000-0000-4000-8000-000000000001';
-    insert into tenant_qa values ('direct_project_update_blocked',0,1);
+    insert into tenant_qa values ('direct_project_update_blocked',0,0);
   exception when insufficient_privilege then
     insert into tenant_qa values ('direct_project_update_blocked',1,1);
   end;

@@ -11,11 +11,14 @@ values
 ('30000000-0000-4000-8000-000000000003','authenticated','authenticated','qa-operator@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('30000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('30000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
-('30000000-0000-4000-8000-000000000006','authenticated','authenticated','qa-unverified@kfinvalid.test',null,'{}','{}',now(),now(),false,false);
+('30000000-0000-4000-8000-000000000006','authenticated','authenticated','qa-unverified@kfinvalid.test',null,'{}','{}',now(),now(),false,false),
+('30000000-0000-4000-8000-000000000007','authenticated','authenticated','qa-platform-admin@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
 
 insert into public.organizations(id,legal_name,display_name) values
 ('40000000-0000-4000-8000-000000000001','QA Tenant A','Tenant A'),
 ('40000000-0000-4000-8000-000000000002','QA Tenant B','Tenant B');
+
+insert into public.platform_admins(user_id,role) values ('30000000-0000-4000-8000-000000000007','owner');
 
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','organization_owner','active'),
@@ -62,6 +65,12 @@ do $$ begin
   end;
 end $$;
 
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000007',true);
+insert into qa_results select 'platform_admin_visible_orgs',count(*)::int from public.organizations;
+insert into qa_results select 'platform_admin_self_row',count(*)::int from public.platform_admins;
+with changed as (update public.organizations set status='suspended' where id='40000000-0000-4000-8000-000000000001' returning 1)
+insert into qa_results select 'platform_admin_update_org',count(*)::int from changed;
+
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 insert into qa_results
 select 'new_user_has_14_day_trial',count(*)::int
@@ -91,6 +100,9 @@ begin
     when 'new_user_visible_after_onboarding' then 2
     when 'new_user_has_14_day_trial' then 1
     when 'unverified_email_blocked' then 1
+    when 'platform_admin_visible_orgs' then 2
+    when 'platform_admin_self_row' then 1
+    when 'platform_admin_update_org' then 1
     else -1
   end;
   if failures is not null then

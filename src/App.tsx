@@ -35,6 +35,8 @@ const navItems = [
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [section, setSection] = useState<Section>("home");
   const [language, setLanguage] = useState<"ar" | "en">(() => (localStorage.getItem("kf-language") === "en" ? "en" : "ar"));
   const [compactMode, setCompactMode] = useState<boolean>(() => localStorage.getItem("kf-compact") === "true");
@@ -613,17 +615,32 @@ export default function App() {
   }
 
   useEffect(() => {
+    let active = true;
     async function loadProfile() {
-      if (!supabase || !session?.user) { setProfile(null); return; }
-      const { data, error: profileError } = await supabase
+      if (!supabase || !session?.user) {
+        setProfile(null);
+        setProfileError("");
+        setProfileLoading(false);
+        return;
+      }
+      setProfileLoading(true);
+      setProfileError("");
+      const { data, error: queryError } = await supabase
         .from("user_profiles")
         .select("full_name, role")
         .eq("user_id", session.user.id)
-        .single();
-      if (profileError) setError("تعذر تحميل بيانات المستخدم. راجع صلاحيات user_profiles.");
-      else setProfile(data as Profile);
+        .maybeSingle();
+      if (!active) return;
+      if (queryError || !data || !["owner", "operator"].includes(data.role)) {
+        setProfile(null);
+        setProfileError("تعذر التحقق من صلاحيات حسابك. تأكد من وجود سجل صحيح في user_profiles، ثم أعد تسجيل الدخول. لم نسمح بفتح النظام دون التحقق من الدور.");
+      } else {
+        setProfile(data as Profile);
+      }
+      setProfileLoading(false);
     }
-    loadProfile();
+    void loadProfile();
+    return () => { active = false; };
   }, [session]);
 
   useEffect(() => {
@@ -1524,6 +1541,10 @@ export default function App() {
       </form>
     </section>
   </main>;
+
+  if (profileLoading) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">KF</div><p className="eyebrow">KHALED FINANCE</p><h1>جارٍ التحقق من صلاحيات الحساب</h1><p className="muted">لن يتم فتح بيانات النظام قبل التأكد من صلاحية المستخدم.</p></div></div>;
+
+  if (profileError || !profile) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">KF</div><p className="eyebrow">KHALED FINANCE</p><h1>تعذر التحقق من الحساب</h1><p className="muted">{profileError || "لم يتم تحميل صلاحيات المستخدم."}</p><button className="primary full" onClick={()=>void signOut()}>تسجيل الخروج والعودة للدخول</button></div></div>;
 
   const labels = language === "en" ? {home:"Dashboard",projects:"Projects",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
   const title = labels[section];

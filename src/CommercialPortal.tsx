@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowLeft, BarChart3, Building2, CheckCircle2, Clock3, ShieldCheck, Sparkles, WalletCards } from "lucide-react";
-import { supabase, isSupabaseConfigured } from "./lib/supabase";
+import { supabase, isSupabaseConfigured, isCommercialDevProject } from "./lib/commercialSupabase";
 import "./commercial.css";
 
 type Membership = { organization_id: string; role: string; status: string };
@@ -22,15 +22,6 @@ function friendlyError(message: string) {
   if (/An active owned organization already exists/i.test(message)) return "هذا الحساب لديه مؤسسة بالفعل.";
   return message;
 }
-
-const SAFE_DEV_PROJECT_REF = "buvaukrdvsxvfynwyoku";
-const configuredProjectRef = (() => {
-  try {
-    return new URL(import.meta.env.VITE_SUPABASE_URL || "").hostname.split(".")[0];
-  } catch {
-    return "";
-  }
-})();
 
 export default function CommercialPortal() {
   const [session, setSession] = useState<any>(null);
@@ -163,8 +154,8 @@ export default function CommercialPortal() {
     ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "long" }).format(new Date(value))
     : "—";
 
-  if (!isSupabaseConfigured || !supabase || configuredProjectRef !== SAFE_DEV_PROJECT_REF) {
-    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Khaled Finance</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "أضف رابط مشروع Supabase ومفتاح Publishable/Anon الخاص ببيئة التطوير في متغيرات البيئة، ثم أعد النشر." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
+  if (!isSupabaseConfigured || !supabase || !isCommercialDevProject) {
+    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Khaled Finance</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
   }
 
   return (

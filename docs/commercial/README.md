@@ -9,18 +9,19 @@
 - Platform administration: the platform Owner account only. Customer organizations have their own internal roles and administrators.
 
 ## Current baseline (verified 2026-11-23)
-- Repository: zfrvvrsnw4-eng/khaled-finance; production branch: main.
-- Frontend: React 18, TypeScript, Vite 6.
-- Backend: Supabase Auth and PostgreSQL.
-- Current client reads VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and uses the public anon/publishable client only.
-- Existing app includes projects, people, investment agreements, settlements, accounts, transactions, journal, reports, and real-estate workflows.
-- Existing production schema has RLS enabled on all 28 public tables, but current policies authorize by a global owner/operator profile role and do not provide organization-level tenant isolation. A generated schema-only TypeScript snapshot is preserved at `docs/commercial/production-schema.types.ts` for migration design; it contains no production row data.
-- Existing business tables do not yet consistently carry organization_id/tenant_id. The legacy accounting app is therefore still not tenant-safe and is not exposed through the new SaaS onboarding route.
-- Production currently contains live financial records. No commercial schema changes or test writes are authorized on production.
-- Isolated Supabase development project created and verified ACTIVE_HEALTHY: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), created at $0/month.
-- The commercial control-plane, security-hardening, verified-email onboarding, secure invitation, legacy schema, tenant-scope, composite-FK, and read-only tenant RLS migrations are applied only to that development project. Eight control-plane tables exist with RLS enabled; the 14-day trial plan is seeded. The organization-creation RPC requires an authenticated user with a non-null `auth.users.email_confirmed_at`. Before public launch, also enable Supabase Auth email confirmations and leaked-password protection in the project Auth settings; these dashboard-level settings are not changed by the database migration.
-- The public helper functions were moved into the non-exposed `private` schema. All SECURITY DEFINER business logic for onboarding and invitations is kept in the non-exposed `private` schema behind narrowly granted SECURITY INVOKER RPC wrappers in `public`. The latest development security advisor scan has no high-severity findings; it reports 28 informational `RLS enabled, no policy` notices on the legacy financial tables. These tables intentionally remain default-deny until tenant-aware policies and RPC enforcement are ready.
-- An Arabic-first responsive SaaS signup/login and organization-onboarding portal is the default entry point on this branch. The legacy financial application source remains preserved in `src/App.tsx` but is intentionally not wired into this commercial preview until its data layer is tenant-scoped; do not merge the branch into production before that integration. A read-only platform-owner overview displays organizations and subscription status after the allowlisted Owner signs in. It defaults to the isolated development Supabase URL and public anon key when no environment variables are supplied. If an environment override points anywhere other than `buvaukrdvsxvfynwyoku`, the client is not created at all, so no production reads or writes can occur from this preview.
+- Repository: `zfrvvrsnw4-eng/khaled-finance`; production branch: `main`; commercial work remains isolated on `commercial-v2`.
+- Frontend: React 18, TypeScript, Vite 6. Backend: Supabase Auth and PostgreSQL.
+- Production project `Khaled Finance` (`vfjplrmaduoxhgpcwtsr`) remains unchanged. No production schema writes, production test rows, or customer-data exports were performed.
+- Isolated development project: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), status verified healthy.
+- Commercial control plane contains nine RLS-protected tables: organizations, memberships, platform admins, plans, subscriptions, billing events, organization settings, platform audit logs, and organization invitations. Trial is 14 days and invitation expiry is seven days. Email delivery for invitations is still manual until a provider is configured.
+- The complete legacy financial schema has been reconstructed in development from schema metadata only: 28 financial tables, 66 original foreign keys, 59 additional indexes, 46 public function definitions, 20 triggers, and five reporting views. No production row data was copied.
+- Added nullable `organization_id` to 27 tenant-owned financial tables (global `user_profiles` is intentionally not tenant-owned), organization indexes, and 59 composite foreign keys. A database trigger derives child scope from parent records and rejects mismatched or unauthorized tenant references. Columns remain nullable until a rehearsed backfill is completed.
+- Active organization context is sent as `x-organization-id` and validated against active database membership. Read policies are scoped to that organization; write policies distinguish owner/accountant/operator from viewer. Audit-log visibility is restricted to owner/accountant.
+- Customer-facing financial RPC implementations that require SECURITY DEFINER are stored in the non-exposed `private` schema behind SECURITY INVOKER wrappers in `public`. Internal reversal helpers are not callable by clients. The latest development Supabase security advisor scan returned zero findings.
+- The Arabic-first portal now opens the existing financial application inside the selected organization workspace and passes the organization role. The app uses the same guarded development client and selected-organization request context; no service-role key is present in the browser.
+- The financial data plane in development is still an empty schema rehearsal, not a migrated copy of the production ledger. Full financial-data backfill, balance reconciliation, end-to-end workflow coverage, production backup verification, and deployment verification remain release gates.
+- Enable Supabase Auth email confirmations and leaked-password protection in project Auth settings before public launch; those dashboard-level settings are not changed by the database migrations.
+- The independently installable desktop/offline edition and live billing remain later milestones; neither is ready for customer release.
 
 ## Non-negotiable safety rules
 1. Never weaken or bypass existing financial invariants to add SaaS features.
@@ -43,10 +44,12 @@
 - Platform control plane: platform_admins, organizations, plans, subscriptions, billing events, usage entitlements, and platform audit log.
 - Tenant data plane: organization memberships, projects, people, agreements, accounts, transactions, journals, settlements, real-estate records, and tenant-scoped audit records.
 
-## Proposed data model (design only; not applied)
-- organizations, organization_members, platform_admins, subscription_plans, subscriptions, billing_events, organization_settings, and platform_audit_logs are now created on the isolated development database. See `supabase/migrations/20261123145243_commercial_control_plane.sql` and `supabase/migrations/20261123145354_commercial_security_hardening.sql`.
-
-All legacy tenant-owned business tables still require a staged organization_id migration and verified backfill. Foreign keys between tenant-owned records should include organization_id where practical, e.g. (organization_id, project_id) references projects(organization_id,id). Existing globally unique IDs do not alone prove tenant ownership.
+## Tenant data model and migration state
+- The control-plane schema is applied only to the isolated development project. The exact migration history is preserved under `supabase/migrations/`.
+- The 27 tenant-owned legacy tables now have nullable `organization_id`, unique `(organization_id,id)` keys, and 59 composite foreign keys for same-organization references.
+- Parent-derived organization propagation is implemented for projects, people, accounts, transactions, journals, settlements, project costs, and real-estate records. Cross-tenant relationship tests reject mismatched project/person/account/transaction/journal references.
+- RLS read policies are scoped to the selected organization. Supported master-data write policies and scoped financial RPCs are enabled in development; ledger tables remain protected from direct client writes.
+- Do not make `organization_id` NOT NULL or import any production rows until the legacy organization, owner identity, backup/restore path, complete relationship backfill, and accounting reconciliation are rehearsed and approved.
 
 ## Authorization model
 - Platform Owner: access to control-plane administration only; customer financial data is not automatically visible. Any exceptional support access must be time-bound, reason-coded, approved, and audited.

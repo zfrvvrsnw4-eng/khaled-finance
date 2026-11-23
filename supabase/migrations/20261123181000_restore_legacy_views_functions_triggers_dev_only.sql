@@ -89,29 +89,28 @@ create or replace view public.project_unit_sales_summary with (security_invoker=
      LEFT JOIN unit_totals ut ON ut.project_id = p.id
      LEFT JOIN sales_totals st ON st.project_id = p.id;;
 
-create or replace view public.unit_customer_statement with (security_invoker=true) as  SELECT event_id,
-    source_type,
-    source_id,
-    project_id,
-    unit_id,
-    sale_id,
-    reservation_id,
-    event_date,
-    event_type,
-    direction,
-    amount,
-    paid_amount,
-    remaining_amount,
-    description,
-    account_name,
-    status,
-    buyer_name,
-    buyer_phone,
-    unit_code,
-    installment_no,
-    due_date
-   FROM unit_customer_statement_events
-  WHERE source_type <> 'reservation_application'::text AND (source_type <> 'sale_receipt'::text OR status = 'completed'::text);;
+create or replace view public.unit_installment_balances with (security_invoker=true) as  SELECT i.id AS installment_id,
+    i.sale_id,
+    s.unit_id,
+    u.project_id,
+    u.unit_code,
+    s.buyer_name,
+    s.buyer_phone,
+    i.installment_no,
+    i.due_date,
+    i.amount,
+    COALESCE(sum(a.amount), 0::numeric)::numeric(18,2) AS paid_amount,
+    GREATEST(i.amount - COALESCE(sum(a.amount), 0::numeric), 0::numeric)::numeric(18,2) AS remaining_amount,
+        CASE
+            WHEN COALESCE(sum(a.amount), 0::numeric) >= i.amount THEN 'paid'::text
+            WHEN i.due_date < CURRENT_DATE THEN 'overdue'::text
+            ELSE 'scheduled'::text
+        END AS payment_status
+   FROM unit_installments i
+     JOIN unit_sales s ON s.id = i.sale_id AND s.status = 'active'::text
+     JOIN project_units u ON u.id = s.unit_id
+     LEFT JOIN unit_installment_allocations a ON a.installment_id = i.id
+  GROUP BY i.id, s.id, u.id;;
 
 create or replace view public.unit_customer_statement_events with (security_invoker=true) as  SELECT 'reservation:'::text || r.id::text AS event_id,
     'reservation_agreement'::text AS source_type,
@@ -308,28 +307,29 @@ UNION ALL
     b.due_date
    FROM unit_installment_balances b;;
 
-create or replace view public.unit_installment_balances with (security_invoker=true) as  SELECT i.id AS installment_id,
-    i.sale_id,
-    s.unit_id,
-    u.project_id,
-    u.unit_code,
-    s.buyer_name,
-    s.buyer_phone,
-    i.installment_no,
-    i.due_date,
-    i.amount,
-    COALESCE(sum(a.amount), 0::numeric)::numeric(18,2) AS paid_amount,
-    GREATEST(i.amount - COALESCE(sum(a.amount), 0::numeric), 0::numeric)::numeric(18,2) AS remaining_amount,
-        CASE
-            WHEN COALESCE(sum(a.amount), 0::numeric) >= i.amount THEN 'paid'::text
-            WHEN i.due_date < CURRENT_DATE THEN 'overdue'::text
-            ELSE 'scheduled'::text
-        END AS payment_status
-   FROM unit_installments i
-     JOIN unit_sales s ON s.id = i.sale_id AND s.status = 'active'::text
-     JOIN project_units u ON u.id = s.unit_id
-     LEFT JOIN unit_installment_allocations a ON a.installment_id = i.id
-  GROUP BY i.id, s.id, u.id;;
+create or replace view public.unit_customer_statement with (security_invoker=true) as  SELECT event_id,
+    source_type,
+    source_id,
+    project_id,
+    unit_id,
+    sale_id,
+    reservation_id,
+    event_date,
+    event_type,
+    direction,
+    amount,
+    paid_amount,
+    remaining_amount,
+    description,
+    account_name,
+    status,
+    buyer_name,
+    buyer_phone,
+    unit_code,
+    installment_no,
+    due_date
+   FROM unit_customer_statement_events
+  WHERE source_type <> 'reservation_application'::text AND (source_type <> 'sale_receipt'::text OR status = 'completed'::text);;
 
 CREATE OR REPLACE FUNCTION public.allocate_unit_receipt_to_installments()
  RETURNS trigger

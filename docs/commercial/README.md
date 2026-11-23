@@ -112,5 +112,6 @@ All legacy tenant-owned business tables still require a staged organization_id m
 2. Complete tenant_id/organization_id design for every financial, project, investor, real-estate, settlement, journal, and audit table.
 3. Implement and test cross-tenant RLS, composite foreign keys, RPC authorization, and role isolation in the isolated development project.
 4. Build a repeatable financial-data backfill and reconciliation rehearsal before connecting the legacy app to the commercial tenant model.
-5. Bootstrap the platform Owner allowlist only after the intended owner signs up and verifies email in the dev project; use the guarded example `supabase/ops/bootstrap_platform_owner.sql.example` with the confirmed email. Do not infer or create a guessed email.
-6. Finish the platform admin console, member invitations, billing lifecycle, exports, and desktop/offline sync before any commercial release.
+5. Finish the invitation email delivery workflow (the current portal creates pending invitations; the owner must notify the invitee separately until a verified email provider is connected).
+6. Bootstrap the platform Owner allowlist only after the intended owner signs up and verifies email in the dev project; use the guarded example `supabase/ops/bootstrap_platform_owner.sql.example` with the confirmed email. Do not infer or create a guessed email.
+7. Finish the platform admin console, billing lifecycle, exports, and desktop/offline sync before any commercial release.

@@ -23,6 +23,11 @@ function friendlyError(message: string) {
   return message;
 }
 
+const SAFE_DEV_PROJECT_REF = "buvaukrdvsxvfynwyoku";
+const configuredProjectRef = import.meta.env.VITE_SUPABASE_URL
+  ? new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split(".")[0]
+  : "";
+
 export default function CommercialPortal() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -148,8 +153,8 @@ export default function CommercialPortal() {
     ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "long" }).format(new Date(value))
     : "—";
 
-  if (!isSupabaseConfigured || !supabase) {
-    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Khaled Finance</h1><h2>إعداد الاتصال مطلوب</h2><p>أضف رابط مشروع Supabase ومفتاح Publishable/Anon الخاص ببيئة التطوير في متغيرات البيئة، ثم أعد النشر.</p><code>VITE_SUPABASE_URL · VITE_SUPABASE_ANON_KEY</code></section></main>;
+  if (!isSupabaseConfigured || !supabase || configuredProjectRef !== SAFE_DEV_PROJECT_REF) {
+    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Khaled Finance</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "أضف رابط مشروع Supabase ومفتاح Publishable/Anon الخاص ببيئة التطوير في متغيرات البيئة، ثم أعد النشر." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
   }
 
   return (

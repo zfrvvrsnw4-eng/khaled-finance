@@ -23,11 +23,16 @@ insert into public.platform_admins(user_id,role) values ('31000000-0000-4000-800
 
 insert into qa_tenant_results
 select 'scoped_write_rpc_configuration',count(*)::int
-from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-where n.nspname='public' and p.proname in ('create_unit_installment_schedule','record_project_cost','record_unit_sale_receipt')
-  and p.prosecdef
-  and has_function_privilege('authenticated',p.oid,'EXECUTE')
-  and not has_function_privilege('anon',p.oid,'EXECUTE');
+from pg_proc priv
+join pg_namespace pn on pn.oid=priv.pronamespace and pn.nspname='private'
+join pg_proc pub on pub.proname=priv.proname and pub.proargtypes=priv.proargtypes
+join pg_namespace qn on qn.oid=pub.pronamespace and qn.nspname='public'
+where priv.proname in ('create_unit_installment_schedule','record_project_cost','record_unit_sale_receipt')
+  and priv.prosecdef and not pub.prosecdef
+  and has_function_privilege('authenticated',priv.oid,'EXECUTE')
+  and has_function_privilege('authenticated',pub.oid,'EXECUTE')
+  and not has_function_privilege('anon',priv.oid,'EXECUTE')
+  and not has_function_privilege('anon',pub.oid,'EXECUTE');
 insert into qa_tenant_results
 select 'internal_rpc_not_exposed',count(*)::int
 from pg_proc p join pg_namespace n on n.oid=p.pronamespace

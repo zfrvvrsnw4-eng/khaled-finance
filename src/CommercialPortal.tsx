@@ -96,7 +96,7 @@ export default function CommercialPortal() {
     if (platformAdmin || ids.length) {
       const orgQuery = platformAdmin
         ? supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at, status").order("created_at", { ascending: false })
-        : supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at").in("id", ids);
+        : supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at, status").in("id", ids);
       const subQuery = platformAdmin
         ? supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").order("created_at", { ascending: false })
         : supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").in("organization_id", ids);

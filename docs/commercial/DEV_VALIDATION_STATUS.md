@@ -78,6 +78,8 @@ All tests below passed against the development database using temporary users an
 
 ## Release gates still open
 
+- **Production migration history is not reconciled:** production has 63 applied versions, development has 43, and 13 production-applied versions have no matching SQL file in either repository branch. Their original SQL bodies were not found in current GitHub path history. Do not guess or create placeholder migrations. Recover the authoritative SQL and rehearse the migration-ledger/schema reconciliation on a restored copy before any production rollout. Details: [MIGRATION_HISTORY_RECONCILIATION.md](MIGRATION_HISTORY_RECONCILIATION.md). The repository is also not yet a complete clean-project bootstrap.
+
 - **Frontend build not verified:** the latest GitHub Actions run ended in `startup_failure` before jobs started. The latest Vercel status is `failure` and links to deployment logs; an earlier status explicitly reported deployment rate limiting. No successful frontend build has been observed.
 - Browser-based end-to-end testing is still required after a successful build.
 - Dashboard role labeling was corrected to display the actual organization role (owner/accountant/operator/viewer), rather than labeling every non-owner as an operator.

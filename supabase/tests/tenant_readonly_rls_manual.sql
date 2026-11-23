@@ -55,8 +55,45 @@ from public.project_settlements where id='71000000-0000-4000-8000-000000000001';
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000002',true);
 insert into public.projects(id,project_name)
 values('51000000-0000-4000-8000-000000000002','Tenant B private project');
+insert into public.project_units(id,project_id,unit_code)
+values('62000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000002','QA-B-01');
+insert into public.unit_sales(id,unit_id,buyer_name,sale_price)
+values('63000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001','QA Buyer B',1000);
+insert into qa_tenant_results select 'accountant_creates_unit_and_sale',count(*)::int from public.unit_sales where id='63000000-0000-4000-8000-000000000001';
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
+do $ begin
+  begin
+    perform public.create_unit_installment_schedule('63000000-0000-4000-8000-000000000001',3,current_date);
+    insert into qa_tenant_results values ('cross_tenant_installment_rpc_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('cross_tenant_installment_rpc_blocked',1);
+  end;
+end $;
+do $ begin
+  begin
+    perform public.record_project_cost('51000000-0000-4000-8000-000000000002','land',100,now(),'QA cross tenant',null,'81000000-0000-4000-8000-000000000001');
+    insert into qa_tenant_results values ('cross_tenant_project_cost_rpc_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('cross_tenant_project_cost_rpc_blocked',1);
+  end;
+end $;
+do $ begin
+  begin
+    perform public.record_unit_sale_receipt('63000000-0000-4000-8000-000000000001',null,100,now(),null,null,'82000000-0000-4000-8000-000000000001');
+    insert into qa_tenant_results values ('cross_tenant_sale_receipt_rpc_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('cross_tenant_sale_receipt_rpc_blocked',1);
+  end;
+end $;
+do $ begin
+  begin
+    perform public.create_account_with_opening_balance('QA forbidden account','cash','51000000-0000-4000-8000-000000000002',null,'EGP',0,null);
+    insert into qa_tenant_results values ('cross_tenant_account_rpc_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('cross_tenant_account_rpc_blocked',1);
+  end;
+end $;
 with changed as (
   update public.projects set project_name='cross-tenant attack'
   where id='51000000-0000-4000-8000-000000000002' returning 1
@@ -120,6 +157,11 @@ begin
  where result <> case test
    when 'scoped_write_rpc_configuration' then 3
    when 'internal_rpc_not_exposed' then 2
+   when 'accountant_creates_unit_and_sale' then 1
+   when 'cross_tenant_installment_rpc_blocked' then 1
+   when 'cross_tenant_project_cost_rpc_blocked' then 1
+   when 'cross_tenant_sale_receipt_rpc_blocked' then 1
+   when 'cross_tenant_account_rpc_blocked' then 1
    when 'owner_reads_own_org_only' then 1
    when 'owner_updates_own_project' then 1
    when 'owner_reads_own_draft_settlement' then 1

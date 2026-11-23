@@ -53,14 +53,14 @@ select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003'
 select public.create_customer_organization('QA Three Legal','QA Three Display');
 insert into qa_results select 'new_user_visible_after_onboarding',count(*)::int from public.organizations;
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000006',true);
-do $ begin
+do $$ begin
   begin
     perform public.create_customer_organization('Unverified Legal','Unverified Org');
     raise exception 'Expected unverified email onboarding to be rejected';
   exception when sqlstate '28000' then
     insert into qa_results values ('unverified_email_blocked',1);
   end;
-end $;
+end $$;
 
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 insert into qa_results

@@ -29,5 +29,5 @@ begin
   values (v_owner_id, 'owner');
 
   insert into public.platform_audit_logs(actor_user_id, action, target_type, target_id, metadata)
-  values (v_owner_id, 'platform_owner_bootstrap', 'platform_admin', v_owner_id, jsonb_build_object('method','manual_sql_bootstrap'));
+  values (null, 'platform_owner_bootstrap', 'platform_admin', v_owner_id, jsonb_build_object('method','manual_sql_bootstrap','target_user_id',v_owner_id));
 end $$;

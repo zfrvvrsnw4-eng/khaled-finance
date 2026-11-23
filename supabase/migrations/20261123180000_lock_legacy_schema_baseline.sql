@@ -1,0 +1,42 @@
+begin;
+do $$ begin
+  if to_regclass('public.organizations') is null or to_regclass('public.projects') is null then
+    raise exception 'This lock-down migration is only for the isolated commercial development schema';
+  end if;
+  if exists (select 1 from public.projects) then
+    raise exception 'Refusing to run: legacy project rows exist; this is not the empty development baseline';
+  end if;
+end $$;
+alter table public.accounts enable row level security;
+alter table public.agreements enable row level security;
+alter table public.audit_logs enable row level security;
+alter table public.journal_entries enable row level security;
+alter table public.journal_lines enable row level security;
+alter table public.party_loss_ledger enable row level security;
+alter table public.party_loss_recovery_links enable row level security;
+alter table public.people enable row level security;
+alter table public.project_closure_payments enable row level security;
+alter table public.project_closures enable row level security;
+alter table public.project_cost_entries enable row level security;
+alter table public.project_settlements enable row level security;
+alter table public.project_units enable row level security;
+alter table public.projects enable row level security;
+alter table public.settlement_agreement_snapshots enable row level security;
+alter table public.settlement_allocations enable row level security;
+alter table public.settlement_payments enable row level security;
+alter table public.transaction_audit_log enable row level security;
+alter table public.transactions enable row level security;
+alter table public.unit_installment_allocations enable row level security;
+alter table public.unit_installments enable row level security;
+alter table public.unit_reservation_deposit_applications enable row level security;
+alter table public.unit_reservation_deposit_refunds enable row level security;
+alter table public.unit_reservation_deposits enable row level security;
+alter table public.unit_reservations enable row level security;
+alter table public.unit_sale_receipts enable row level security;
+alter table public.unit_sales enable row level security;
+alter table public.user_profiles enable row level security;
+revoke all on public.accounts, public.agreements, public.audit_logs, public.journal_entries, public.journal_lines, public.party_loss_ledger, public.party_loss_recovery_links, public.people, public.project_closure_payments, public.project_closures, public.project_cost_entries, public.project_settlements, public.project_units, public.projects, public.settlement_agreement_snapshots, public.settlement_allocations, public.settlement_payments, public.transaction_audit_log, public.transactions, public.unit_installment_allocations, public.unit_installments, public.unit_reservation_deposit_applications, public.unit_reservation_deposit_refunds, public.unit_reservation_deposits, public.unit_reservations, public.unit_sale_receipts, public.unit_sales, public.user_profiles from anon, authenticated;
+grant all privileges on public.accounts, public.agreements, public.audit_logs, public.journal_entries, public.journal_lines, public.party_loss_ledger, public.party_loss_recovery_links, public.people, public.project_closure_payments, public.project_closures, public.project_cost_entries, public.project_settlements, public.project_units, public.projects, public.settlement_agreement_snapshots, public.settlement_allocations, public.settlement_payments, public.transaction_audit_log, public.transactions, public.unit_installment_allocations, public.unit_installments, public.unit_reservation_deposit_applications, public.unit_reservation_deposit_refunds, public.unit_reservation_deposits, public.unit_reservations, public.unit_sale_receipts, public.unit_sales, public.user_profiles to service_role;
+revoke all on sequence public.journal_entries_entry_number_seq from anon, authenticated;
+grant all on sequence public.journal_entries_entry_number_seq to service_role;
+commit;

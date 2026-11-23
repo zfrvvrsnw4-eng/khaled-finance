@@ -972,7 +972,7 @@ export default function App({ organizationId, organizationRole, organizationName
     let savedAccount: Record<string, any> | null = null;
     let saveError: {message:string;code?:string} | null = null;
     if (editingAccountId) {
-      const result = await supabase.from("accounts").update(accountValues).eq("id", editingAccountId)
+      const result = await supabase.from("accounts").update({ account_name: accountValues.account_name, account_category: accountValues.account_category }).eq("id", editingAccountId)
         .select("*, projects(project_name), people(full_name)").single();
       savedAccount = result.data;
       saveError = result.error;

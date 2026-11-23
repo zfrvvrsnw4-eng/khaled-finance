@@ -1,4 +1,3 @@
--- Scope the opening-equity control account to the active organization.
 begin;
 CREATE OR REPLACE FUNCTION public.create_account_with_opening_balance(p_account_name text, p_account_type text, p_project_id uuid, p_owner_person_id uuid, p_currency text, p_opening_amount numeric, p_account_category text)
  RETURNS uuid
@@ -120,6 +119,4 @@ BEGIN
 END;
 $function$
 ;
-revoke all on function public.create_account_with_opening_balance(text,text,uuid,uuid,text,numeric,text) from public, anon;
-grant execute on function public.create_account_with_opening_balance(text,text,uuid,uuid,text,numeric,text) to authenticated;
 commit;

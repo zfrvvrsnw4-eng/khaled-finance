@@ -1441,6 +1441,8 @@ export default function App() {
         </section> : section === "realEstate" ? <section className="panel">
           <div className="panel-head"><div><h3>إدارة الوحدات والمبيعات العقارية</h3><p>سجل الأرض والبناء والمصروفات، وأضف كل شقة وتابع بيعها والتحصيلات حتى إقفال المشروع.</p></div></div>
           <div className="project-form">
+            <p className="muted">قبل تسجيل أول تكلفة أو تحصيل، تأكد من وجود حساب خزينة/بنك، وحساب إيرادات، وحساب مصروفات مرتبطين بهذا المشروع من قسم الحسابات.</p>
+            <button type="button" className="secondary" onClick={()=>setSection("accounts")}>إعداد حسابات المشروع</button>
             <label>المشروع العقاري</label>
             <select value={realEstateProjectId} onChange={e=>setRealEstateProjectId(e.target.value)}><option value="">اختر المشروع</option>{realEstateProjects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
           </div>
@@ -1499,6 +1501,8 @@ export default function App() {
               <div className="status-row"><span>إجمالي ما تم تحصيله من المشترين</span><b>{Number(realEstateSummary?.collected_sales||0).toLocaleString("ar-EG")} ج.م</b></div>
               <div className="status-row"><span>إجمالي المصروفات المسجلة</span><b>{Number(realEstateSummary?.total_expenses||0).toLocaleString("ar-EG")} ج.م</b></div>
               <div className="status-row"><span>صافي نتيجة التدفقات المسجلة (الإيرادات - المصروفات)</span><b>{Number(realEstateSummary?.cash_basis_net||0).toLocaleString("ar-EG")} ج.م</b></div>
+              <div className="status-row"><span>الربح المتوقع حسب عقود بيع الشقق بعد خصم المصروفات</span><b>{Number(realEstateSummary?.projected_profit||0).toLocaleString("ar-EG")} ج.م</b></div>
+              <div className="status-row"><span>صافي المحصل من المبيعات بعد خصم المصروفات</span><b>{Number(realEstateSummary?.collected_cash_net||0).toLocaleString("ar-EG")} ج.م</b></div>
               <p className="muted">تكلفة الأرض والبناء تظهر مفصلة من المصروفات المصنفة. أي مصروف عقاري تسجله من شاشة الحركات المالية العادية يظل داخل إجمالي المصروفات، لكنه لن يظهر ضمن تصنيف الأرض أو البناء إلا إذا سجلته من نموذج تكاليف المشروع العقاري.</p>
             </section>
           </>}

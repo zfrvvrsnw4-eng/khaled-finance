@@ -5,9 +5,10 @@ import {
   ChevronLeft, CircleHelp, FileBarChart, LayoutDashboard, LogOut, Menu,
   Plus, Settings, ShieldCheck, Users, Wallet, X, Building2
 } from "lucide-react";
-import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import { isSupabaseConfigured, supabase, setActiveOrganizationId } from "./lib/supabase";
 
-type Profile = { full_name: string; role: "owner" | "operator" };
+type Profile = { full_name: string; role: "owner" | "operator" | "viewer" };
+type AppProps = { organizationId: string; organizationRole: string; organizationName: string; fullName: string; onExit: () => void };
 type Section = "home" | "projects" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
@@ -32,7 +33,7 @@ const navItems = [
   { id: "settings" as const, label: "الإعدادات", icon: Settings },
 ];
 
-export default function App() {
+export default function App({ organizationId, organizationRole, organizationName, fullName, onExit }: AppProps) {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -41,6 +42,7 @@ export default function App() {
   const [language, setLanguage] = useState<"ar" | "en">(() => (localStorage.getItem("kf-language") === "en" ? "en" : "ar"));
   const [compactMode, setCompactMode] = useState<boolean>(() => localStorage.getItem("kf-compact") === "true");
   useEffect(() => { document.documentElement.lang = language; document.documentElement.dir = language === "ar" ? "rtl" : "ltr"; }, [language]);
+  useEffect(() => { setActiveOrganizationId(organizationId); return () => setActiveOrganizationId(null); }, [organizationId]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -615,33 +617,32 @@ export default function App() {
   }
 
   useEffect(() => {
-    let active = true;
-    async function loadProfile() {
-      if (!supabase || !session?.user) {
-        setProfile(null);
-        setProfileError("");
-        setProfileLoading(false);
-        return;
-      }
-      setProfileLoading(true);
+    if (!session?.user) {
+      setProfile(null);
       setProfileError("");
-      const { data, error: queryError } = await supabase
-        .from("user_profiles")
-        .select("full_name, role")
-        .eq("user_id", session.user.id)
-        .maybeSingle();
-      if (!active) return;
-      if (queryError || !data || !["owner", "operator"].includes(data.role)) {
-        setProfile(null);
-        setProfileError("تعذر التحقق من صلاحيات حسابك. تأكد من وجود سجل صحيح في user_profiles، ثم أعد تسجيل الدخول. لم نسمح بفتح النظام دون التحقق من الدور.");
-      } else {
-        setProfile(data as Profile);
-      }
       setProfileLoading(false);
+      return;
     }
-    void loadProfile();
-    return () => { active = false; };
-  }, [session]);
+    const roleMap: Record<string, Profile["role"]> = {
+      organization_owner: "owner",
+      accountant: "operator",
+      operator: "operator",
+      viewer: "viewer",
+    };
+    const mappedRole = roleMap[organizationRole];
+    if (!mappedRole) {
+      setProfile(null);
+      setProfileError("لا توجد عضوية نشطة بصلاحية معتمدة في المؤسسة المحددة.");
+      setProfileLoading(false);
+      return;
+    }
+    setProfile({
+      full_name: fullName || session.user.user_metadata?.full_name || session.user.email || "مستخدم",
+      role: mappedRole,
+    });
+    setProfileError("");
+    setProfileLoading(false);
+  }, [session, organizationRole, fullName]);
 
   useEffect(() => {
     if (section !== "projects" || !supabase || !session?.user) return;
@@ -1499,10 +1500,9 @@ export default function App() {
     setBusy(false);
   }
 
-  async function signOut() {
-    if (!supabase) return;
-    await supabase.auth.signOut();
-    setProfile(null);
+  function signOut() {
+    setActiveOrganizationId(null);
+    onExit();
   }
 
   if (!isSupabaseConfigured) {
@@ -1548,18 +1548,19 @@ export default function App() {
 
   const labels = language === "en" ? {home:"Dashboard",projects:"Projects",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
   const title = labels[section];
-  return <div className={"app-shell" + (compactMode ? " compact-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
+  const roleLabel = profile.role === "owner" ? "مالك المؤسسة" : profile.role === "viewer" ? "مشاهد" : organizationRole === "accountant" ? "محاسب" : "مشغّل";
+  return <div className={"app-shell" + (compactMode ? " compact-mode" : "") + (profile.role === "viewer" ? " read-only-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
-      <div className="sidebar-brand"><div className="brand-mark">KF</div><div><b>Khaled Finance</b><small>{language === "ar" ? "الإدارة المالية" : "Financial management"}</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
+      <div className="sidebar-brand"><div className="brand-mark">KF</div><div><b>Khaled Finance</b><small>{organizationName || (language === "ar" ? "الإدارة المالية" : "Financial management")}</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
       <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
       <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{profile?.role==="owner" ? "مالك النظام" : "مشغل النظام"}</small></div><button className="icon-btn" onClick={signOut} title="تسجيل الخروج"><LogOut size={17}/></button></div></div>
+      <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{roleLabel}</small></div><button className="icon-btn" onClick={signOut} title="العودة لمساحات العمل"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Khaled Finance</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> {language === "ar" ? "اتصال آمن" : "Secure connection"}</span><button className="icon-btn"><CircleHelp/></button></div></header>
       <div className="page-content">
-        <div className="page-heading"><div><p className="eyebrow">لوحة التحكم</p><h1>{section==="home" ? "أهلاً بيك في خالد فاينانس" : title}</h1><p className="muted">تابع وضعك المالي وحركة مشروعاتك من مكان واحد.</p></div><button className="primary" onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button></div>
+        <div className="page-heading"><div><p className="eyebrow">{organizationName || "مساحة المؤسسة"}</p><h1>{section==="home" ? "أهلاً بيك في خالد فاينانس" : title}</h1><p className="muted">تابع وضعك المالي وحركة مشروعاتك من مكان واحد.</p></div><button className="primary" disabled={profile.role==="viewer"} onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button></div>{profile.role==="viewer" && <div className="read-only-banner"><ShieldCheck size={17}/> وضع المشاهدة مفعّل. يمكنك الاطلاع على البيانات والتقارير دون تعديلها.</div>
         {section==="home" ? <>
           <div className="welcome-banner"><div><span>نظرة عامة</span><h2>كل تفاصيل شغلك في صورة واحدة</h2><p>ابدأ بمتابعة المشروعات والحسابات والتقارير.</p></div><div className="banner-icon"><ChartNoAxesCombined size={48}/></div></div>
           {!dashboardLoading && dashboardStats.activeProjects === 0 && <section className="panel first-run-panel"><div className="panel-head"><div><h3>{language === "ar" ? "ابدأ تجهيز النظام لشغلك الحقيقي" : "Set up your workspace"}</h3><p>{language === "ar" ? "لا توجد مشروعات فعلية بعد. أكمل الخطوات دي قبل تسجيل أول حركة مالية." : "No live projects yet. Complete these steps before recording your first transaction."}</p></div></div><ol><li>{language === "ar" ? "أنشئ مشروعك الفعلي." : "Create your first real project."}</li><li>{language === "ar" ? "أضف المستثمرين والأشخاص المرتبطين بالمشروع." : "Add investors and related people."}</li><li>{language === "ar" ? "سجّل اتفاقية كل مستثمر ونسب الربح والخسارة المتفق عليها." : "Record each investor agreement and agreed profit/loss shares."}</li><li>{language === "ar" ? "راجع حساب الخزينة أو البنك قبل تسجيل أي مبالغ." : "Verify the cash/bank account before entering any amounts."}</li></ol><div className="form-actions"><button className="primary" onClick={()=>setSection("projects")}>{language === "ar" ? "إنشاء مشروع" : "Create project"}</button><button className="secondary" onClick={()=>setSection("people")}>{language === "ar" ? "إضافة مستثمر" : "Add investor"}</button></div></section>}

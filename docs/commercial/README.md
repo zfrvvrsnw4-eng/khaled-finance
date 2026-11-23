@@ -15,10 +15,10 @@
 - Isolated development project: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), status verified healthy.
 - Commercial control plane contains nine RLS-protected tables: organizations, memberships, platform admins, plans, subscriptions, billing events, organization settings, platform audit logs, and organization invitations. Trial is 14 days and invitation expiry is seven days. Email delivery for invitations is still manual until a provider is configured.
 - The complete legacy financial schema has been reconstructed in development from schema metadata only: 28 financial tables, five reporting views, 20 original business triggers, 46 legacy financial function implementations, and the existing index/constraint definitions. No production row data was copied.
-- All 27 tenant-owned financial tables have `organization_id NOT NULL`, tenant-aware composite foreign keys, and parent-derived organization-scope validation. `user_profiles` remains a global identity table with self-read-only access. The empty development schema has no legacy customer rows, so no production backfill has been performed.
+- All 27 tenant-owned financial tables have nullable `organization_id` columns, tenant-aware composite foreign keys, and parent-derived organization-scope validation. New writes require a verified organization; nullability remains only for the future legacy backfill. `user_profiles` remains a global identity table with self-read-only access. The development schema has no legacy customer rows, so no production backfill has been performed.
 - Active organization context is sent as `x-organization-id` and validated against active database membership. Tenant SELECT policies cover all 27 financial tables; audit-log visibility is restricted to owner/accountant. Scoped master-data writes are enabled only through role-specific RLS policies and grants. Ledger, journal, cost, receipt, and settlement mutations remain behind guarded RPCs or narrowly scoped draft creation.
 - The 18 customer-facing financial RPC implementations are stored in the non-exposed `private` schema behind SECURITY INVOKER wrappers in `public`; the internal journal reversal helper and legacy settlement-preparation RPC are not callable by clients. The latest development Supabase security advisor scan returned zero findings. The performance advisor reports unused indexes because the isolated development database is empty; do not remove them before workload testing.
-- Ten manual regression suites have been run on development: 95 checks passed, covering control-plane roles, invitations, organization context, tenant RLS, composite foreign keys, financial RPC authorization, and scoped writes. All fixtures were rolled back.
+- Ten manual regression suites have been run on development: 96 checks passed, covering control-plane roles, invitations, organization context, tenant RLS, composite foreign keys, financial RPC authorization, and scoped writes. All fixtures were rolled back; a follow-up query confirmed zero QA users, QA organizations, or financial fixture rows remain.
 - The Arabic-first portal now opens the existing financial application inside the selected organization workspace and passes the organization role. The app uses the same guarded development client and selected-organization request context; no service-role key is present in the browser.
 - The financial data plane in development is still an empty schema rehearsal, not a migrated copy of the production ledger. Full financial-data backfill, balance reconciliation, end-to-end workflow coverage, production backup verification, and deployment verification remain release gates.
 - Enable Supabase Auth email confirmations and leaked-password protection in project Auth settings before public launch; those dashboard-level settings are not changed by the database migrations.
@@ -47,7 +47,7 @@
 
 ## Tenant data model and migration state
 - The control-plane schema is applied only to the isolated development project. The exact migration history is preserved under `supabase/migrations/`.
-- The 27 tenant-owned legacy tables now have `organization_id NOT NULL`, unique `(organization_id,id)` keys, and 59 composite foreign keys for same-organization references. The development schema is empty; this is a schema rehearsal, not a production data migration.
+- The 27 tenant-owned legacy tables now have nullable `organization_id`, unique `(organization_id,id)` keys, and 59 composite foreign keys for same-organization references. Database triggers enforce non-null scope for new writes; existing nullability is reserved for the later legacy backfill. The development schema contains no production rows; this is a schema rehearsal, not a production data migration.
 - Parent-derived organization propagation and cross-tenant validation are implemented for projects, people, accounts, transactions, journals, settlements, project costs, and real-estate records. Regression tests reject mismatched project/person/account/transaction/journal references.
 - RLS read policies are scoped to the selected organization. Supported master-data write policies and scoped financial RPCs are enabled in development; ledger tables remain protected from direct client writes. The private implementations are reached only through public invoker wrappers.
 - Production remains unchanged. Before any production data migration, rehearse the legacy organization assignment, owner identity, verified backup/restore path, full relationship backfill, trial-balance reconciliation, investor balances, settlement totals, and closure payables.
@@ -78,12 +78,11 @@
 - Add repeatable build, lint, typecheck, and test commands; preserve lockfile. The current GitHub Actions runs are failing at runner startup before jobs begin, so CI is not yet a verified release gate.
 
 ### Gate 1 — Tenant model and migration rehearsal
-- Build organizations and membership model in isolated database.
-- Add organization scope to every tenant-owned table.
-- Backfill current records to a single legacy organization in a rehearsal copy.
-- Replace global role policies with organization-scoped RLS and explicit platform-admin policies.
-- Test cross-tenant SELECT/INSERT/UPDATE/DELETE and RPC abuse cases.
-- Reconcile record counts, foreign-key integrity, trial balance, cash balances, investor balances, settlement totals, and closure payables.
+- Build organizations and membership model in isolated database. (Development implementation and regression tests complete.)
+- Add organization scope, parent-derived propagation, composite foreign keys, and selected-organization RLS to tenant-owned tables. (Development implementation complete; columns remain nullable pending backfill.)
+- Backfill current records to a single legacy organization in a rehearsal copy. (Not started; no production rows have been copied.)
+- Complete exhaustive cross-tenant SELECT/INSERT/UPDATE/DELETE and every-RPC abuse tests. (Core tests pass; full workflow matrix remains open.)
+- Reconcile record counts, foreign-key integrity, trial balance, cash balances, investor balances, settlement totals, and closure payables. (Not started; requires a data-bearing rehearsal copy.)
 - No production rollout until every test passes and backup/rollback is proven.
 
 ### Gate 2 — SaaS control plane
@@ -93,10 +92,10 @@
 - Email verification, password reset, MFA policy, and abuse/rate-limit controls.
 
 ### Gate 3 — Customer product
-- Organization switcher (only when a user belongs to multiple organizations).
-- Organization settings, member invitations, role management, and export.
-- Feature gating with clear read-only states.
-- Arabic-first responsive UX; English support; EGP defaults and explicit currency handling.
+- Organization selection and opening the financial workspace are implemented in the portal.
+- Member invitations, invitation acceptance, and revocation are implemented; email delivery is still manual until a provider is configured.
+- Organization settings, full role-management UX, exports, and feature-entitlement UI remain to be completed.
+- Arabic-first responsive UX is implemented; English support and broader currency handling remain to be completed.
 
 ### Gate 4 — Local desktop edition
 - Tauri packaging and SQLite migrations.

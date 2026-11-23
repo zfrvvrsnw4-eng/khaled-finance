@@ -1,6 +1,6 @@
 # Tenant migration rehearsal — production schema inventory
 
-**Status:** design and read-only inventory only. No tenant columns or data have been added to production or the development project.
+**Status:** schema-only legacy baseline reconstructed in the isolated development project; tenant columns and composite foreign keys added there only. No production schema or production row data has been changed or copied. Financial RLS remains default-deny in development until tenant-aware RPCs and policies are complete.
 
 ## Production inventory captured 2026-11-23
 
@@ -15,7 +15,7 @@ The production database currently has 28 public base tables. RLS is enabled on a
 | Settlement and investor obligations | `project_settlements`, `settlement_allocations`, `settlement_agreement_snapshots`, `settlement_payments`, `party_loss_ledger`, `party_loss_recovery_links`, `project_closures`, `project_closure_payments` |
 | Real estate and project costs | `project_units`, `unit_sales`, `unit_installments`, `unit_installment_allocations`, `unit_sale_receipts`, `unit_reservations`, `unit_reservation_deposits`, `unit_reservation_deposit_refunds`, `unit_reservation_deposit_applications`, `project_cost_entries` |
 
-The production schema contains foreign-key relationships across these groups. Detailed schema-only references are maintained in `production-schema.types.ts`, `production-constraints-inventory.md`, `production-trigger-view-inventory.md`, and `production-rpc-inventory.md`. Important chains include:
+The production schema contains foreign-key relationships across these groups. Schema-only references are maintained in `production-schema.types.ts` and the SQL baseline files under `supabase/baseline/`. Important chains include:
 - `projects → agreements / accounts / transactions / project_settlements / project_units / project_closures / project_cost_entries`
 - `transactions → journal_entries`; `journal_entries → journal_lines`
 - `project_settlements → settlement_allocations → settlement_payments`
@@ -66,7 +66,7 @@ For every RPC and trigger function:
 5. Prefer `SECURITY INVOKER`; where `SECURITY DEFINER` is required for atomic accounting or RLS helper access, document the reason and test direct RPC abuse and cross-tenant IDs.
 6. Preserve idempotency keys, row locks, double-entry balancing, reversal records, audit logs, and existing settlement/closure invariants.
 
-The control-plane RLS test does not certify these legacy financial RPCs. Production currently has 46 public functions, including 21 SECURITY DEFINER functions and two overloads of `record_and_post_transaction`; all require tenant authorization review before customer data-plane access is enabled. See `production-rpc-inventory.md`.
+The control-plane RLS test does not certify these legacy financial RPCs. Production has 46 public functions, including 21 SECURITY DEFINER functions and two overloads of `record_and_post_transaction`; all require tenant authorization review before customer data-plane access is enabled. Their schema-only definitions are preserved in `supabase/baseline/010_functions_*.sql`.
 
 ## Required rehearsal checks
 
@@ -82,4 +82,4 @@ The control-plane RLS test does not certify these legacy financial RPCs. Product
 
 ## Release gate
 
-This plan is not an executable migration. Do not add tenant columns to production until the full schema baseline is restored to the isolated development database, all derivation rules are verified, a repeatable backup/rollback exists, and the accounting reconciliation plus cross-tenant test suite passes.
+The baseline has been reconstructed in development: 28 financial tables, 66 original foreign keys, 59 non-constraint indexes, 46 public functions, 20 triggers, and five security-invoker views. Twenty-seven tenant-owned tables now have nullable `organization_id` columns and 59 composite foreign keys; a rollback-only test confirmed that an agreement cannot reference a person from another organization. This still is not a release-ready tenant migration: organization propagation in every RPC/trigger, tenant RLS policies, grants, full role tests, backfill, and financial reconciliation remain open. Do not apply any of these changes to production.

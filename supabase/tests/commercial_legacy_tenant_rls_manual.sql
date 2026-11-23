@@ -26,48 +26,51 @@ insert into public.organization_members(organization_id,user_id,role,status) val
 ('71000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000004','viewer','active'),
 ('71000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000005','organization_owner','active');
 
-insert into public.projects(id,organization_id,project_name) values
-('72000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000001','Project A'),
-('72000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000002','Project B');
+select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000001","email":"tenant-owner-a@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
+insert into public.projects(id,project_name) values ('72000000-0000-4000-8000-000000000001','Project A');
+insert into public.people(id,full_name) values ('73000000-0000-4000-8000-000000000001','Person A');
+insert into public.accounts(id,account_name,account_type,project_id) values ('74000000-0000-4000-8000-000000000001','Cash A','cash',null);
+insert into public.transactions(id,transaction_type,amount,project_id,to_account_id,description)
+values ('75000000-0000-4000-8000-000000000001','income',100,'72000000-0000-4000-8000-000000000001','74000000-0000-4000-8000-000000000001','Tenant A income');
+insert into public.audit_logs(user_id,action,table_name,record_id)
+values ('70000000-0000-4000-8000-000000000001','qa','projects','72000000-0000-4000-8000-000000000001');
+insert into public.transaction_audit_log(transaction_id,action,reason,performed_by)
+values ('75000000-0000-4000-8000-000000000001','edited','QA audit','70000000-0000-4000-8000-000000000001');
 
-insert into public.people(id,organization_id,full_name) values
-('73000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000001','Person A'),
-('73000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000002','Person B');
+select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000005',true);
+select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000005","email":"tenant-owner-b@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000002"}',true);
+insert into public.projects(id,project_name) values ('72000000-0000-4000-8000-000000000002','Project B');
+insert into public.people(id,full_name) values ('73000000-0000-4000-8000-000000000002','Person B');
+insert into public.accounts(id,account_name,account_type,project_id) values ('74000000-0000-4000-8000-000000000002','Cash B','cash',null);
+insert into public.transactions(id,transaction_type,amount,project_id,to_account_id,description)
+values ('75000000-0000-4000-8000-000000000002','income',200,'72000000-0000-4000-8000-000000000002','74000000-0000-4000-8000-000000000002','Tenant B income');
+insert into public.audit_logs(user_id,action,table_name,record_id)
+values ('70000000-0000-4000-8000-000000000005','qa','projects','72000000-0000-4000-8000-000000000002');
+insert into public.transaction_audit_log(transaction_id,action,reason,performed_by)
+values ('75000000-0000-4000-8000-000000000002','edited','QA audit','70000000-0000-4000-8000-000000000005');
 
-insert into public.accounts(id,organization_id,account_name,account_type,project_id) values
-('74000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000001','Cash A','cash',null),
-('74000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000002','Cash B','cash',null);
-
-insert into public.transactions(id,organization_id,transaction_type,amount,project_id,to_account_id,description) values
-('75000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000001','income',100,'72000000-0000-4000-8000-000000000001','74000000-0000-4000-8000-000000000001','Tenant A income'),
-('75000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000002','income',200,'72000000-0000-4000-8000-000000000002','74000000-0000-4000-8000-000000000002','Tenant B income');
-
-insert into public.audit_logs(organization_id,user_id,action,table_name,record_id)
-values
-('71000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000001','qa','projects','72000000-0000-4000-8000-000000000001'),
-('71000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000005','qa','projects','72000000-0000-4000-8000-000000000002');
-
-insert into public.transaction_audit_log(organization_id,transaction_id,action,reason,performed_by)
-values
-('71000000-0000-4000-8000-000000000001','75000000-0000-4000-8000-000000000001','edited','QA audit','70000000-0000-4000-8000-000000000001'),
-('71000000-0000-4000-8000-000000000002','75000000-0000-4000-8000-000000000002','edited','QA audit','70000000-0000-4000-8000-000000000005');
-
+select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000001","email":"tenant-owner-a@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
 do $qa$ begin
   begin
-    insert into public.transactions(organization_id,transaction_type,amount,project_id,to_account_id)
-    values ('71000000-0000-4000-8000-000000000001','income',1,'72000000-0000-4000-8000-000000000002','74000000-0000-4000-8000-000000000001');
+    insert into public.transactions(transaction_type,amount,project_id,to_account_id)
+    values ('income',1,'72000000-0000-4000-8000-000000000002','74000000-0000-4000-8000-000000000001');
     insert into tenant_qa values ('cross_tenant_project_fk_blocked',0,1);
-  exception when foreign_key_violation then
+  exception when foreign_key_violation or check_violation or insufficient_privilege then
     insert into tenant_qa values ('cross_tenant_project_fk_blocked',1,1);
   end;
 end $qa$;
 
 do $qa$ begin
   begin
-    insert into public.transactions(organization_id,transaction_type,amount,project_id,to_account_id)
-    values ('71000000-0000-4000-8000-000000000001','income',1,'72000000-0000-4000-8000-000000000001','74000000-0000-4000-8000-000000000002');
+    insert into public.transactions(transaction_type,amount,project_id,to_account_id)
+    values ('income',1,'72000000-0000-4000-8000-000000000001','74000000-0000-4000-8000-000000000002');
     insert into tenant_qa values ('cross_tenant_account_fk_blocked',0,1);
-  exception when foreign_key_violation then
+  exception when foreign_key_violation or check_violation or insufficient_privilege then
     insert into tenant_qa values ('cross_tenant_account_fk_blocked',1,1);
   end;
 end $qa$;

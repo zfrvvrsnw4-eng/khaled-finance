@@ -110,7 +110,7 @@ create table if not exists public.platform_audit_logs (
   created_at timestamptz not null default now()
 );
 
--- Helper functions are deliberately small, SECURITY INVOKER, and membership-scoped.
+-- Helper functions are deliberately small, SECURITY DEFINER, and membership-scoped.
 create or replace function public.is_platform_admin()
 returns boolean
 language sql
@@ -273,9 +273,11 @@ begin
 
   if exists (
     select 1 from public.organization_members
-    where user_id = v_user_id and status = 'active'
+    where user_id = v_user_id
+      and role = 'organization_owner'
+      and status = 'active'
   ) then
-    raise exception 'An active organization already exists for this account'
+    raise exception 'An active owned organization already exists for this account'
       using errcode = '23505';
   end if;
 

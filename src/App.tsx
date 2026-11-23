@@ -1018,11 +1018,11 @@ export default function App({ organizationId, organizationRole, organizationName
     if (!confirmed) return;
     setDeletingAccountId(accountId);
     setAccountDeleteError("");
-    const { error: deleteError } = await supabase.from("accounts").delete().eq("id", accountId);
+    const { error: deleteError } = await supabase.from("accounts").update({ is_active: false }).eq("id", accountId);
     if (deleteError) {
-      setAccountDeleteError(`تعذر حذف الحساب: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
+      setAccountDeleteError(`تعذر تعطيل الحساب: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {
-      setAccounts(current => current.filter(account => account.id !== accountId));
+      setAccounts(current => current.map(account => account.id === accountId ? { ...account, is_active: false } : account));
     }
     setDeletingAccountId(null);
   }
@@ -1191,8 +1191,6 @@ export default function App({ organizationId, organizationRole, organizationName
     }).select("*").single();
     if(insertError)setRealEstateError("تعذر تسجيل بيع الوحدة: "+insertError.message);
     else{
-      const {error:updateError}=await supabase.from("project_units").update({status:"sold"}).eq("id",saleUnitId);
-      if(updateError)setRealEstateError("تم حفظ عقد البيع، لكن تعذر تحديث حالة الوحدة: "+updateError.message);
       setRealEstateSales(current=>[data,...current]);setShowUnitSaleForm(false);setSaleUnitId("");setSaleBuyerName("");setSaleBuyerPhone("");setSalePrice("");setSaleNotes("");setRealEstateRefresh(v=>v+1);
     }
     setSavingUnitSale(false);
@@ -1349,11 +1347,11 @@ export default function App({ organizationId, organizationRole, organizationName
     if (!confirmed) return;
     setDeletingProjectId(projectId);
     setProjectDeleteError("");
-    const { error: deleteError } = await supabase.from("projects").delete().eq("id", projectId);
+    const { error: deleteError } = await supabase.from("projects").update({ status: "suspended" }).eq("id", projectId);
     if (deleteError) {
-      setProjectDeleteError(`تعذر حذف المشروع: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
+      setProjectDeleteError(`تعذر إيقاف المشروع: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {
-      setProjects(current => current.filter(project => project.id !== projectId));
+      setProjects(current => current.map(project => project.id === projectId ? { ...project, status: "suspended" } : project));
     }
     setDeletingProjectId(null);
   }
@@ -1437,13 +1435,9 @@ export default function App({ organizationId, organizationRole, organizationName
     if (!confirmed) return;
     setDeletingPersonId(personId);
     setPersonDeleteError("");
-    const { error: deleteError } = await supabase.from("people").delete().eq("id", personId);
+    const { error: deleteError } = await supabase.from("people").update({ is_active: false }).eq("id", personId);
     if (deleteError) {
-      if (deleteError.code === "23503") {
-        setPersonDeleteError("لا يمكن حذف هذا الشخص لأنه مرتبط بسجلات مالية أو اتفاقيات. يمكنك تعطيله بدلًا من حذفه.");
-      } else {
-        setPersonDeleteError(`تعذر حذف الشخص: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
-      }
+      setPersonDeleteError(`تعذر تعطيل الشخص: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {
       setPeople(current => current.filter(person => String(person.id) !== personId));
       if (editingPersonId === personId) setEditingPersonId(null);
@@ -1473,15 +1467,14 @@ export default function App({ organizationId, organizationRole, organizationName
     if (!confirmed) return;
     setDeletingAgreementId(agreementId);
     setAgreementDeleteError("");
-    const { error: deleteError } = await supabase.from("agreements").delete().eq("id", agreementId);
+    const { data, error: deleteError } = await supabase.from("agreements").update({
+      is_terminated: true,
+      valid_to: new Date().toISOString().slice(0,10),
+    }).eq("id", agreementId).select("*, projects(project_name), people(full_name)").single();
     if (deleteError) {
-      if (deleteError.code === "23503") {
-        setAgreementDeleteError("لا يمكن حذف هذه الاتفاقية لأنها مرتبطة بلقطة تسوية محفوظة. احتفظ بها كسجل تاريخي.");
-      } else {
-        setAgreementDeleteError(`تعذر حذف الاتفاقية: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
-      }
+      setAgreementDeleteError(`تعذر إنهاء الاتفاقية: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {
-      setAgreements(current => current.filter(agreement => String(agreement.id) !== agreementId));
+      setAgreements(current => current.map(agreement => String(agreement.id) === agreementId ? data : agreement));
       if (editingAgreementId === agreementId) {
         setEditingAgreementId(null);
         setShowAgreementForm(false);

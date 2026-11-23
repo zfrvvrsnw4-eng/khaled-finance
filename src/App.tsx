@@ -66,6 +66,15 @@ export default function App() {
   const [realEstateProjectId, setRealEstateProjectId] = useState("");
   const [realEstateUnits, setRealEstateUnits] = useState<Array<Record<string,any>>>([]);
   const [realEstateSales, setRealEstateSales] = useState<Array<Record<string,any>>>([]);
+  const [realEstateReservations, setRealEstateReservations] = useState<Array<Record<string,any>>>([]);
+  const [showReservationForm, setShowReservationForm] = useState(false);
+  const [reservationUnitId, setReservationUnitId] = useState("");
+  const [reservationCustomer, setReservationCustomer] = useState("");
+  const [reservationPhone, setReservationPhone] = useState("");
+  const [reservationDeposit, setReservationDeposit] = useState("0");
+  const [reservationDate, setReservationDate] = useState(new Date().toISOString().slice(0,10));
+  const [reservationNotes, setReservationNotes] = useState("");
+  const [reservationBusy, setReservationBusy] = useState(false);
   const [realEstateReceipts, setRealEstateReceipts] = useState<Array<Record<string,any>>>([]);
   const [realEstateInstallments, setRealEstateInstallments] = useState<Array<Record<string,any>>>([]);
   const [realEstateCosts, setRealEstateCosts] = useState<Array<Record<string,any>>>([]);
@@ -285,6 +294,9 @@ export default function App() {
         const {data:salesData,error:salesError}=await supabase!.from("unit_sales").select("*").in("unit_id",unitIds).eq("status","active").order("contract_date",{ascending:false});
         if(salesError)throw salesError;
         const saleRows=salesData??[];setRealEstateSales(saleRows);
+        const {data:reservationData,error:reservationError}=await supabase!.from("unit_reservations").select("*").in("unit_id",unitIds).order("reservation_date",{ascending:false});
+        if(reservationError)throw reservationError;
+        setRealEstateReservations(reservationData??[]);
         const saleIds=saleRows.map(s=>s.id);
         if(saleIds.length){
           const {data:receiptData,error:receiptError}=await supabase!.from("unit_sale_receipts").select("*,accounts(account_name)").in("sale_id",saleIds).eq("status","completed").order("receipt_date",{ascending:false});
@@ -294,7 +306,7 @@ export default function App() {
           if(installmentError)throw installmentError;
           setRealEstateInstallments(installmentData??[]);
         }else {setRealEstateReceipts([]);setRealEstateInstallments([]);}
-      }else{setRealEstateSales([]);setRealEstateReceipts([]);setRealEstateInstallments([]);}
+      }else{setRealEstateSales([]);setRealEstateReservations([]);setRealEstateReceipts([]);setRealEstateInstallments([]);}
       setRealEstateLoading(false);
     })().catch(err=>{if(active){setRealEstateError("تعذر تحميل تفاصيل الوحدات: "+(err?.message||"خطأ غير معروف"));setRealEstateLoading(false);}});
     return()=>{active=false;};
@@ -1058,6 +1070,33 @@ export default function App() {
     setSavingUnit(false);
   }
 
+  async function addUnitReservation(event: FormEvent) {
+    event.preventDefault();
+    if(!supabase||!reservationUnitId)return;
+    setReservationBusy(true);setRealEstateError("");
+    const {data,error:reservationError}=await supabase.from("unit_reservations").insert({
+      unit_id:reservationUnitId,customer_name:reservationCustomer.trim(),
+      customer_phone:reservationPhone.trim()||null,reservation_date:reservationDate,
+      deposit_agreed:Number(reservationDeposit||0),notes:reservationNotes.trim()||null
+    }).select("*").single();
+    if(reservationError)setRealEstateError("تعذر تسجيل الحجز: "+reservationError.message);
+    else{
+      setRealEstateReservations(current=>[data,...current]);
+      setShowReservationForm(false);setReservationUnitId("");setReservationCustomer("");
+      setReservationPhone("");setReservationDeposit("0");setReservationNotes("");
+      setRealEstateRefresh(v=>v+1);
+    }
+    setReservationBusy(false);
+  }
+
+  async function cancelUnitReservation(reservationId:string) {
+    if(!supabase)return;
+    setRealEstateError("");
+    const {error:cancelError}=await supabase.from("unit_reservations").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",reservationId).eq("status","active");
+    if(cancelError)setRealEstateError("تعذر إلغاء الحجز: "+cancelError.message);
+    else{setRealEstateReservations(current=>current.map(r=>r.id===reservationId?{...r,status:"cancelled"}:r));setRealEstateRefresh(v=>v+1);}
+  }
+
   async function recordUnitSale(event: FormEvent) {
     event.preventDefault();
     if(!supabase||!saleUnitId)return;
@@ -1487,7 +1526,21 @@ export default function App() {
                   <label>ملاحظات</label><textarea rows={2} value={unitNotes} onChange={e=>setUnitNotes(e.target.value)}/>
                   <div className="form-actions"><button className="primary" disabled={savingUnit}>{savingUnit?"جارٍ الحفظ...":"حفظ الوحدة"}</button><button type="button" className="secondary" onClick={()=>setShowUnitForm(false)}>إلغاء</button></div>
                 </form>}
-                <div className="form-actions"><button className="secondary" onClick={()=>setShowUnitSaleForm(v=>!v)}><Plus size={16}/> تسجيل بيع شقة</button></div>
+                <div className="form-actions">
+                  <button type="button" className="secondary" onClick={()=>setShowReservationForm(v=>!v)}><Plus size={16}/> حجز وحدة</button>
+                  <button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(v=>!v)}><Plus size={16}/> تسجيل بيع شقة</button>
+                </div>
+                {showReservationForm && <form className="project-form" onSubmit={addUnitReservation}>
+                  <b>بيانات حجز الوحدة</b>
+                  <label>الشقة المتاحة</label><select value={reservationUnitId} onChange={e=>setReservationUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>u.status==="available"&&!realEstateSales.some(s=>s.unit_id===u.id)&&!realEstateReservations.some(r=>r.unit_id===u.id&&r.status==="active")).map(u=><option key={u.id} value={u.id}>{u.unit_code}{u.floor_label?" · الدور "+u.floor_label:""}</option>)}</select>
+                  <label>اسم العميل</label><input value={reservationCustomer} onChange={e=>setReservationCustomer(e.target.value)} required/>
+                  <label>رقم الهاتف</label><input value={reservationPhone} onChange={e=>setReservationPhone(e.target.value)}/>
+                  <label>العربون المتفق عليه (غير محصل)</label><input type="number" min="0" step="0.01" value={reservationDeposit} onChange={e=>setReservationDeposit(e.target.value)}/>
+                  <label>تاريخ الحجز</label><input type="date" value={reservationDate} onChange={e=>setReservationDate(e.target.value)} required/>
+                  <label>ملاحظات</label><textarea rows={2} value={reservationNotes} onChange={e=>setReservationNotes(e.target.value)}/>
+                  <small className="muted">تسجيل الحجز يحجز الوحدة فقط. قيمة العربون هنا اتفاق مبدئي وليست إيصال تحصيل أو حركة مالية؛ لا تعتبر أموالًا مستلمة.</small>
+                  <div className="form-actions"><button className="primary" disabled={reservationBusy||!reservationUnitId}>{reservationBusy?"جارٍ تسجيل الحجز...":"تأكيد الحجز"}</button><button type="button" className="secondary" onClick={()=>setShowReservationForm(false)}>إلغاء</button></div>
+                </form>}
                 {showUnitSaleForm && <form className="project-form" onSubmit={recordUnitSale}>
                   <label>الشقة</label><select value={saleUnitId} onChange={e=>setSaleUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>u.status==="available"&&!realEstateSales.some(s=>s.unit_id===u.id)).map(u=><option key={u.id} value={u.id}>{u.unit_code} {u.floor_label?"· الدور "+u.floor_label:""}</option>)}</select>
                   <label>اسم المشتري</label><input value={saleBuyerName} onChange={e=>setSaleBuyerName(e.target.value)} required/>
@@ -1497,7 +1550,7 @@ export default function App() {
                   <label>ملاحظات</label><textarea rows={2} value={saleNotes} onChange={e=>setSaleNotes(e.target.value)}/>
                   <div className="form-actions"><button className="primary" disabled={savingUnitSale||!saleUnitId}>{savingUnitSale?"جارٍ الحفظ...":"حفظ عقد البيع"}</button><button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(false)}>إلغاء</button></div>
                 </form>}
-                {realEstateLoading?<div className="empty-state">جارٍ تحميل الوحدات...</div>:realEstateUnits.length===0?<div className="empty-state">لم تتم إضافة وحدات لهذا المشروع بعد.</div>:<div className="project-list">{realEstateUnits.map(unit=>{const sale=realEstateSales.find(s=>s.unit_id===unit.id);const receipts=realEstateReceipts.filter(r=>r.sale_id===sale?.id);const paid=receipts.reduce((sum,r)=>sum+Number(r.amount||0),0);const due=Math.max(Number(sale?.sale_price||0)-paid,0);return <article className="project-row" key={unit.id}><div className="empty-icon"><Building2/></div><div className="person-details"><b>{unit.unit_code} · {unit.status==="sold"?"مباعة":unit.status==="delivered"?"تم التسليم":unit.status==="reserved"?"محجوزة":"متاحة"}</b><p>{unit.floor_label?"الدور "+unit.floor_label+" · ":""}{unit.area_m2?unit.area_m2+" م² · ":""}{unit.bedrooms?unit.bedrooms+" غرف":" "}</p>{sale&&<><p>المشتري: {sale.buyer_name} · سعر البيع: {Number(sale.sale_price).toLocaleString("ar-EG")} ج.م</p><p>المحصل: {paid.toLocaleString("ar-EG")} ج.م · المتبقي: {due.toLocaleString("ar-EG")} ج.م</p>{receipts.map(r=><small key={r.id} className="muted">تحصيل {Number(r.amount).toLocaleString("ar-EG")} ج.م · {r.accounts?.account_name||"—"} · {new Date(r.receipt_date).toLocaleDateString("ar-EG")}</small>)}{realEstateInstallments.filter(i=>i.sale_id===sale.id).map(i=><small key={i.installment_id} className="muted">القسط {i.installment_no} · الاستحقاق {new Date(i.due_date).toLocaleDateString("ar-EG")} · {Number(i.amount).toLocaleString("ar-EG")} ج.م · المسدد {Number(i.paid_amount).toLocaleString("ar-EG")} · المتبقي {Number(i.remaining_amount).toLocaleString("ar-EG")} · {i.payment_status==="paid"?"مسدد":i.payment_status==="overdue"?"متأخر":"مستحق"}</small>)}</>}{unit.notes&&<p>{unit.notes}</p>}{sale&&due>0&&<button type="button" className="secondary" onClick={()=>{setReceiptSaleId(sale.id);setReceiptAmount(String(due));setReceiptRequestId(crypto.randomUUID());setReceiptAccountId(realEstateAccounts.find(a=>(!a.project_id||a.project_id===realEstateProjectId))?.id||"");}}>تسجيل دفعة من المشتري</button>}{receiptSaleId===sale?.id&&<form className="project-form" onSubmit={recordUnitReceipt}><label>حساب الإيداع</label><select value={receiptAccountId} onChange={e=>setReceiptAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{realEstateAccounts.filter(a=>(!a.project_id||a.project_id===realEstateProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}</select><label>المبلغ المحصل</label><input type="number" min="0.01" step="0.01" max={due} value={receiptAmount} onChange={e=>setReceiptAmount(e.target.value)} required/><div className="form-actions"><button className="primary" disabled={receiptBusy||!receiptAccountId}>{receiptBusy?"جارٍ تسجيل التحصيل...":"تأكيد التحصيل"}</button><button type="button" className="secondary" onClick={()=>{setReceiptSaleId("");setReceiptRequestId("");}}>إلغاء</button></div></form>}</div></article>})}</div>}
+                {realEstateLoading?<div className="empty-state">جارٍ تحميل الوحدات...</div>:realEstateUnits.length===0?<div className="empty-state">لم تتم إضافة وحدات لهذا المشروع بعد.</div>:<div className="project-list">{realEstateUnits.map(unit=>{const sale=realEstateSales.find(s=>s.unit_id===unit.id);const receipts=realEstateReceipts.filter(r=>r.sale_id===sale?.id);const paid=receipts.reduce((sum,r)=>sum+Number(r.amount||0),0);const due=Math.max(Number(sale?.sale_price||0)-paid,0);return <article className="project-row" key={unit.id}><div className="empty-icon"><Building2/></div><div className="person-details"><b>{unit.unit_code} · {unit.status==="sold"?"مباعة":unit.status==="delivered"?"تم التسليم":unit.status==="reserved"?"محجوزة":"متاحة"}</b><p>{unit.floor_label?"الدور "+unit.floor_label+" · ":""}{unit.area_m2?unit.area_m2+" م² · ":""}{unit.bedrooms?unit.bedrooms+" غرف":" "}</p>{realEstateReservations.filter(r=>r.unit_id===unit.id).map(r=><div key={r.id} className="person-details"><p>الحجز: {r.customer_name} · {r.status==="active"?"نشط":r.status==="converted"?"تحول إلى بيع":"ملغي"}</p><p>تاريخ الحجز: {r.reservation_date} · العربون المتفق عليه: {Number(r.deposit_agreed||0).toLocaleString("ar-EG")} ج.م</p>{r.customer_phone&&<p>الهاتف: {r.customer_phone}</p>}{r.status==="active"&&<button type="button" className="secondary" onClick={()=>cancelUnitReservation(r.id)}>إلغاء الحجز وإتاحة الوحدة</button>}</div>)}{sale&&<><p>المشتري: {sale.buyer_name} · سعر البيع: {Number(sale.sale_price).toLocaleString("ar-EG")} ج.م</p><p>المحصل: {paid.toLocaleString("ar-EG")} ج.م · المتبقي: {due.toLocaleString("ar-EG")} ج.م</p>{receipts.map(r=><small key={r.id} className="muted">تحصيل {Number(r.amount).toLocaleString("ar-EG")} ج.م · {r.accounts?.account_name||"—"} · {new Date(r.receipt_date).toLocaleDateString("ar-EG")}</small>)}{realEstateInstallments.filter(i=>i.sale_id===sale.id).map(i=><small key={i.installment_id} className="muted">القسط {i.installment_no} · الاستحقاق {new Date(i.due_date).toLocaleDateString("ar-EG")} · {Number(i.amount).toLocaleString("ar-EG")} ج.م · المسدد {Number(i.paid_amount).toLocaleString("ar-EG")} · المتبقي {Number(i.remaining_amount).toLocaleString("ar-EG")} · {i.payment_status==="paid"?"مسدد":i.payment_status==="overdue"?"متأخر":"مستحق"}</small>)}</>}{unit.notes&&<p>{unit.notes}</p>}{sale&&due>0&&<button type="button" className="secondary" onClick={()=>{setReceiptSaleId(sale.id);setReceiptAmount(String(due));setReceiptRequestId(crypto.randomUUID());setReceiptAccountId(realEstateAccounts.find(a=>(!a.project_id||a.project_id===realEstateProjectId))?.id||"");}}>تسجيل دفعة من المشتري</button>}{receiptSaleId===sale?.id&&<form className="project-form" onSubmit={recordUnitReceipt}><label>حساب الإيداع</label><select value={receiptAccountId} onChange={e=>setReceiptAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{realEstateAccounts.filter(a=>(!a.project_id||a.project_id===realEstateProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}</select><label>المبلغ المحصل</label><input type="number" min="0.01" step="0.01" max={due} value={receiptAmount} onChange={e=>setReceiptAmount(e.target.value)} required/><div className="form-actions"><button className="primary" disabled={receiptBusy||!receiptAccountId}>{receiptBusy?"جارٍ تسجيل التحصيل...":"تأكيد التحصيل"}</button><button type="button" className="secondary" onClick={()=>{setReceiptSaleId("");setReceiptRequestId("");}}>إلغاء</button></div></form>}</div></article>})}</div>}
               </section>
             </div>
             <section className="panel"><div className="panel-head"><div><h3>الملخص المالي للمشروع العقاري</h3><p>الربح النقدي مبني على الحركات المحصلة والمسجلة محاسبيًا، وقيمة العقود تعرض بشكل مستقل عن التحصيل.</p></div></div>

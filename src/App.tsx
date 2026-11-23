@@ -309,7 +309,7 @@ export default function App() {
         setRealEstateReservations(reservationData??[]);
         const reservationIds=(reservationData??[]).map(r=>r.id);
         if(reservationIds.length){
-          const {data:depositData,error:depositError}=await supabase!.from("unit_reservation_deposits").select("*,accounts:account_id(account_name)").in("reservation_id",reservationIds).order("receipt_date",{ascending:false});
+          const {data:depositData,error:depositError}=await supabase!.from("unit_reservation_deposits").select("*,accounts(account_name)").in("reservation_id",reservationIds).order("receipt_date",{ascending:false});
           if(depositError)throw depositError;
           setRealEstateReservationDeposits(depositData??[]);
         }else setRealEstateReservationDeposits([]);

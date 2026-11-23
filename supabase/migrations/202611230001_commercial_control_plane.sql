@@ -33,6 +33,12 @@ create index if not exists organization_members_user_idx
 create index if not exists organization_members_org_idx
   on public.organization_members(organization_id, status);
 
+-- V1 onboarding permits one active organization owner account per login.
+-- This also closes the concurrent double-trial race at the database level.
+create unique index if not exists one_active_owned_organization_per_user
+  on public.organization_members(user_id)
+  where role = 'organization_owner' and status = 'active';
+
 create table if not exists public.platform_admins (
   user_id uuid primary key references auth.users(id) on delete restrict,
   role text not null default 'owner' check (role in ('owner','support')),

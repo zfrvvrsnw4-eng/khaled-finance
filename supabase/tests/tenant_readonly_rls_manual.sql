@@ -18,7 +18,9 @@ insert into public.organization_members(organization_id,user_id,role,status) val
 insert into public.platform_admins(user_id,role) values ('31000000-0000-4000-8000-000000000004','support');
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
 insert into public.projects(id,project_name,organization_id) values
-('51000000-0000-4000-8000-000000000001','Tenant A private project','41000000-0000-4000-8000-000000000001'),
+('51000000-0000-4000-8000-000000000001','Tenant A private project','41000000-0000-4000-8000-000000000001');
+select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000002',true);
+insert into public.projects(id,project_name,organization_id) values
 ('51000000-0000-4000-8000-000000000002','Tenant B private project','41000000-0000-4000-8000-000000000002');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);

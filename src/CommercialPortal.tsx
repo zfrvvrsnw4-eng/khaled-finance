@@ -28,6 +28,11 @@ const configuredProjectRef = import.meta.env.VITE_SUPABASE_URL
   ? new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split(".")[0]
   : "";
 
+const SAFE_DEV_PROJECT_REF = "buvaukrdvsxvfynwyoku";
+const configuredProjectRef = import.meta.env.VITE_SUPABASE_URL
+  ? new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split(".")[0]
+  : "";
+
 export default function CommercialPortal() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);

@@ -445,7 +445,7 @@ export default function App() {
     const endExclusive = new Date(reportTo + "T00:00:00");
     endExclusive.setDate(endExclusive.getDate() + 1);
     const [accountResult, lineResult] = await Promise.all([
-      supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").not("account_name","ilike","%test%").order("account_name"),
+      supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(entry_date,status)")
         .eq("journal_entries.status","posted")
         .lt("journal_entries.entry_date",endExclusive.toISOString()),
@@ -550,7 +550,7 @@ export default function App() {
     setAccountsLoading(true);
     setAccountsError("");
     Promise.all([
-      supabase.from("accounts").select("*, projects(project_name), people(full_name)").not("account_name","ilike","%test%").order("created_at", { ascending: false }),
+      supabase.from("accounts").select("*, projects(project_name), people(full_name)").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status", "posted"),
@@ -587,7 +587,7 @@ export default function App() {
     if ((section !== "settlements" && section !== "projects") || !supabase || !session?.user) return;
     let active = true;
     Promise.all([
-      supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).not("account_name","ilike","%test%").in("account_type", ["cash","bank"]).order("account_name"),
+      supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").in("account_type", ["cash","bank"]).order("account_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status","posted"),
     ]).then(([ar,jr]) => {
       if (!active) return;

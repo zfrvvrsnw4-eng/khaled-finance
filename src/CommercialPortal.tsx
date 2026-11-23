@@ -5,7 +5,7 @@ import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import "./commercial.css";
 
 type Membership = { organization_id: string; role: string; status: string };
-type Organization = { id: string; legal_name: string; display_name: string; default_currency: string; timezone: string };
+type Organization = { id: string; legal_name: string; display_name: string; default_currency: string; timezone: string; created_at?: string };
 type Subscription = { status: string; trial_ends_at: string | null; current_period_end: string | null; subscription_plans?: { name: string } | null };
 
 const roleLabels: Record<string, string> = {
@@ -47,6 +47,12 @@ export default function CommercialPortal() {
 
   const loadWorkspace = useCallback(async (userId: string) => {
     if (!supabase) return;
+    const { data: adminRow, error: adminError } = await supabase
+      .from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle();
+    if (adminError) throw adminError;
+    const platformAdmin = Boolean(adminRow);
+    setIsPlatformAdmin(platformAdmin);
+
     const { data: memberRows, error: memberError } = await supabase
       .from("organization_members")
       .select("organization_id, role, status")
@@ -56,11 +62,15 @@ export default function CommercialPortal() {
     const activeMemberships = (memberRows || []) as Membership[];
     setMemberships(activeMemberships);
     const ids = activeMemberships.map((m) => m.organization_id);
-    if (ids.length) {
-      const [{ data: orgRows, error: orgError }, { data: subRows, error: subError }] = await Promise.all([
-        supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone").in("id", ids),
-        supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").in("organization_id", ids),
-      ]);
+
+    if (platformAdmin || ids.length) {
+      const orgQuery = platformAdmin
+        ? supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at").order("created_at", { ascending: false })
+        : supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at").in("id", ids);
+      const subQuery = platformAdmin
+        ? supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").order("created_at", { ascending: false })
+        : supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").in("organization_id", ids);
+      const [{ data: orgRows, error: orgError }, { data: subRows, error: subError }] = await Promise.all([orgQuery, subQuery]);
       if (orgError) throw orgError;
       if (subError) throw subError;
       setOrganizations((orgRows || []) as Organization[]);
@@ -71,10 +81,6 @@ export default function CommercialPortal() {
       setOrganizations([]);
       setSubscriptions({});
     }
-    const { data: adminRow, error: adminError } = await supabase
-      .from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle();
-    if (adminError) throw adminError;
-    setIsPlatformAdmin(Boolean(adminRow));
   }, []);
 
   useEffect(() => {
@@ -179,6 +185,13 @@ export default function CommercialPortal() {
                 <button className="kf-primary" disabled={busy}>{busy ? "جارٍ التنفيذ…" : mode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}<ArrowLeft size={18}/></button>
               </form>
               <p className="kf-switch">{mode === "signup" ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟"} <button onClick={()=>{setMode(mode === "signup" ? "login" : "signup");setError("");setNotice("");}}>{mode === "signup" ? "سجّل الدخول" : "أنشئ حسابًا"}</button></p>
+            </>
+          ) : isPlatformAdmin ? (
+            <><div className="kf-panel-heading"><span className="kf-eyebrow">لوحة إدارة المنصة</span><h2>نظرة عامة على العملاء</h2><p>عرض مركزي للمؤسسات والاشتراكات. صلاحيات الإدارة منفصلة عن بيانات العملاء المالية.</p></div>
+              <div className="kf-admin-stats"><article><small>إجمالي المؤسسات</small><b>{organizations.length}</b></article><article><small>فترات تجريبية</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="trialing").length}</b></article><article><small>اشتراكات نشطة</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="active").length}</b></article></div>
+              <div className="kf-org-list">{organizations.map(org=>{const sub=subscriptions[org.id];const plan=sub?.subscription_plans as any;const planName=Array.isArray(plan)?plan[0]?.name:plan?.name;return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>حالة الاشتراك</span><b>{sub?.status==="trialing"?"تجريبي":sub?.status==="active"?"نشط":sub?.status||"غير محدد"}</b></div><div className="kf-org-meta"><span>الخطة</span><b>{planName||"—"}</b></div><div className="kf-org-meta"><span>نهاية التجربة</span><b>{dateLabel(sub?.trial_ends_at)}</b></div><div className="kf-org-meta"><span>تاريخ الإنشاء</span><b>{dateLabel(org.created_at)}</b></div></article>;})}</div>
+              {organizations.length===0 && <p className="kf-muted">لا توجد مؤسسات مسجلة حتى الآن.</p>}
+              <div className="kf-admin-note"><ShieldCheck/> هذه الشاشة للمتابعة فقط؛ إدارة الفوترة والتعليق ستُفعّل بعد استكمال إجراءات التدقيق.</div>
             </>
           ) : memberships.length === 0 ? (
             <><div className="kf-panel-heading"><span className="kf-eyebrow">إعداد مساحة العمل</span><h2>عرّفنا بمؤسستك</h2><p>سننشئ مساحة مستقلة ونفعّل لك تجربة مجانية لمدة 14 يومًا.</p></div>

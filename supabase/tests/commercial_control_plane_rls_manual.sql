@@ -100,7 +100,7 @@ begin
     when 'new_user_visible_after_onboarding' then 2
     when 'new_user_has_14_day_trial' then 1
     when 'unverified_email_blocked' then 1
-    when 'platform_admin_visible_orgs' then 2
+    when 'platform_admin_visible_orgs' then 3
     when 'platform_admin_self_row' then 1
     when 'platform_admin_update_org' then 1
     else -1

@@ -3,12 +3,12 @@ import type { FormEvent } from "react";
 import {
   Activity, ArrowDownLeft, ArrowUpLeft, BriefcaseBusiness, ChartNoAxesCombined,
   ChevronLeft, CircleHelp, FileBarChart, LayoutDashboard, LogOut, Menu,
-  Plus, Settings, ShieldCheck, Users, Wallet, X
+  Plus, Settings, ShieldCheck, Users, Wallet, X, Building2
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { full_name: string; role: "owner" | "operator" };
-type Section = "home" | "projects" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
+type Section = "home" | "projects" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
 
@@ -21,6 +21,7 @@ const accountTypeLabels: Record<string, string> = {
 const navItems = [
   { id: "home" as const, label: "الرئيسية", icon: LayoutDashboard },
   { id: "projects" as const, label: "المشروعات", icon: BriefcaseBusiness },
+  { id: "realEstate" as const, label: "الوحدات العقارية", icon: Building2 },
   { id: "people" as const, label: "المستثمرون والأشخاص", icon: Users },
   { id: "agreements" as const, label: "اتفاقيات الاستثمار", icon: ShieldCheck },
   { id: "settlements" as const, label: "التسويات المالية", icon: FileBarChart },
@@ -60,6 +61,44 @@ export default function App() {
   const [projectProfitMethod, setProjectProfitMethod] = useState<"capital" | "agreement">("capital");
   const [projectLossMethod, setProjectLossMethod] = useState<"capital" | "agreement">("agreement");
   const [projectBabaLossPct, setProjectBabaLossPct] = useState("0");
+
+  const [realEstateProjects, setRealEstateProjects] = useState<Array<{id:string;project_name:string}>>([]);
+  const [realEstateProjectId, setRealEstateProjectId] = useState("");
+  const [realEstateUnits, setRealEstateUnits] = useState<Array<Record<string,any>>>([]);
+  const [realEstateSales, setRealEstateSales] = useState<Array<Record<string,any>>>([]);
+  const [realEstateReceipts, setRealEstateReceipts] = useState<Array<Record<string,any>>>([]);
+  const [realEstateCosts, setRealEstateCosts] = useState<Array<Record<string,any>>>([]);
+  const [realEstateAccounts, setRealEstateAccounts] = useState<Array<Record<string,any>>>([]);
+  const [realEstateSummary, setRealEstateSummary] = useState<Record<string,any>|null>(null);
+  const [realEstateLoading, setRealEstateLoading] = useState(false);
+  const [realEstateError, setRealEstateError] = useState("");
+  const [realEstateRefresh, setRealEstateRefresh] = useState(0);
+  const [showUnitForm, setShowUnitForm] = useState(false);
+  const [unitCode, setUnitCode] = useState("");
+  const [unitFloor, setUnitFloor] = useState("");
+  const [unitArea, setUnitArea] = useState("");
+  const [unitBedrooms, setUnitBedrooms] = useState("");
+  const [unitNotes, setUnitNotes] = useState("");
+  const [savingUnit, setSavingUnit] = useState(false);
+  const [showUnitSaleForm, setShowUnitSaleForm] = useState(false);
+  const [saleUnitId, setSaleUnitId] = useState("");
+  const [saleBuyerName, setSaleBuyerName] = useState("");
+  const [saleBuyerPhone, setSaleBuyerPhone] = useState("");
+  const [salePrice, setSalePrice] = useState("");
+  const [saleContractDate, setSaleContractDate] = useState(new Date().toISOString().slice(0,10));
+  const [saleNotes, setSaleNotes] = useState("");
+  const [savingUnitSale, setSavingUnitSale] = useState(false);
+  const [receiptSaleId, setReceiptSaleId] = useState("");
+  const [receiptAccountId, setReceiptAccountId] = useState("");
+  const [receiptAmount, setReceiptAmount] = useState("");
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [receiptRequestId, setReceiptRequestId] = useState("");
+  const [costType, setCostType] = useState("construction");
+  const [costAmount, setCostAmount] = useState("");
+  const [costDescription, setCostDescription] = useState("");
+  const [costAccountId, setCostAccountId] = useState("");
+  const [costDate, setCostDate] = useState(new Date().toISOString().slice(0,10));
+  const [costBusy, setCostBusy] = useState(false);
 
   const [savingProject, setSavingProject] = useState(false);
   const [projectSaveError, setProjectSaveError] = useState("");
@@ -205,6 +244,57 @@ export default function App() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (section !== "realEstate" || !supabase || !session?.user) return;
+    let active = true;
+    (async () => {
+      const {data,error:loadError}=await supabase!.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("created_at",{ascending:false});
+      if(!active) return;
+      if(loadError){setRealEstateError("تعذر تحميل المشروعات العقارية: "+loadError.message);return;}
+      setRealEstateProjects(data??[]);
+      if(!realEstateProjectId && data?.length) setRealEstateProjectId(data[0].id);
+      if(realEstateProjectId && !data?.some(p=>p.id===realEstateProjectId)) setRealEstateProjectId(data?.[0]?.id??"");
+    })();
+    return ()=>{active=false;};
+  }, [section,session,realEstateProjectId]);
+
+  useEffect(() => {
+    if (section !== "realEstate" || !supabase || !session?.user || !realEstateProjectId) return;
+    let active=true;
+    setRealEstateLoading(true);setRealEstateError("");
+    (async()=>{
+      const [unitResult,accountResult,summaryResult,costResult]=await Promise.all([
+        supabase!.from("project_units").select("*").eq("project_id",realEstateProjectId).order("unit_code"),
+        supabase!.from("accounts").select("id,account_name,account_type,project_id,currency").eq("is_active",true).in("account_type",["cash","bank"]).eq("currency","EGP").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
+        supabase!.from("project_real_estate_financial_summary").select("*").eq("project_id",realEstateProjectId).maybeSingle(),
+        supabase!.from("project_cost_entries").select("*,accounts(account_name)").eq("project_id",realEstateProjectId).order("cost_date",{ascending:false}),
+      ]);
+      if(!active)return;
+      if(unitResult.error||accountResult.error||summaryResult.error||costResult.error){
+        setRealEstateError(unitResult.error?.message||accountResult.error?.message||summaryResult.error?.message||costResult.error?.message||"تعذر تحميل بيانات المشروع العقاري");
+        setRealEstateLoading(false);return;
+      }
+      const unitRows=unitResult.data??[];setRealEstateUnits(unitRows);
+      setRealEstateAccounts(accountResult.data??[]);
+      setRealEstateSummary(summaryResult.data??null);
+      setRealEstateCosts(costResult.data??[]);
+      const unitIds=unitRows.map(u=>u.id);
+      if(unitIds.length){
+        const {data:salesData,error:salesError}=await supabase!.from("unit_sales").select("*").in("unit_id",unitIds).eq("status","active").order("contract_date",{ascending:false});
+        if(salesError)throw salesError;
+        const saleRows=salesData??[];setRealEstateSales(saleRows);
+        const saleIds=saleRows.map(s=>s.id);
+        if(saleIds.length){
+          const {data:receiptData,error:receiptError}=await supabase!.from("unit_sale_receipts").select("*,accounts(account_name)").in("sale_id",saleIds).eq("status","completed").order("receipt_date",{ascending:false});
+          if(receiptError)throw receiptError;
+          setRealEstateReceipts(receiptData??[]);
+        }else setRealEstateReceipts([]);
+      }else{setRealEstateSales([]);setRealEstateReceipts([]);}
+      setRealEstateLoading(false);
+    })().catch(err=>{if(active){setRealEstateError("تعذر تحميل تفاصيل الوحدات: "+(err?.message||"خطأ غير معروف"));setRealEstateLoading(false);}});
+    return()=>{active=false;};
+  },[section,session,realEstateProjectId,realEstateRefresh]);
 
   useEffect(() => {
     if (section !== "home" || !supabase || !session?.user) return;
@@ -950,6 +1040,64 @@ export default function App() {
     }
   }
 
+  async function addRealEstateUnit(event: FormEvent) {
+    event.preventDefault();
+    if(!supabase||!realEstateProjectId)return;
+    setSavingUnit(true);setRealEstateError("");
+    const {data,error:insertError}=await supabase.from("project_units").insert({
+      project_id:realEstateProjectId,unit_code:unitCode.trim(),floor_label:unitFloor.trim()||null,
+      area_m2:unitArea?Number(unitArea):null,bedrooms:unitBedrooms?Number(unitBedrooms):null,
+      notes:unitNotes.trim()||null
+    }).select("*").single();
+    if(insertError)setRealEstateError("تعذر إضافة الوحدة: "+insertError.message);
+    else{setRealEstateUnits(current=>[...current,data].sort((a,b)=>String(a.unit_code).localeCompare(String(b.unit_code),"ar")));setUnitCode("");setUnitFloor("");setUnitArea("");setUnitBedrooms("");setUnitNotes("");setShowUnitForm(false);setRealEstateRefresh(v=>v+1);}
+    setSavingUnit(false);
+  }
+
+  async function recordUnitSale(event: FormEvent) {
+    event.preventDefault();
+    if(!supabase||!saleUnitId)return;
+    setSavingUnitSale(true);setRealEstateError("");
+    const {data,error:insertError}=await supabase.from("unit_sales").insert({
+      unit_id:saleUnitId,buyer_name:saleBuyerName.trim(),buyer_phone:saleBuyerPhone.trim()||null,
+      sale_price:Number(salePrice),contract_date:saleContractDate,notes:saleNotes.trim()||null
+    }).select("*").single();
+    if(insertError)setRealEstateError("تعذر تسجيل بيع الوحدة: "+insertError.message);
+    else{
+      const {error:updateError}=await supabase.from("project_units").update({status:"sold"}).eq("id",saleUnitId);
+      if(updateError)setRealEstateError("تم حفظ عقد البيع، لكن تعذر تحديث حالة الوحدة: "+updateError.message);
+      setRealEstateSales(current=>[data,...current]);setShowUnitSaleForm(false);setSaleUnitId("");setSaleBuyerName("");setSaleBuyerPhone("");setSalePrice("");setSaleNotes("");setRealEstateRefresh(v=>v+1);
+    }
+    setSavingUnitSale(false);
+  }
+
+  async function recordUnitReceipt(event: FormEvent) {
+    event.preventDefault();
+    if(!supabase||!receiptSaleId||!receiptAccountId||!receiptRequestId)return;
+    setReceiptBusy(true);setRealEstateError("");
+    const {error:receiptError}=await supabase.rpc("record_unit_sale_receipt",{
+      p_sale_id:receiptSaleId,p_account_id:receiptAccountId,p_amount:Number(receiptAmount),
+      p_receipt_date:new Date().toISOString(),p_reference_number:null,p_notes:null,p_request_id:receiptRequestId
+    });
+    if(receiptError)setRealEstateError("تعذر تسجيل التحصيل: "+receiptError.message);
+    else{setReceiptSaleId("");setReceiptAccountId("");setReceiptAmount("");setReceiptRequestId("");setRealEstateRefresh(v=>v+1);setSettlementCashRefresh(v=>v+1);}
+    setReceiptBusy(false);
+  }
+
+  async function recordRealEstateCost(event: FormEvent) {
+    event.preventDefault();
+    if(!supabase||!realEstateProjectId||!costAccountId)return;
+    setCostBusy(true);setRealEstateError("");
+    const {error:costError}=await supabase.rpc("record_project_cost",{
+      p_project_id:realEstateProjectId,p_cost_type:costType,p_amount:Number(costAmount),
+      p_cost_date:new Date(costDate+"T12:00:00").toISOString(),p_description:costDescription.trim(),
+      p_account_id:costAccountId,p_request_id:crypto.randomUUID()
+    });
+    if(costError)setRealEstateError("تعذر تسجيل التكلفة: "+costError.message);
+    else{setCostAmount("");setCostDescription("");setCostType("construction");setRealEstateRefresh(v=>v+1);setSettlementCashRefresh(v=>v+1);}
+    setCostBusy(false);
+  }
+
   async function addProject(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
@@ -1244,7 +1392,7 @@ export default function App() {
     </section>
   </main>;
 
-  const labels = language === "en" ? {home:"Dashboard",projects:"Projects",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
+  const labels = language === "en" ? {home:"Dashboard",projects:"Projects",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
   const title = labels[section];
   return <div className={"app-shell" + (compactMode ? " compact-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
@@ -1290,6 +1438,70 @@ export default function App() {
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
             : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>الأرباح: {project.profit_distribution_method === "agreement" ? "حسب الاتفاقيات" : "حسب رأس المال"} · الخسائر: {project.loss_distribution_method === "capital" ? "حسب رأس المال" : "حسب الاتفاقيات"} · حصة المالك من الخسارة: {Number(project.baba_loss_share_pct || 0)}%</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p>{profile?.role==="owner" && projectClosures.find(closure=>closure.project_id===project.id) && (()=>{const closure=projectClosures.find(item=>item.project_id===project.id)!;const payments=projectClosurePayments.filter(item=>item.closure_id===closure.id);const paid=payments.filter(item=>item.status==="completed").reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);const due=Math.max(Number(closure.owner_profit_due||0)-paid,0);return <div className="person-details"><p>تاريخ الإقفال: {closure.closing_date} · رأس المال المعاد: {Number(closure.capital_returned||0).toLocaleString("ar-EG")} جنيه</p><p>مستحق الوالد: {Number(closure.owner_profit_due||0).toLocaleString("ar-EG")} · المدفوع: {paid.toLocaleString("ar-EG")} · المتبقي: {due.toLocaleString("ar-EG")} جنيه</p>{payments.map(payment=><div key={payment.id}><small className="muted">{payment.status==="reversed"?"صرف معكوس":"صرف منفذ"} · {Number(payment.amount).toLocaleString("ar-EG")} جنيه · {payment.accounts?.account_name||"حساب غير معروف"}</small>{payment.status==="completed" && <button type="button" className="secondary" disabled={closurePayoutBusy} onClick={()=>reverseOwnerClosurePayout(payment)}>عكس الصرف</button>}</div>)}{due>0 && <>{closurePaymentId===closure.id?<div className="project-form"><label>حساب الصرف</label><select value={closurePayoutAccountId} onChange={e=>setClosurePayoutAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{settlementCashAccounts.filter(account=>(account.project_id===closure.project_id) && account.currency==="EGP" && !account.account_name.toLowerCase().includes("test") && account.balance>0).map(account=><option key={account.id} value={account.id}>{account.account_name} · متاح {account.balance.toLocaleString("ar-EG")} جنيه</option>)}</select><label>مبلغ صرف مستحق الوالد</label><input type="number" min="0.01" step="0.01" max={Math.min(due,Math.max(settlementCashAccounts.find(account=>account.id===closurePayoutAccountId)?.balance||0,0))} value={closurePayoutAmount} onChange={e=>setClosurePayoutAmount(e.target.value)} required/>{!settlementCashAccounts.some(account=>(account.project_id===closure.project_id) && account.currency==="EGP" && !account.account_name.toLowerCase().includes("test") && account.balance>0) && <small className="muted">لا توجد خزينة أو حساب بنكي نشط مرتبط بهذا المشروع مباشرة وبرصيد موجب. الحسابات المشتركة لا تُستخدم لصرف مستحقات إقفال المشروع.</small>}{closurePayoutError && <p className="error">{closurePayoutError}</p>}<div className="form-actions"><button type="button" className="primary" disabled={closurePayoutBusy || !settlementCashAccounts.some(account=>(account.project_id===closure.project_id) && account.currency==="EGP" && !account.account_name.toLowerCase().includes("test") && account.balance>0)} onClick={()=>recordOwnerClosurePayout(closure)}>{closurePayoutBusy?"جارٍ تسجيل الصرف...":"تأكيد صرف مستحق الوالد"}</button><button type="button" className="secondary" onClick={()=>{setClosurePaymentId(null);setClosurePayoutRequestId(null);}}>إلغاء</button></div></div>:<button type="button" className="secondary" onClick={()=>{setClosurePaymentId(closure.id);setClosurePayoutRequestId(crypto.randomUUID());setClosurePayoutAmount("");setClosurePayoutAccountId(settlementCashAccounts.find(account=>(account.project_id===closure.project_id) && account.currency==="EGP" && !account.account_name.toLowerCase().includes("test") && account.balance>0)?.id||"");setClosurePayoutError("");}}>صرف مستحق الوالد بعد الإقفال</button>}</>}</div>})()}{closingProjectId === project.id && <form className="project-form" onSubmit={e=>closeProject(e,project.id)}><label>التسوية النهائية المعتمدة</label><select value={closureSettlementId} onChange={e=>{setClosureSettlementId(e.target.value);const selected=settlements.find(item=>item.id===e.target.value);if(selected?.period_end)setClosureDate(selected.period_end);}} required><option value="">اختر التسوية</option>{settlements.filter(item=>item.project_id===project.id && item.status==="approved").map(item=><option key={item.id} value={item.id}>{item.period_start} إلى {item.period_end}</option>)}</select><label>تاريخ الإقفال</label><input type="date" value={closureDate} onChange={e=>setClosureDate(e.target.value)} required/><small className="muted">قبل الإقفال: أعد رأس مال كل مستثمر، واصرف مستحقاته، وسوِّ الخسائر المستردة، واجعل رصيد أموال المشروع صفرًا، واحتفظ بمستحق الوالد في خزينة أو بنك مرتبط بالمشروع. لو بقيت خسائر غير مستردة، الإقفال سيتوقف؛ النظام لا يخصم الخسارة النهائية من رأس المال تلقائيًا.</small><label>ملاحظات الإقفال (اختياري)</label><textarea rows={2} value={closureNotes} onChange={e=>setClosureNotes(e.target.value)}/>{closureError && <p className="error">{closureError}</p>}<div className="form-actions"><button className="primary" disabled={closureBusy || !closureSettlementId}>{closureBusy ? "جارٍ التحقق والإقفال..." : "تأكيد إقفال المشروع"}</button><button type="button" className="secondary" onClick={()=>{setClosingProjectId(null);setClosureError("");}}>إلغاء</button></div></form>}</div>{profile?.role==="owner" && project.status==="active" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" onClick={()=>{setClosingProjectId(closingProjectId===project.id?null:project.id);setClosureSettlementId("");setClosureDate(new Date().toISOString().slice(0,10));setClosureError("");}}>إقفال المشروع</button>}{profile?.role==="owner" && <button type="button" className="secondary" disabled={deletingProjectId === project.id || project.status==="completed"} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الحذف..." : "حذف"}</button>}</article>)}</div>}
+        </section> : section === "realEstate" ? <section className="panel">
+          <div className="panel-head"><div><h3>إدارة الوحدات والمبيعات العقارية</h3><p>سجل الأرض والبناء والمصروفات، وأضف كل شقة وتابع بيعها والتحصيلات حتى إقفال المشروع.</p></div></div>
+          <div className="project-form">
+            <label>المشروع العقاري</label>
+            <select value={realEstateProjectId} onChange={e=>setRealEstateProjectId(e.target.value)}><option value="">اختر المشروع</option>{realEstateProjects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
+          </div>
+          {!realEstateProjects.length && <div className="empty-state"><b>لا توجد مشروعات فعلية</b><p>أنشئ المشروع أولًا من قسم المشروعات، ثم ارجع هنا لإضافة الوحدات.</p><button className="primary" onClick={()=>setSection("projects")}>إنشاء مشروع</button></div>}
+          {realEstateProjectId && <>
+            {realEstateError && <p className="error">{realEstateError}</p>}
+            <div className="stats-grid">
+              <Stat icon={<Building2/>} label="عدد الوحدات" value={Number(realEstateSummary?.total_units||0).toLocaleString("ar-EG")} tone="blue"/>
+              <Stat icon={<Home/>} label="الوحدات المباعة" value={Number(realEstateSummary?.sold_units||0).toLocaleString("ar-EG")} tone="purple"/>
+              <Stat icon={<Wallet/>} label="قيمة عقود البيع" value={Number(realEstateSummary?.contracted_sales||0).toLocaleString("ar-EG")+" ج.م"} tone="green"/>
+              <Stat icon={<ArrowDownLeft/>} label="المحصل من المشترين" value={Number(realEstateSummary?.collected_sales||0).toLocaleString("ar-EG")+" ج.م"} tone="green"/>
+              <Stat icon={<ArrowUpLeft/>} label="المتبقي على المشترين" value={Number(realEstateSummary?.receivables||0).toLocaleString("ar-EG")+" ج.م"} tone="orange"/>
+              <Stat icon={<ChartNoAxesCombined/>} label="إجمالي المصروفات" value={Number(realEstateSummary?.total_expenses||0).toLocaleString("ar-EG")+" ج.م"} tone="blue"/>
+            </div>
+            <div className="content-grid">
+              <section className="panel">
+                <div className="panel-head"><div><h3>تكاليف المشروع</h3><p>تُسجل كحركة مصروف وقيد يومية، وتُصنف لسهولة معرفة تكلفة الأرض والبناء.</p></div></div>
+                <div className="status-row"><span>شراء الأرض</span><b>{Number(realEstateSummary?.land_cost||0).toLocaleString("ar-EG")} ج.م</b></div>
+                <div className="status-row"><span>أعمال البناء</span><b>{Number(realEstateSummary?.construction_cost||0).toLocaleString("ar-EG")} ج.م</b></div>
+                <div className="status-row"><span>تكاليف أخرى مصنفة</span><b>{Number(realEstateSummary?.other_classified_cost||0).toLocaleString("ar-EG")} ج.م</b></div>
+                <form className="project-form" onSubmit={recordRealEstateCost}>
+                  <label>نوع التكلفة</label><select value={costType} onChange={e=>setCostType(e.target.value)}><option value="land">شراء الأرض</option><option value="construction">مواد ومقاولات البناء</option><option value="engineering">هندسة وإشراف</option><option value="permits">تراخيص ورسوم</option><option value="utilities">مرافق</option><option value="marketing">تسويق وعمولات</option><option value="other">مصروفات أخرى</option></select>
+                  <label>المبلغ بالجنيه</label><input type="number" min="0.01" step="0.01" value={costAmount} onChange={e=>setCostAmount(e.target.value)} required/>
+                  <label>تاريخ المصروف</label><input type="date" value={costDate} onChange={e=>setCostDate(e.target.value)} required/>
+                  <label>الحساب الذي تم الصرف منه</label><select value={costAccountId} onChange={e=>setCostAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{realEstateAccounts.filter(a=>(!a.project_id||a.project_id===realEstateProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}</select>
+                  <label>البيان</label><input value={costDescription} onChange={e=>setCostDescription(e.target.value)} placeholder="مثال: دفعة شراء الأرض أو حديد الدور الأول" required/>
+                  <button className="primary" disabled={costBusy||!costAccountId}>{costBusy?"جارٍ التسجيل...":"تسجيل التكلفة محاسبيًا"}</button>
+                </form>
+                <div className="project-list">{realEstateCosts.map(cost=><article className="project-row" key={cost.id}><div className="person-details"><b>{{land:"شراء الأرض",construction:"أعمال البناء",engineering:"هندسة وإشراف",permits:"تراخيص ورسوم",utilities:"مرافق",marketing:"تسويق وعمولات",other:"أخرى"}[cost.cost_type]||cost.cost_type} · {Number(cost.amount).toLocaleString("ar-EG")} ج.م</b><p>{cost.description} · {new Date(cost.cost_date).toLocaleDateString("ar-EG")} · {cost.accounts?.account_name||"—"}</p></div></article>)}</div>
+              </section>
+              <section className="panel">
+                <div className="panel-head"><div><h3>الوحدات والشقق</h3><p>المتاح: {Number(realEstateSummary?.available_units||0)} · المباع: {Number(realEstateSummary?.sold_units||0)}</p></div><button className="primary" onClick={()=>setShowUnitForm(v=>!v)}><Plus size={16}/> إضافة وحدة</button></div>
+                {showUnitForm && <form className="project-form" onSubmit={addRealEstateUnit}>
+                  <label>رقم أو كود الشقة</label><input value={unitCode} onChange={e=>setUnitCode(e.target.value)} placeholder="مثال: شقة 101" required/>
+                  <label>الدور</label><input value={unitFloor} onChange={e=>setUnitFloor(e.target.value)} placeholder="الأول"/>
+                  <label>المساحة بالمتر</label><input type="number" min="1" step="0.01" value={unitArea} onChange={e=>setUnitArea(e.target.value)}/>
+                  <label>عدد الغرف</label><input type="number" min="0" step="1" value={unitBedrooms} onChange={e=>setUnitBedrooms(e.target.value)}/>
+                  <label>ملاحظات</label><textarea rows={2} value={unitNotes} onChange={e=>setUnitNotes(e.target.value)}/>
+                  <div className="form-actions"><button className="primary" disabled={savingUnit}>{savingUnit?"جارٍ الحفظ...":"حفظ الوحدة"}</button><button type="button" className="secondary" onClick={()=>setShowUnitForm(false)}>إلغاء</button></div>
+                </form>}
+                <div className="form-actions"><button className="secondary" onClick={()=>setShowUnitSaleForm(v=>!v)}><Plus size={16}/> تسجيل بيع شقة</button></div>
+                {showUnitSaleForm && <form className="project-form" onSubmit={recordUnitSale}>
+                  <label>الشقة</label><select value={saleUnitId} onChange={e=>setSaleUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>u.status==="available"&&!realEstateSales.some(s=>s.unit_id===u.id)).map(u=><option key={u.id} value={u.id}>{u.unit_code} {u.floor_label?"· الدور "+u.floor_label:""}</option>)}</select>
+                  <label>اسم المشتري</label><input value={saleBuyerName} onChange={e=>setSaleBuyerName(e.target.value)} required/>
+                  <label>هاتف المشتري</label><input value={saleBuyerPhone} onChange={e=>setSaleBuyerPhone(e.target.value)}/>
+                  <label>سعر البيع المتفق عليه</label><input type="number" min="0.01" step="0.01" value={salePrice} onChange={e=>setSalePrice(e.target.value)} required/>
+                  <label>تاريخ العقد</label><input type="date" value={saleContractDate} onChange={e=>setSaleContractDate(e.target.value)} required/>
+                  <label>ملاحظات</label><textarea rows={2} value={saleNotes} onChange={e=>setSaleNotes(e.target.value)}/>
+                  <div className="form-actions"><button className="primary" disabled={savingUnitSale||!saleUnitId}>{savingUnitSale?"جارٍ الحفظ...":"حفظ عقد البيع"}</button><button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(false)}>إلغاء</button></div>
+                </form>}
+                {realEstateLoading?<div className="empty-state">جارٍ تحميل الوحدات...</div>:realEstateUnits.length===0?<div className="empty-state">لم تتم إضافة وحدات لهذا المشروع بعد.</div>:<div className="project-list">{realEstateUnits.map(unit=>{const sale=realEstateSales.find(s=>s.unit_id===unit.id);const receipts=realEstateReceipts.filter(r=>r.sale_id===sale?.id);const paid=receipts.reduce((sum,r)=>sum+Number(r.amount||0),0);const due=Math.max(Number(sale?.sale_price||0)-paid,0);return <article className="project-row" key={unit.id}><div className="empty-icon"><Building2/></div><div className="person-details"><b>{unit.unit_code} · {unit.status==="sold"?"مباعة":unit.status==="delivered"?"تم التسليم":unit.status==="reserved"?"محجوزة":"متاحة"}</b><p>{unit.floor_label?"الدور "+unit.floor_label+" · ":""}{unit.area_m2?unit.area_m2+" م² · ":""}{unit.bedrooms?unit.bedrooms+" غرف":" "}</p>{sale&&<><p>المشتري: {sale.buyer_name} · سعر البيع: {Number(sale.sale_price).toLocaleString("ar-EG")} ج.م</p><p>المحصل: {paid.toLocaleString("ar-EG")} ج.م · المتبقي: {due.toLocaleString("ar-EG")} ج.م</p>{receipts.map(r=><small key={r.id} className="muted">تحصيل {Number(r.amount).toLocaleString("ar-EG")} ج.م · {r.accounts?.account_name||"—"} · {new Date(r.receipt_date).toLocaleDateString("ar-EG")}</small>)}</>}{unit.notes&&<p>{unit.notes}</p>}{sale&&due>0&&<button type="button" className="secondary" onClick={()=>{setReceiptSaleId(sale.id);setReceiptAmount(String(due));setReceiptRequestId(crypto.randomUUID());setReceiptAccountId(realEstateAccounts.find(a=>(!a.project_id||a.project_id===realEstateProjectId))?.id||"");}}>تسجيل دفعة من المشتري</button>}{receiptSaleId===sale?.id&&<form className="project-form" onSubmit={recordUnitReceipt}><label>حساب الإيداع</label><select value={receiptAccountId} onChange={e=>setReceiptAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{realEstateAccounts.filter(a=>(!a.project_id||a.project_id===realEstateProjectId)).map(a=><option key={a.id} value={a.id}>{a.account_name}</option>)}</select><label>المبلغ المحصل</label><input type="number" min="0.01" step="0.01" max={due} value={receiptAmount} onChange={e=>setReceiptAmount(e.target.value)} required/><div className="form-actions"><button className="primary" disabled={receiptBusy||!receiptAccountId}>{receiptBusy?"جارٍ تسجيل التحصيل...":"تأكيد التحصيل"}</button><button type="button" className="secondary" onClick={()=>{setReceiptSaleId("");setReceiptRequestId("");}}>إلغاء</button></div></form>}</div></article>})}</div>}
+              </section>
+            </div>
+            <section className="panel"><div className="panel-head"><div><h3>الملخص المالي للمشروع العقاري</h3><p>الربح النقدي مبني على الحركات المحصلة والمسجلة محاسبيًا، وقيمة العقود تعرض بشكل مستقل عن التحصيل.</p></div></div>
+              <div className="status-row"><span>إجمالي قيمة عقود البيع</span><b>{Number(realEstateSummary?.contracted_sales||0).toLocaleString("ar-EG")} ج.م</b></div>
+              <div className="status-row"><span>إجمالي ما تم تحصيله من المشترين</span><b>{Number(realEstateSummary?.collected_sales||0).toLocaleString("ar-EG")} ج.م</b></div>
+              <div className="status-row"><span>إجمالي المصروفات المسجلة</span><b>{Number(realEstateSummary?.total_expenses||0).toLocaleString("ar-EG")} ج.م</b></div>
+              <div className="status-row"><span>صافي نتيجة التدفقات المسجلة (الإيرادات - المصروفات)</span><b>{Number(realEstateSummary?.cash_basis_net||0).toLocaleString("ar-EG")} ج.م</b></div>
+              <p className="muted">تكلفة الأرض والبناء تظهر مفصلة من المصروفات المصنفة. أي مصروف عقاري تسجله من شاشة الحركات المالية العادية يظل داخل إجمالي المصروفات، لكنه لن يظهر ضمن تصنيف الأرض أو البناء إلا إذا سجلته من نموذج تكاليف المشروع العقاري.</p>
+            </section>
+          </>}
         </section> : section === "people" ? <section className="panel">
           <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>{peopleView === "active" ? "الأشخاص النشطون" : "الأشخاص غير النشطين"}</p></div><div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div></div>
           {showPersonForm && <form className="project-form" onSubmit={addPerson}>

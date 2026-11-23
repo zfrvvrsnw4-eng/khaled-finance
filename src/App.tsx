@@ -1442,7 +1442,7 @@ export default function App() {
           <div className="panel-head"><div><h3>إدارة الوحدات والمبيعات العقارية</h3><p>سجل الأرض والبناء والمصروفات، وأضف كل شقة وتابع بيعها والتحصيلات حتى إقفال المشروع.</p></div></div>
           <div className="project-form">
             <p className="muted">قبل تسجيل أول تكلفة أو تحصيل، تأكد من وجود حساب خزينة/بنك، وحساب إيرادات، وحساب مصروفات مرتبطين بهذا المشروع من قسم الحسابات.</p>
-            <button type="button" className="secondary" onClick={()=>setSection("accounts")}>إعداد حسابات المشروع</button>
+            <button type="button" className="secondary" onClick={()=>{setProjects(realEstateProjects as any);setSection("accounts");}}>إعداد حسابات المشروع</button>
             <label>المشروع العقاري</label>
             <select value={realEstateProjectId} onChange={e=>setRealEstateProjectId(e.target.value)}><option value="">اختر المشروع</option>{realEstateProjects.map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
           </div>

@@ -17,7 +17,7 @@ const roleLabels: Record<string, string> = {
 
 function friendlyError(message: string) {
   if (/Invalid login credentials/i.test(message)) return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
-  if (/Email not confirmed/i.test(message)) return "أكد بريدك الإلكتروني أولاً من رسالة التفعيل.";
+  if (/Email not confirmed|Email verification required/i.test(message)) return "أكد بريدك الإلكتروني أولاً من رسالة التفعيل.";
   if (/User already registered/i.test(message)) return "هذا البريد مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.";
   if (/An active owned organization already exists/i.test(message)) return "هذا الحساب لديه مؤسسة بالفعل.";
   return message;

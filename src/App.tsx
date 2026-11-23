@@ -367,7 +367,14 @@ export default function App({ organizationId, organizationRole, organizationName
           if(installmentError)throw installmentError;
           setRealEstateInstallments(installmentData??[]);
         }else {setRealEstateReceipts([]);setRealEstateInstallments([]);}
-      }else{setRealEstateSales([]);setRealEstateReservations([]);setRealEstateReceipts([]);setRealEstateInstallments([]);}
+      }else{
+        setRealEstateSales([]);
+        setRealEstateReservations([]);
+        setRealEstateReservationDeposits([]);
+        setRealEstateReservationRefunds([]);
+        setRealEstateReceipts([]);
+        setRealEstateInstallments([]);
+      }
       setRealEstateLoading(false);
     })().catch(err=>{if(active){setRealEstateError("تعذر تحميل تفاصيل الوحدات: "+(err?.message||"خطأ غير معروف"));setRealEstateLoading(false);}});
     return()=>{active=false;};

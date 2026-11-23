@@ -1,5 +1,7 @@
 # Khaled Finance
 
+> **Commercial v2 preview:** this branch opens the Arabic-first SaaS signup and organization-onboarding portal. The legacy accounting workspace is intentionally not routed here because its financial tables are not yet tenant-isolated. Do not connect this preview to production. See [commercial architecture and status](docs/commercial/README.md) and the [tenant migration rehearsal plan](docs/commercial/tenant-migration-rehearsal.md).
+
 نظام إدارة مالي داخلي مبني باستخدام React + TypeScript + Vite وSupabase.
 
 ## التشغيل المحلي

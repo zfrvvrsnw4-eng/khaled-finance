@@ -10,7 +10,8 @@ values
 ('30000000-0000-4000-8000-000000000002','authenticated','authenticated','qa-accountant@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('30000000-0000-4000-8000-000000000003','authenticated','authenticated','qa-operator@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('30000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
-('30000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
+('30000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('30000000-0000-4000-8000-000000000006','authenticated','authenticated','qa-unverified@kfinvalid.test',null,'{}','{}',now(),now(),false,false);
 
 insert into public.organizations(id,legal_name,display_name) values
 ('40000000-0000-4000-8000-000000000001','QA Tenant A','Tenant A'),
@@ -51,6 +52,15 @@ insert into qa_results select 'outsider_visible_orgs',count(*)::int from public.
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 select public.create_customer_organization('QA Three Legal','QA Three Display');
 insert into qa_results select 'new_user_visible_after_onboarding',count(*)::int from public.organizations;
+do $ begin
+  begin
+    perform public.create_customer_organization('Unverified Legal','Unverified Org');
+    raise exception 'Expected unverified email onboarding to be rejected';
+  exception when sqlstate '28000' then
+    insert into qa_results values ('unverified_email_blocked',1);
+  end;
+end $;
+
 insert into qa_results
 select 'new_user_has_14_day_trial',count(*)::int
 from public.subscriptions s
@@ -78,6 +88,7 @@ begin
     when 'outsider_visible_orgs' then 0
     when 'new_user_visible_after_onboarding' then 2
     when 'new_user_has_14_day_trial' then 1
+    when 'unverified_email_blocked' then 1
     else -1
   end;
   if failures is not null then

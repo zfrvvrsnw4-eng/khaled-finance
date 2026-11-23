@@ -20,7 +20,7 @@
 - Isolated Supabase development project created and verified ACTIVE_HEALTHY: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), created at $0/month.
 - The first commercial control-plane migration and a security-hardening migration are applied only to that development project. Eight control-plane tables exist with RLS enabled; the 14-day trial plan is seeded.
 - The public helper functions were moved into the non-exposed `private` schema. The remaining `public.create_customer_organization` SECURITY DEFINER RPC is intentionally callable by authenticated users only and is the sole security-advisor warning at this stage.
-- A first Arabic-first responsive SaaS signup/login and organization-onboarding portal is available at `/saas`. It uses the configured Supabase project from environment variables; preview/development deployment variables must point to the isolated development project, never production.
+- An Arabic-first responsive SaaS signup/login and organization-onboarding portal is the default entry point on this branch. It uses the configured Supabase project from environment variables and contains a hard project-ref guard that disables all portal operations unless the URL resolves to the isolated development project `buvaukrdvsxvfynwyoku`; this prevents accidental registration or writes against production.
 
 ## Non-negotiable safety rules
 1. Never weaken or bypass existing financial invariants to add SaaS features.

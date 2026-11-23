@@ -38,9 +38,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*commercial*.sql' | sort)
-          if [ "${#migrations[@]}" -lt 2 ]; then
-            echo "Expected the control-plane and hardening migrations."
+          mapfile -t migrations < <(
+            find supabase/migrations -maxdepth 1 -type f \\
+              \\( -name '*commercial*.sql' \\
+              -o -name '*secure_organization_invitations.sql' \\
+              -o -name '*harden_*_rpc_exposure.sql' \\
+              -o -name '*separate_platform_owner_and_support_privileges.sql' \\
+              -o -name '*optimize_invitation_policy_and_indexes.sql' \\
+              -o -name '*user_profiles_self_read_policy.sql' \\
+              -o -name '*move_tenant_financial_rpc_implementations_to_private.sql' \\
+              -o -name '*restrict_direct_financial_dml.sql' \\
+              -o -name '*enforce_subscription_access_on_financial_data.sql' \\
+              -o -name '*separate_accountant_operator_permissions.sql' \\) | sort
+          )
+          if [ "${#migrations[@]}" -lt 13 ]; then
+            echo "Expected all control-plane and critical security migrations to be checked."
             exit 1
           fi
           for migration in "${migrations[@]}"; do

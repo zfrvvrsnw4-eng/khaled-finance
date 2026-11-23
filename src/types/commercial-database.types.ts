@@ -2816,7 +2816,7 @@ export type Database = {
       }
       create_account_with_opening_balance: {
         Args: {
-          p_account_category: string
+          p_account_category: string | null
           p_account_name: string
           p_account_type: string
           p_currency: string
@@ -2905,10 +2905,10 @@ export type Database = {
         | {
             Args: {
               p_amount: number
-              p_description: string
+              p_description: string | null
               p_from_account_id: string
-              p_person_id: string
-              p_project_id: string
+              p_person_id: string | null
+              p_project_id: string | null
               p_to_account_id: string
               p_transaction_date: string
               p_transaction_type: string
@@ -2918,10 +2918,10 @@ export type Database = {
         | {
             Args: {
               p_amount: number
-              p_description: string
+              p_description: string | null
               p_from_account_id: string
-              p_person_id: string
-              p_project_id: string
+              p_person_id: string | null
+              p_project_id: string | null
               p_request_id: string
               p_to_account_id: string
               p_transaction_date: string
@@ -2934,9 +2934,9 @@ export type Database = {
           p_account_id: string
           p_allocation_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_payment_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
         }
         Returns: string
@@ -2958,9 +2958,9 @@ export type Database = {
           p_account_id: string
           p_amount: number
           p_closure_id: string
-          p_notes: string
+          p_notes: string | null
           p_payment_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
         }
         Returns: string
@@ -2969,7 +2969,7 @@ export type Database = {
         Args: {
           p_account_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_receipt_date: string
           p_request_id: string
           p_reservation_id: string
@@ -2981,7 +2981,7 @@ export type Database = {
           p_account_id: string
           p_amount: number
           p_deposit_id: string
-          p_notes: string
+          p_notes: string | null
           p_refund_date: string
           p_request_id: string
         }

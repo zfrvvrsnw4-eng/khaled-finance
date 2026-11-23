@@ -276,11 +276,29 @@ export default function App({ organizationId, organizationRole, organizationName
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    let active = true;
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
+      if (active) setSession(nextSession);
     });
-    return () => data.subscription.unsubscribe();
+    supabase.auth.getSession()
+      .then(({ data: sessionData, error: sessionError }) => {
+        if (!active) return;
+        if (sessionError) {
+          setError("تعذر التحقق من جلسة الدخول. سجّل الدخول مرة أخرى.");
+          setSession(null);
+          return;
+        }
+        setSession(sessionData.session);
+      })
+      .catch(() => {
+        if (!active) return;
+        setError("تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
+        setSession(null);
+      });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

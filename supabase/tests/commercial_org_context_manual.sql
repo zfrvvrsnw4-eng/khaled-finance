@@ -26,9 +26,11 @@ insert into context_qa select 'multiple_memberships_without_header',coalesce(pri
 
 select set_config('request.headers','{"x-organization-id":"81000000-0000-4000-8000-000000000001"}',true);
 insert into context_qa select 'valid_header_org_a',private.current_organization_id()::text,'81000000-0000-4000-8000-000000000001';
+insert into context_qa select 'owner_role_mapping',public.current_user_role(),'owner';
 
 select set_config('request.headers','{"x-organization-id":"81000000-0000-4000-8000-000000000002"}',true);
 insert into context_qa select 'valid_header_org_b',private.current_organization_id()::text,'81000000-0000-4000-8000-000000000002';
+insert into context_qa select 'accountant_role_mapping',public.current_user_role(),'operator';
 
 select set_config('request.headers','{"x-organization-id":"81000000-0000-4000-8000-000000000003"}',true);
 insert into context_qa select 'unauthorized_header_rejected',coalesce(private.current_organization_id()::text,'NULL'),'NULL';
@@ -38,14 +40,7 @@ select set_config('request.jwt.claims','{"sub":"80000000-0000-4000-8000-00000000
 select set_config('request.headers','{}',true);
 insert into context_qa select 'single_membership_fallback',private.current_organization_id()::text,'81000000-0000-4000-8000-000000000001';
 
-do $qa$ begin
-  begin
-    perform public.current_user_role();
-    insert into context_qa values ('legacy_role_rpc_not_exposed','CALLABLE','BLOCKED');
-  exception when insufficient_privilege then
-    insert into context_qa values ('legacy_role_rpc_not_exposed','BLOCKED','BLOCKED');
-  end;
-end $qa$;
+insert into context_qa select 'viewer_role_mapping',coalesce(nullif(public.current_user_role(),''),'EMPTY'),'EMPTY';
 
 reset role;
 do $qa$ declare failures text; begin

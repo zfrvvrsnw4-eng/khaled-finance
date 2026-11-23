@@ -7,6 +7,7 @@ import "./commercial.css";
 type Membership = { organization_id: string; role: string; status: string };
 type Organization = { id: string; legal_name: string; display_name: string; default_currency: string; timezone: string; created_at?: string };
 type Subscription = { status: string; trial_ends_at: string | null; current_period_end: string | null; subscription_plans?: { name: string } | null };
+type Invitation = { id: string; organization_id: string; invite_email: string; role: string; expires_at: string };
 
 const roleLabels: Record<string, string> = {
   organization_owner: "مالك المؤسسة",
@@ -34,6 +35,9 @@ export default function CommercialPortal() {
   const [legalName, setLegalName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<"accountant" | "operator" | "viewer">("accountant");
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [subscriptions, setSubscriptions] = useState<Record<string, Subscription>>({});
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
@@ -56,6 +60,14 @@ export default function CommercialPortal() {
     if (memberError) throw memberError;
     const activeMemberships = (memberRows || []) as Membership[];
     setMemberships(activeMemberships);
+    const { data: invitationRows, error: invitationError } = await supabase
+      .from("organization_invitations")
+      .select("id, organization_id, invite_email, role, expires_at")
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .gt("expires_at", new Date().toISOString());
+    if (invitationError) throw invitationError;
+    setInvitations((invitationRows || []) as Invitation[]);
     const ids = activeMemberships.map((m) => m.organization_id);
 
     if (platformAdmin || ids.length) {
@@ -93,7 +105,7 @@ export default function CommercialPortal() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       if (!nextSession) {
-        setMemberships([]); setOrganizations([]); setSubscriptions({}); setIsPlatformAdmin(false);
+        setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setIsPlatformAdmin(false);
       } else {
         window.setTimeout(() => loadWorkspace(nextSession.user.id).catch((e: any) => setError(friendlyError(e.message))), 0);
       }
@@ -139,6 +151,48 @@ export default function CommercialPortal() {
       await loadWorkspace(session.user.id);
       setNotice("تم إنشاء المؤسسة وتفعيل الفترة التجريبية لمدة 14 يومًا.");
     } catch (e: any) { setError(friendlyError(e.message || "تعذر إنشاء المؤسسة.")); }
+    finally { setBusy(false); }
+  }
+
+  async function createInvitation(event: FormEvent, organizationId: string) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: inviteError } = await supabase.rpc("create_organization_invitation", {
+        p_organization_id: organizationId,
+        p_email: inviteEmail.trim(),
+        p_role: inviteRole,
+      });
+      if (inviteError) throw inviteError;
+      await loadWorkspace(session.user.id);
+      setInviteEmail("");
+      setNotice("تم إنشاء الدعوة بنجاح، وصلاحيتها 7 أيام. على المدعو التسجيل أو الدخول بالبريد نفسه ثم قبول الدعوة من حسابه.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر إنشاء الدعوة.")); }
+    finally { setBusy(false); }
+  }
+
+  async function acceptInvitation(invitationId: string) {
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: acceptError } = await supabase.rpc("accept_organization_invitation", { p_invitation_id: invitationId });
+      if (acceptError) throw acceptError;
+      await loadWorkspace(session.user.id);
+      setNotice("تم قبول الدعوة وإضافة حسابك إلى المؤسسة بنجاح.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر قبول الدعوة.")); }
+    finally { setBusy(false); }
+  }
+
+  async function revokeInvitation(invitationId: string) {
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: revokeError } = await supabase.rpc("revoke_organization_invitation", { p_invitation_id: invitationId });
+      if (revokeError) throw revokeError;
+      await loadWorkspace(session.user.id);
+      setNotice("تم إلغاء الدعوة.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر إلغاء الدعوة.")); }
     finally { setBusy(false); }
   }
 
@@ -190,6 +244,7 @@ export default function CommercialPortal() {
             </>
           ) : memberships.length === 0 ? (
             <><div className="kf-panel-heading"><span className="kf-eyebrow">إعداد مساحة العمل</span><h2>عرّفنا بمؤسستك</h2><p>سننشئ مساحة مستقلة ونفعّل لك تجربة مجانية لمدة 14 يومًا.</p></div>
+              {invitations.length > 0 && <div className="kf-invitation-panel"><h3>الدعوات الواردة إليك</h3>{invitations.map(inv => <article className="kf-invitation-row" key={inv.id}><span><b>{roleLabels[inv.role] || inv.role}</b><small>دعوة لمؤسسة · تنتهي {dateLabel(inv.expires_at)}</small></span><button className="kf-primary kf-invite-action" type="button" onClick={() => acceptInvitation(inv.id)} disabled={busy}>قبول الدعوة</button></article>)}</div>}
               <form className="kf-form" onSubmit={createOrganization}>
                 <label>الاسم القانوني للمؤسسة<input value={legalName} onChange={e=>setLegalName(e.target.value)} required minLength={2} maxLength={200} placeholder="اسم الشركة أو النشاط"/></label>
                 <label>الاسم الظاهر داخل النظام<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required minLength={2} maxLength={120} placeholder="مثال: شركة خالد للتجارة"/></label>
@@ -200,7 +255,10 @@ export default function CommercialPortal() {
           ) : (
             <><div className="kf-panel-heading"><span className="kf-eyebrow">مساحة العمل الخاصة بك</span><h2>أهلًا بعودتك</h2><p>تم تسجيل الدخول بنجاح. هذه المؤسسات المرتبطة بحسابك.</p></div>
               {isPlatformAdmin && <div className="kf-admin-note"><ShieldCheck/> حساب إدارة المنصة</div>}
-              <div className="kf-org-list">{organizations.map(org=>{const member=memberships.find(m=>m.organization_id===org.id);const sub=subscriptions[org.id];return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>الدور</span><b>{roleLabels[member?.role || ""] || member?.role}</b></div><div className="kf-org-meta"><span>الاشتراك</span><b>{sub?.status === "trialing" ? "فترة تجريبية" : sub?.status === "active" ? "نشط" : sub?.status || "غير محدد"}</b></div>{sub?.trial_ends_at && <div className="kf-org-meta"><span>نهاية التجربة</span><b>{dateLabel(sub.trial_ends_at)}</b></div>}<div className="kf-org-meta"><span>العملة</span><b>{org.default_currency}</b></div></article>;})}</div>
+              <div className="kf-org-list">{organizations.map(org=>{const member=memberships.find(m=>m.organization_id===org.id);const sub=subscriptions[org.id];return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>الدور</span><b>{roleLabels[member?.role || ""] || member?.role}</b></div><div className="kf-org-meta"><span>الاشتراك</span><b>{sub?.status === "trialing" ? "فترة تجريبية" : sub?.status === "active" ? "نشط" : sub?.status || "غير محدد"}</b></div>{sub?.trial_ends_at && <div className="kf-org-meta"><span>نهاية التجربة</span><b>{dateLabel(sub.trial_ends_at)}</b></div>}<div className="kf-org-meta"><span>العملة</span><b>{org.default_currency}</b></div>
+                {member?.role === "organization_owner" && <form className="kf-invite-form" onSubmit={(event)=>createInvitation(event,org.id)}><b>إضافة عضو للفريق</b><input type="email" value={inviteEmail} onChange={event=>setInviteEmail(event.target.value)} required placeholder="البريد الإلكتروني للعضو"/><select value={inviteRole} onChange={event=>setInviteRole(event.target.value as "accountant"|"operator"|"viewer")}><option value="accountant">محاسب</option><option value="operator">مشغّل</option><option value="viewer">مشاهد</option></select><button className="kf-primary" disabled={busy}>{busy ? "جارٍ إنشاء الدعوة…" : "إنشاء دعوة"}</button></form>}
+              </article>;})}</div>
+              {invitations.length > 0 && <div className="kf-invitation-panel"><h3>الدعوات المعلقة</h3>{invitations.map(inv => <article className="kf-invitation-row" key={inv.id}><span><b>{inv.invite_email}</b><small>{roleLabels[inv.role] || inv.role} · تنتهي {dateLabel(inv.expires_at)}</small></span>{memberships.some(m=>m.organization_id===inv.organization_id && m.role==="organization_owner") && <button className="kf-ghost" type="button" onClick={()=>revokeInvitation(inv.id)} disabled={busy}>إلغاء</button>}{inv.invite_email.toLowerCase()===session.user.email?.toLowerCase() && <button className="kf-primary kf-invite-action" type="button" onClick={()=>acceptInvitation(inv.id)} disabled={busy}>قبول الدعوة</button>}</article>)}</div>}
               {organizations.length === 0 && <p className="kf-muted">لا توجد مؤسسة متاحة لهذا الحساب حاليًا.</p>}
             </>
           )}

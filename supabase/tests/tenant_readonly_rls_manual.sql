@@ -8,13 +8,15 @@ values
 ('31000000-0000-4000-8000-000000000001','authenticated','authenticated','qa-tenant-a@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000002','authenticated','authenticated','qa-tenant-b@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000003','authenticated','authenticated','qa-tenant-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
-('31000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-tenant-support@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
+('31000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-tenant-support@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('31000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-tenant-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
 insert into public.organizations(id,legal_name,display_name) values
 ('41000000-0000-4000-8000-000000000001','QA Tenant A','QA Tenant A'),
 ('41000000-0000-4000-8000-000000000002','QA Tenant B','QA Tenant B');
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('41000000-0000-4000-8000-000000000001','31000000-0000-4000-8000-000000000001','organization_owner','active'),
-('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000002','viewer','active');
+('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000002','accountant','active'),
+('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000005','viewer','active');
 insert into public.platform_admins(user_id,role) values ('31000000-0000-4000-8000-000000000004','support');
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
 insert into public.projects(id,project_name,organization_id) values
@@ -33,7 +35,7 @@ do $$ begin
     insert into qa_tenant_results values ('owner_update_blocked',1);
   end;
 end $$;
-select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000005',true);
 insert into qa_tenant_results select 'viewer_reads_own_org_only',count(*)::int from public.projects;
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000003',true);
 insert into qa_tenant_results select 'outsider_reads_none',count(*)::int from public.projects;

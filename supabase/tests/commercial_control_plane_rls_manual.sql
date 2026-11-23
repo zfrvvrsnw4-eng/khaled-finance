@@ -52,6 +52,7 @@ insert into qa_results select 'outsider_visible_orgs',count(*)::int from public.
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 select public.create_customer_organization('QA Three Legal','QA Three Display');
 insert into qa_results select 'new_user_visible_after_onboarding',count(*)::int from public.organizations;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000006',true);
 do $ begin
   begin
     perform public.create_customer_organization('Unverified Legal','Unverified Org');
@@ -61,6 +62,7 @@ do $ begin
   end;
 end $;
 
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 insert into qa_results
 select 'new_user_has_14_day_trial',count(*)::int
 from public.subscriptions s

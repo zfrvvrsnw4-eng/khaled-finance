@@ -1,15 +1,17 @@
--- Tenant read-isolation regression test. Run ONLY on isolated development project.
--- Fixtures are rolled back at the end.
+-- Tenant isolation and scoped-write regression test. Run ONLY on isolated development project.
+-- All users, organizations, projects, and settlements are rolled back.
 begin;
 create temp table qa_tenant_results(test text primary key,result integer);
 grant insert,select on qa_tenant_results to authenticated;
+
 insert into auth.users(id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_sso_user,is_anonymous)
 values
 ('31000000-0000-4000-8000-000000000001','authenticated','authenticated','qa-tenant-a@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
-('31000000-0000-4000-8000-000000000002','authenticated','authenticated','qa-tenant-b@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('31000000-0000-4000-8000-000000000002','authenticated','authenticated','qa-tenant-b-accountant@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000003','authenticated','authenticated','qa-tenant-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-tenant-support@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-tenant-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
+
 insert into public.organizations(id,legal_name,display_name) values
 ('41000000-0000-4000-8000-000000000001','QA Tenant A','QA Tenant A'),
 ('41000000-0000-4000-8000-000000000002','QA Tenant B','QA Tenant B');
@@ -18,29 +20,97 @@ insert into public.organization_members(organization_id,user_id,role,status) val
 ('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000002','accountant','active'),
 ('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000005','viewer','active');
 insert into public.platform_admins(user_id,role) values ('31000000-0000-4000-8000-000000000004','support');
-select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
-insert into public.projects(id,project_name,organization_id) values
-('51000000-0000-4000-8000-000000000001','Tenant A private project','41000000-0000-4000-8000-000000000001');
-select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000002',true);
-insert into public.projects(id,project_name,organization_id) values
-('51000000-0000-4000-8000-000000000002','Tenant B private project','41000000-0000-4000-8000-000000000002');
+
+insert into qa_tenant_results
+select 'scoped_write_rpc_configuration',count(*)::int
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+where n.nspname='public' and p.proname in ('create_unit_installment_schedule','record_project_cost','record_unit_sale_receipt')
+  and p.prosecdef
+  and has_function_privilege('authenticated',p.oid,'EXECUTE')
+  and not has_function_privilege('anon',p.oid,'EXECUTE');
+insert into qa_tenant_results
+select 'internal_rpc_not_exposed',count(*)::int
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+where n.nspname='public' and p.proname in ('reverse_transaction_journal','prepare_project_settlement')
+  and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+  and not has_function_privilege('anon',p.oid,'EXECUTE');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
+insert into public.projects(id,project_name,description)
+values('51000000-0000-4000-8000-000000000001','Tenant A private project','created through tenant-scoped RLS');
+insert into public.people(id,full_name)
+values('61000000-0000-4000-8000-000000000001','QA Person A');
+insert into public.project_settlements(id,project_id,period_start,period_end)
+values('71000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','2026-01-01','2026-01-31');
 insert into qa_tenant_results select 'owner_reads_own_org_only',count(*)::int from public.projects;
+with changed as (
+  update public.projects set description='owner update allowed'
+  where id='51000000-0000-4000-8000-000000000001' returning 1
+)
+insert into qa_tenant_results select 'owner_updates_own_project',count(*)::int from changed;
+insert into qa_tenant_results select 'owner_reads_own_draft_settlement',count(*)::int
+from public.project_settlements where id='71000000-0000-4000-8000-000000000001';
+
+select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000002',true);
+insert into public.projects(id,project_name)
+values('51000000-0000-4000-8000-000000000002','Tenant B private project');
+
+select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
+with changed as (
+  update public.projects set project_name='cross-tenant attack'
+  where id='51000000-0000-4000-8000-000000000002' returning 1
+)
+insert into qa_tenant_results select 'owner_cross_tenant_update',count(*)::int from changed;
 do $$ begin
   begin
-    update public.projects set project_name='forbidden' where id='51000000-0000-4000-8000-000000000001';
-    insert into qa_tenant_results values ('owner_update_blocked',0);
+    perform private.require_financial_record_org('projects','51000000-0000-4000-8000-000000000002');
+    insert into qa_tenant_results values ('owner_cross_tenant_rpc_blocked',0);
   exception when insufficient_privilege then
-    insert into qa_tenant_results values ('owner_update_blocked',1);
+    insert into qa_tenant_results values ('owner_cross_tenant_rpc_blocked',1);
   end;
 end $$;
+do $$ begin
+  begin
+    insert into public.project_settlements(id,project_id,period_start,period_end,status)
+    values('71000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000001','2026-02-01','2026-02-28','approved');
+    insert into qa_tenant_results values ('owner_cannot_insert_approved_settlement',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('owner_cannot_insert_approved_settlement',1);
+  end;
+end $$;
+
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000005',true);
 insert into qa_tenant_results select 'viewer_reads_own_org_only',count(*)::int from public.projects;
+with changed as (
+  update public.projects set description='viewer forbidden'
+  where id='51000000-0000-4000-8000-000000000002' returning 1
+)
+insert into qa_tenant_results select 'viewer_update_blocked',count(*)::int from changed;
+do $$ begin
+  begin
+    insert into public.projects(id,project_name)
+    values('51000000-0000-4000-8000-000000000003','Viewer forbidden');
+    insert into qa_tenant_results values ('viewer_insert_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('viewer_insert_blocked',1);
+  end;
+end $$;
+
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000003',true);
 insert into qa_tenant_results select 'outsider_reads_none',count(*)::int from public.projects;
+do $$ begin
+  begin
+    perform private.require_current_organization();
+    insert into qa_tenant_results values ('outsider_write_context_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('outsider_write_context_blocked',1);
+  end;
+end $$;
+
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000004',true);
 insert into qa_tenant_results select 'platform_support_reads_no_finance',count(*)::int from public.projects;
+
 reset role;
 do $$
 declare failures text;
@@ -48,13 +118,22 @@ begin
  select string_agg(test||'='||result::text,', ' order by test) into failures
  from qa_tenant_results
  where result <> case test
+   when 'scoped_write_rpc_configuration' then 3
+   when 'internal_rpc_not_exposed' then 2
    when 'owner_reads_own_org_only' then 1
-   when 'owner_update_blocked' then 1
+   when 'owner_updates_own_project' then 1
+   when 'owner_reads_own_draft_settlement' then 1
+   when 'owner_cross_tenant_update' then 0
+   when 'owner_cross_tenant_rpc_blocked' then 1
+   when 'owner_cannot_insert_approved_settlement' then 1
    when 'viewer_reads_own_org_only' then 1
+   when 'viewer_update_blocked' then 0
+   when 'viewer_insert_blocked' then 1
    when 'outsider_reads_none' then 0
+   when 'outsider_write_context_blocked' then 1
    when 'platform_support_reads_no_finance' then 0
    else -1 end;
- if failures is not null then raise exception 'Tenant read isolation failed: %',failures; end if;
+ if failures is not null then raise exception 'Tenant isolation/write regression failed: %',failures; end if;
 end $$;
 select test,result,'PASS' status from qa_tenant_results order by test;
 rollback;

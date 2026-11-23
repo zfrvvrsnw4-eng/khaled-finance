@@ -1,6 +1,7 @@
 # Khaled Finance commercial v2 — development validation status
 
 Last verified: 2026-11-23  
+Latest reviewed commit: `caef66d4c91c17a9d6e4a4b67911582b61d21607`  
 Branch: `commercial-v2`  
 Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-eng/khaled-finance/pull/1) (draft)
 
@@ -19,6 +20,7 @@ Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-en
 - 59 organization-aware composite foreign keys are present.
 - Supabase Security Advisor: zero findings.
 - Supabase Health Advisor: zero findings.
+- The commercial migration-safety workflow's static scan passed for all 13 critical control-plane/security migrations: each is transaction-wrapped and none contains the prohibited destructive statements checked by the workflow.
 - Public views use invoker security; financial RPC implementations are held in the non-public `private` schema.
 - Direct DML on ledger tables is restricted to tenant-guarded RPCs; master-data updates use column-level grants.
 
@@ -76,8 +78,9 @@ All tests below passed against the development database using temporary users an
 
 ## Release gates still open
 
-- **Frontend build not verified:** GitHub Actions reports `startup_failure` before jobs start. Vercel reports a build-rate-limit failure. No successful production frontend build has been observed.
+- **Frontend build not verified:** the latest GitHub Actions run ended in `startup_failure` before jobs started. The latest Vercel status is `failure` and links to deployment logs; an earlier status explicitly reported deployment rate limiting. No successful frontend build has been observed.
 - Browser-based end-to-end testing is still required after a successful build.
+- Dashboard role labeling was corrected to display the actual organization role (owner/accountant/operator/viewer), rather than labeling every non-owner as an operator.
 - Paid plan names, limits, and EGP pricing have not been finalized.
 - Payment collection, renewal, refunds, and automated billing-provider webhooks are not implemented; the platform dashboard remains read-only.
 - Invitation email delivery is not integrated; invitation creation/acceptance logic is database-tested.

@@ -22,3 +22,5 @@
 @media(max-width:900px){.app-shell[dir="ltr"] .sidebar{left:-280px;right:auto}.app-shell[dir="ltr"] .sidebar.open{left:0}.app-shell[dir="ltr"] .main-area{margin-left:0}}
 
 .statement-details{margin-top:14px;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px}.statement-details summary{cursor:pointer;font-weight:700}.statement-list{display:grid;gap:8px;margin-top:12px}.statement-list .status-row{align-items:flex-start;gap:12px}.statement-list .status-row>div:first-child{display:grid;gap:4px;min-width:0}.statement-list .status-row small{display:block;overflow-wrap:anywhere}.statement-amount{text-align:left;white-space:nowrap;display:grid;gap:3px}
+
+.read-only-banner{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:12px 14px;border:1px solid #dce7ed;border-radius:12px;background:#f5f9fb;color:#36596c;font-size:13px}.read-only-mode .page-content form{pointer-events:none;opacity:.58}.read-only-mode .page-content button.primary,.read-only-mode .page-content button.secondary{pointer-events:none;opacity:.45}

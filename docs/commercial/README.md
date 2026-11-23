@@ -15,8 +15,12 @@
 - Current client reads VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and uses the public anon/publishable client only.
 - Existing app includes projects, people, investment agreements, settlements, accounts, transactions, journal, reports, and real-estate workflows.
 - Existing production schema has RLS enabled on all 28 public tables, but current policies authorize by a global owner/operator profile role and do not provide organization-level tenant isolation.
-- Existing business tables do not yet consistently carry organization_id/tenant_id. Do not enable public customer registration against this schema.
+- Existing business tables do not yet consistently carry organization_id/tenant_id. The legacy accounting app is therefore still not tenant-safe and is not exposed through the new SaaS onboarding route.
 - Production currently contains live financial records. No commercial schema changes or test writes are authorized on production.
+- Isolated Supabase development project created and verified ACTIVE_HEALTHY: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), created at $0/month.
+- The first commercial control-plane migration and a security-hardening migration are applied only to that development project. Eight control-plane tables exist with RLS enabled; the 14-day trial plan is seeded.
+- The public helper functions were moved into the non-exposed `private` schema. The remaining `public.create_customer_organization` SECURITY DEFINER RPC is intentionally callable by authenticated users only and is the sole security-advisor warning at this stage.
+- A first Arabic-first responsive SaaS signup/login and organization-onboarding portal is available at `/saas`. It uses the configured Supabase project from environment variables; preview/development deployment variables must point to the isolated development project, never production.
 
 ## Non-negotiable safety rules
 1. Never weaken or bypass existing financial invariants to add SaaS features.
@@ -40,16 +44,9 @@
 - Tenant data plane: organization memberships, projects, people, agreements, accounts, transactions, journals, settlements, real-estate records, and tenant-scoped audit records.
 
 ## Proposed data model (design only; not applied)
-- organizations(id, legal_name, display_name, country_code, default_currency, timezone, status, created_at)
-- organization_members(id, organization_id, user_id, role, status, created_at); unique(organization_id,user_id)
-- platform_admins(user_id, role, created_at); platform Owner access must be allowlisted and separately audited
-- subscription_plans(id, code, name, interval, price_minor, currency, limits, features, active)
-- subscriptions(id, organization_id, plan_id, status, trial_started_at, trial_ends_at, current_period_start, current_period_end, cancel_at_period_end, provider, provider_customer_id, provider_subscription_id)
-- billing_events(id, organization_id, provider, provider_event_id, event_type, payload_hash, processed_at); unique(provider,provider_event_id)
-- organization_settings(organization_id, settings jsonb, updated_at)
-- platform_audit_logs(id, actor_user_id, action, target_type, target_id, metadata, created_at)
+- organizations, organization_members, platform_admins, subscription_plans, subscriptions, billing_events, organization_settings, and platform_audit_logs are now created on the isolated development database. See `supabase/migrations/20261123145243_commercial_control_plane.sql` and `supabase/migrations/20261123145354_commercial_security_hardening.sql`.
 
-All tenant-owned business tables will receive a non-null organization_id after a staged backfill. Foreign keys between tenant-owned records should include organization_id where practical, e.g. (organization_id, project_id) references projects(organization_id,id). Existing globally unique IDs do not alone prove tenant ownership.
+All legacy tenant-owned business tables still require a staged organization_id migration and verified backfill. Foreign keys between tenant-owned records should include organization_id where practical, e.g. (organization_id, project_id) references projects(organization_id,id). Existing globally unique IDs do not alone prove tenant ownership.
 
 ## Authorization model
 - Platform Owner: access to control-plane administration only; customer financial data is not automatically visible. Any exceptional support access must be time-bound, reason-coded, approved, and audited.
@@ -73,7 +70,7 @@ All tenant-owned business tables will receive a non-null organization_id after a
 ### Gate 0 — Baseline and safe development
 - Create isolated Git branch (done: commercial-v2).
 - Inventory all tables, columns, foreign keys, policies, views, triggers, RPCs, grants, auth flows, environment variables, and deployment workflows.
-- Obtain an isolated database for development. Supabase production branches are unavailable on the current plan; local Supabase/Docker or a separately approved project is required.
+- Obtain an isolated database for development (done: `khaled-finance-commercial-dev`, $0/month).
 - Add repeatable build, lint, typecheck, and test commands; preserve lockfile.
 
 ### Gate 1 — Tenant model and migration rehearsal
@@ -111,7 +108,9 @@ All tenant-owned business tables will receive a non-null organization_id after a
 - Pilot with 5–10 consenting organizations before public launch.
 
 ## Immediate next tasks
-1. Complete a structured inventory of production schema objects and application queries on read-only access.
-2. Set up an isolated local Supabase environment or obtain explicit approval for a separate paid development project.
-3. Add migration and test scaffolding on commercial-v2 only.
-4. Implement the tenant model in the isolated database, then migrate one legacy organization in a rehearsal copy.
+1. Complete the production schema/application inventory and reconcile it with the existing financial workflows.
+2. Complete tenant_id/organization_id design for every financial, project, investor, real-estate, settlement, journal, and audit table.
+3. Implement and test cross-tenant RLS, composite foreign keys, RPC authorization, and role isolation in the isolated development project.
+4. Build a repeatable financial-data backfill and reconciliation rehearsal before connecting the legacy app to the commercial tenant model.
+5. Bootstrap the platform Owner allowlist only after confirming the correct Auth account; do not infer or create a guessed email.
+6. Finish the platform admin console, member invitations, billing lifecycle, exports, and desktop/offline sync before any commercial release.

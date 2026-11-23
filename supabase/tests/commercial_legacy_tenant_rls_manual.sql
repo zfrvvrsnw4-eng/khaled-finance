@@ -80,6 +80,7 @@ end $qa$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000001","email":"tenant-owner-a@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000001"}',true);
 insert into tenant_qa select 'owner_a_projects',count(*)::int,1 from public.projects;
 insert into tenant_qa select 'owner_a_transactions',count(*)::int,1 from public.transactions;
 insert into tenant_qa select 'owner_a_audit_logs',count(*)::int,1 from public.audit_logs;
@@ -107,6 +108,7 @@ insert into tenant_qa select 'viewer_a_audit_logs_hidden',count(*)::int,0 from p
 
 select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000005',true);
 select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000005","email":"tenant-owner-b@kfinvalid.test"}',true);
+select set_config('request.headers','{"x-organization-id":"71000000-0000-4000-8000-000000000002"}',true);
 insert into tenant_qa select 'owner_b_projects',count(*)::int,1 from public.projects;
 insert into tenant_qa select 'owner_b_transactions',count(*)::int,1 from public.transactions;
 insert into tenant_qa select 'owner_b_audit_logs',count(*)::int,1 from public.audit_logs;

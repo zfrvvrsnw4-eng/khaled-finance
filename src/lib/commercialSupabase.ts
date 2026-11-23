@@ -1,0 +1,21 @@
+import { createClient } from "@supabase/supabase-js";
+
+const DEVELOPMENT_PROJECT_REF = "buvaukrdvsxvfynwyoku";
+const DEVELOPMENT_SUPABASE_URL = "https://buvaukrdvsxvfynwyoku.supabase.co";
+// Supabase anon key is a public browser key. Row-level security remains the security boundary.
+const DEVELOPMENT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1dmF1a3JkdnN4dmZ5bnd5b2t1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NDIzMDEsImV4cCI6MjExMTAxODMwMX0._Pt3amQ-okrYzwQTTY-57qREb0quN6IsxNeYjroq2_A";
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || DEVELOPMENT_SUPABASE_URL;
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEVELOPMENT_SUPABASE_ANON_KEY;
+
+function resolveProjectRef(url: string) {
+  try {
+    return new URL(url).hostname.split(".")[0];
+  } catch {
+    return "";
+  }
+}
+
+export const isCommercialDevProject = resolveProjectRef(supabaseUrl) === DEVELOPMENT_PROJECT_REF;
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
+export const supabase = isSupabaseConfigured ? createClient(supabaseUrl, supabaseKey) : null;

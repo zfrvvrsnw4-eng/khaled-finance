@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "../types/commercial-database.types";
 
 const DEVELOPMENT_PROJECT_REF = "buvaukrdvsxvfynwyoku";
 const DEVELOPMENT_SUPABASE_URL = "https://buvaukrdvsxvfynwyoku.supabase.co";
@@ -20,5 +21,5 @@ export const isCommercialDevProject = resolveProjectRef(supabaseUrl) === DEVELOP
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
 // Never even create a client when an environment override points to production.
 export const supabase = isSupabaseConfigured && isCommercialDevProject
-  ? createClient(supabaseUrl, supabaseKey)
+  ? createClient<Database>(supabaseUrl, supabaseKey)
   : null;

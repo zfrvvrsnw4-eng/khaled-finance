@@ -1,0 +1,89 @@
+-- Manual RLS and onboarding regression test.
+-- Run ONLY on the isolated development project. Every fixture is rolled back.
+begin;
+create temp table qa_results(test text primary key, result integer);
+grant insert, select on qa_results to authenticated;
+
+insert into auth.users(id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_sso_user,is_anonymous)
+values
+('30000000-0000-4000-8000-000000000001','authenticated','authenticated','qa-owner@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('30000000-0000-4000-8000-000000000002','authenticated','authenticated','qa-accountant@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('30000000-0000-4000-8000-000000000003','authenticated','authenticated','qa-operator@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('30000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('30000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
+
+insert into public.organizations(id,legal_name,display_name) values
+('40000000-0000-4000-8000-000000000001','QA Tenant A','Tenant A'),
+('40000000-0000-4000-8000-000000000002','QA Tenant B','Tenant B');
+
+insert into public.organization_members(organization_id,user_id,role,status) values
+('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','organization_owner','active'),
+('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002','accountant','active'),
+('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000003','operator','active'),
+('40000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000004','viewer','active');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+insert into qa_results select 'owner_visible_orgs',count(*)::int from public.organizations;
+with changed as (update public.organizations set display_name='Owner update' where id='40000000-0000-4000-8000-000000000001' returning 1)
+insert into qa_results select 'owner_update_own_org',count(*)::int from changed;
+with changed as (update public.organizations set display_name='Cross tenant attack' where id='40000000-0000-4000-8000-000000000002' returning 1)
+insert into qa_results select 'owner_cross_tenant_update',count(*)::int from changed;
+
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000002',true);
+insert into qa_results select 'accountant_visible_orgs',count(*)::int from public.organizations;
+with changed as (update public.organizations set display_name='Accountant update' where id='40000000-0000-4000-8000-000000000001' returning 1)
+insert into qa_results select 'accountant_org_update',count(*)::int from changed;
+with changed as (update public.organization_members set status='suspended' where organization_id='40000000-0000-4000-8000-000000000001' and user_id='30000000-0000-4000-8000-000000000001' returning 1)
+insert into qa_results select 'accountant_membership_admin',count(*)::int from changed;
+
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
+insert into qa_results select 'operator_visible_orgs',count(*)::int from public.organizations;
+
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000004',true);
+insert into qa_results select 'viewer_visible_orgs',count(*)::int from public.organizations;
+with changed as (update public.organizations set display_name='Viewer update' where id='40000000-0000-4000-8000-000000000002' returning 1)
+insert into qa_results select 'viewer_org_update',count(*)::int from changed;
+
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000005',true);
+insert into qa_results select 'outsider_visible_orgs',count(*)::int from public.organizations;
+
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
+select public.create_customer_organization('QA Three Legal','QA Three Display');
+insert into qa_results select 'new_user_visible_after_onboarding',count(*)::int from public.organizations;
+insert into qa_results
+select 'new_user_has_14_day_trial',count(*)::int
+from public.subscriptions s
+join public.organizations o on o.id=s.organization_id
+where s.status='trialing' and s.trial_ends_at=s.trial_started_at + interval '14 days';
+
+reset role;
+
+do $$
+declare failures text;
+begin
+  select string_agg(test || '=' || result::text, ', ' order by test)
+  into failures
+  from qa_results
+  where result <> case test
+    when 'owner_visible_orgs' then 1
+    when 'owner_update_own_org' then 1
+    when 'owner_cross_tenant_update' then 0
+    when 'accountant_visible_orgs' then 1
+    when 'accountant_org_update' then 0
+    when 'accountant_membership_admin' then 0
+    when 'operator_visible_orgs' then 1
+    when 'viewer_visible_orgs' then 1
+    when 'viewer_org_update' then 0
+    when 'outsider_visible_orgs' then 0
+    when 'new_user_visible_after_onboarding' then 1
+    when 'new_user_has_14_day_trial' then 1
+    else -1
+  end;
+  if failures is not null then
+    raise exception 'Commercial RLS regression failed: %', failures;
+  end if;
+end $$;
+
+select test, result, 'PASS' as status from qa_results order by test;
+rollback;

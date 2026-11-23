@@ -68,6 +68,21 @@ For every RPC and trigger function:
 
 The control-plane RLS test does not certify these legacy financial RPCs. Production has 46 public functions, including 21 SECURITY DEFINER functions and two overloads of `record_and_post_transaction`; all require tenant authorization review before customer data-plane access is enabled. Their schema-only definitions are preserved in `supabase/baseline/010_functions_*.sql`.
 
+## Current isolated development status (2026-11-23)
+
+The development project now contains the full legacy schema snapshot and the first tenant-isolation layer. This is separate from production; production still has zero `organization_id` columns.
+
+- 28 legacy financial tables; 5 security-invoker views; 46 copied legacy functions; 20 copied triggers.
+- 27 business tables now have `organization_id NOT NULL`; `user_profiles` remains a global identity/profile table and is intentionally inaccessible to customer browser roles.
+- 86 tenant-related foreign keys: 27 organization foreign keys plus 59 same-organization composite foreign keys.
+- 27 unique indexes on `(organization_id,id)`.
+- 27 tenant read policies; authenticated users have SELECT only. Direct INSERT/UPDATE/DELETE is not granted.
+- Legacy financial RPC functions are not callable by authenticated browser users until individually adapted and tested for tenant authorization.
+- RLS tests passed for owners, accountants, operators, viewers, a second tenant, and an unrelated user; cross-tenant project/account foreign keys were rejected.
+- No production rows or production schema changes were made. The development legacy tables are empty.
+
+This is a deliberately read-only stage. It is not yet safe to enable financial writes or expose the old application.
+
 ## Required rehearsal checks
 
 - Row counts before and after for all 28 tables.

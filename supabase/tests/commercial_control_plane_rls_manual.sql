@@ -12,13 +12,16 @@ values
 ('30000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('30000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('30000000-0000-4000-8000-000000000006','authenticated','authenticated','qa-unverified@kfinvalid.test',null,'{}','{}',now(),now(),false,false),
-('30000000-0000-4000-8000-000000000007','authenticated','authenticated','qa-platform-admin@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
+('30000000-0000-4000-8000-000000000007','authenticated','authenticated','qa-platform-admin@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
+('30000000-0000-4000-8000-000000000008','authenticated','authenticated','qa-platform-support@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
 
 insert into public.organizations(id,legal_name,display_name) values
 ('40000000-0000-4000-8000-000000000001','QA Tenant A','Tenant A'),
 ('40000000-0000-4000-8000-000000000002','QA Tenant B','Tenant B');
 
-insert into public.platform_admins(user_id,role) values ('30000000-0000-4000-8000-000000000007','owner');
+insert into public.platform_admins(user_id,role) values
+('30000000-0000-4000-8000-000000000007','owner'),
+('30000000-0000-4000-8000-000000000008','support');
 
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','organization_owner','active'),
@@ -71,6 +74,14 @@ insert into qa_results select 'platform_admin_self_row',count(*)::int from publi
 with changed as (update public.organizations set status='suspended' where id='40000000-0000-4000-8000-000000000001' returning 1)
 insert into qa_results select 'platform_admin_update_org',count(*)::int from changed;
 
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000008',true);
+insert into qa_results select 'support_visible_orgs',count(*)::int from public.organizations;
+with changed as (update public.organizations set status='active' where id='40000000-0000-4000-8000-000000000002' returning 1)
+insert into qa_results select 'support_update_org_blocked',count(*)::int from changed;
+insert into qa_results select 'support_can_read_subscriptions',count(*)::int from public.subscriptions;
+with changed as (update public.subscriptions set status='expired' where status='trialing' returning 1)
+insert into qa_results select 'support_subscription_update_blocked',count(*)::int from changed;
+
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 insert into qa_results
 select 'new_user_has_14_day_trial',count(*)::int
@@ -103,6 +114,10 @@ begin
     when 'platform_admin_visible_orgs' then 3
     when 'platform_admin_self_row' then 1
     when 'platform_admin_update_org' then 1
+    when 'support_visible_orgs' then 3
+    when 'support_update_org_blocked' then 0
+    when 'support_can_read_subscriptions' then 1
+    when 'support_subscription_update_blocked' then 0
     else -1
   end;
   if failures is not null then

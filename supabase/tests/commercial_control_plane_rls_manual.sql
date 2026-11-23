@@ -76,7 +76,7 @@ begin
     when 'viewer_visible_orgs' then 1
     when 'viewer_org_update' then 0
     when 'outsider_visible_orgs' then 0
-    when 'new_user_visible_after_onboarding' then 1
+    when 'new_user_visible_after_onboarding' then 2
     when 'new_user_has_14_day_trial' then 1
     else -1
   end;

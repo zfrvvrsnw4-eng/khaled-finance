@@ -1,0 +1,1 @@
+-- Correction: opening equity account lookup must be tenant-scoped.

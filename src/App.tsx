@@ -36,7 +36,7 @@ const navItems = [
 export default function App({ organizationId, organizationRole, organizationName, fullName, onExit }: AppProps) {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [section, setSection] = useState<Section>("home");
   const [language, setLanguage] = useState<"ar" | "en">(() => (localStorage.getItem("kf-language") === "en" ? "en" : "ar"));

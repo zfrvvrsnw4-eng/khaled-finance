@@ -545,7 +545,7 @@ export default function App({ organizationId, organizationRole, organizationName
   }
 
   async function recordInvestorPayout(allocation: Record<string, any>) {
-    if (!supabase || profile?.role !== "owner" || allocation.party_type !== "investor") return;
+    if (!supabase || profile?.role !== "owner" || allocation.party_type !== "investor" || !settlementDetailId) return;
     const amount = Number(payoutAmount);
     if (!payoutRequestId) {
       setSettlementActionError("تعذر إنشاء رقم آمن لطلب الصرف؛ أغلق النموذج وافتحه مرة أخرى.");
@@ -584,7 +584,7 @@ export default function App({ organizationId, organizationRole, organizationName
   }
 
   async function reverseInvestorPayout(payment: Record<string, any>) {
-    if (!supabase || profile?.role !== "owner" || payment.status !== "completed") return;
+    if (!supabase || profile?.role !== "owner" || payment.status !== "completed" || !settlementDetailId) return;
     const reason = window.prompt("اكتب سبب عكس عملية الصرف (3 أحرف على الأقل):");
     if (reason === null) return;
     if (reason.trim().length < 3) {

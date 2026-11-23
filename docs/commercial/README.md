@@ -20,7 +20,7 @@
 - Isolated Supabase development project created and verified ACTIVE_HEALTHY: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), created at $0/month.
 - The first commercial control-plane, security-hardening, and verified-email onboarding migrations are applied only to that development project. Eight control-plane tables exist with RLS enabled; the 14-day trial plan is seeded. The organization-creation RPC requires an authenticated, email-confirmed user.
 - The public helper functions were moved into the non-exposed `private` schema. The remaining `public.create_customer_organization` SECURITY DEFINER RPC is intentionally callable by authenticated users only and is the sole security-advisor warning at this stage.
-- An Arabic-first responsive SaaS signup/login and organization-onboarding portal is the default entry point on this branch. It uses the configured Supabase project from environment variables and contains a hard project-ref guard that disables all portal operations unless the URL resolves to the isolated development project `buvaukrdvsxvfynwyoku`; this prevents accidental registration or writes against production.
+- An Arabic-first responsive SaaS signup/login and organization-onboarding portal is the default entry point on this branch. A read-only platform-owner overview displays organizations and subscription status after the allowlisted Owner signs in. It uses the configured Supabase project from environment variables and contains a hard project-ref guard that disables all portal operations unless the URL resolves to the isolated development project `buvaukrdvsxvfynwyoku`; this prevents accidental registration or writes against production.
 
 ## Non-negotiable safety rules
 1. Never weaken or bypass existing financial invariants to add SaaS features.
@@ -112,5 +112,5 @@ All legacy tenant-owned business tables still require a staged organization_id m
 2. Complete tenant_id/organization_id design for every financial, project, investor, real-estate, settlement, journal, and audit table.
 3. Implement and test cross-tenant RLS, composite foreign keys, RPC authorization, and role isolation in the isolated development project.
 4. Build a repeatable financial-data backfill and reconciliation rehearsal before connecting the legacy app to the commercial tenant model.
-5. Bootstrap the platform Owner allowlist only after confirming the correct Auth account; do not infer or create a guessed email.
+5. Bootstrap the platform Owner allowlist only after the intended owner signs up and verifies email in the dev project; use the guarded example `supabase/ops/bootstrap_platform_owner.sql.example` with the confirmed email. Do not infer or create a guessed email.
 6. Finish the platform admin console, member invitations, billing lifecycle, exports, and desktop/offline sync before any commercial release.

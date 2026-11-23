@@ -34,14 +34,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Ensure commercial migration is additive and never auto-applied
+      - name: Ensure commercial migrations are additive and never auto-applied
         shell: bash
         run: |
           set -euo pipefail
-          test -f supabase/migrations/202611230001_commercial_control_plane.sql
-          grep -qi '^begin;' supabase/migrations/202611230001_commercial_control_plane.sql
-          grep -qi '^commit;' supabase/migrations/202611230001_commercial_control_plane.sql
-          if grep -Eiq 'drop[[:space:]]+(table|schema)|truncate[[:space:]]+|delete[[:space:]]+from[[:space:]]+public\.' supabase/migrations/202611230001_commercial_control_plane.sql; then
-            echo "Destructive SQL detected in initial commercial migration."
+          mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*commercial*.sql' | sort)
+          if [ "${#migrations[@]}" -lt 2 ]; then
+            echo "Expected the control-plane and hardening migrations."
             exit 1
           fi
+          for migration in "${migrations[@]}"; do
+            grep -qi '^begin;' "$migration"
+            grep -qi '^commit;' "$migration"
+            if grep -Eiq 'drop[[:space:]]+(table|schema)|truncate[[:space:]]+|delete[[:space:]]+from[[:space:]]+public\.' "$migration"; then
+              echo "Destructive SQL detected in $migration."
+              exit 1
+            fi
+          done

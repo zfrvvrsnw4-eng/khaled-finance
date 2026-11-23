@@ -24,9 +24,13 @@ function friendlyError(message: string) {
 }
 
 const SAFE_DEV_PROJECT_REF = "buvaukrdvsxvfynwyoku";
-const configuredProjectRef = import.meta.env.VITE_SUPABASE_URL
-  ? new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split(".")[0]
-  : "";
+const configuredProjectRef = (() => {
+  try {
+    return new URL(import.meta.env.VITE_SUPABASE_URL || "").hostname.split(".")[0];
+  } catch {
+    return "";
+  }
+})();
 
 export default function CommercialPortal() {
   const [session, setSession] = useState<any>(null);

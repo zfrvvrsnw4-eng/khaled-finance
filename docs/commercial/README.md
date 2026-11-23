@@ -14,10 +14,11 @@
 - Production project `Khaled Finance` (`vfjplrmaduoxhgpcwtsr`) remains unchanged. No production schema writes, production test rows, or customer-data exports were performed.
 - Isolated development project: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), status verified healthy.
 - Commercial control plane contains nine RLS-protected tables: organizations, memberships, platform admins, plans, subscriptions, billing events, organization settings, platform audit logs, and organization invitations. Trial is 14 days and invitation expiry is seven days. Email delivery for invitations is still manual until a provider is configured.
-- The complete legacy financial schema has been reconstructed in development from schema metadata only: 28 financial tables, 66 original foreign keys, 59 additional indexes, 46 public function definitions, 20 triggers, and five reporting views. No production row data was copied.
-- Added nullable `organization_id` to 27 tenant-owned financial tables (global `user_profiles` is intentionally not tenant-owned), organization indexes, and 59 composite foreign keys. A database trigger derives child scope from parent records and rejects mismatched or unauthorized tenant references. Columns remain nullable until a rehearsed backfill is completed.
-- Active organization context is sent as `x-organization-id` and validated against active database membership. Read policies are scoped to that organization; write policies distinguish owner/accountant/operator from viewer. Audit-log visibility is restricted to owner/accountant.
-- Customer-facing financial RPC implementations that require SECURITY DEFINER are stored in the non-exposed `private` schema behind SECURITY INVOKER wrappers in `public`. Internal reversal helpers are not callable by clients. The latest development Supabase security advisor scan returned zero findings.
+- The complete legacy financial schema has been reconstructed in development from schema metadata only: 28 financial tables, five reporting views, 20 original business triggers, 46 legacy financial function implementations, and the existing index/constraint definitions. No production row data was copied.
+- All 27 tenant-owned financial tables have `organization_id NOT NULL`, tenant-aware composite foreign keys, and parent-derived organization-scope validation. `user_profiles` remains a global identity table with self-read-only access. The empty development schema has no legacy customer rows, so no production backfill has been performed.
+- Active organization context is sent as `x-organization-id` and validated against active database membership. Tenant SELECT policies cover all 27 financial tables; audit-log visibility is restricted to owner/accountant. Scoped master-data writes are enabled only through role-specific RLS policies and grants. Ledger, journal, cost, receipt, and settlement mutations remain behind guarded RPCs or narrowly scoped draft creation.
+- The 18 customer-facing financial RPC implementations are stored in the non-exposed `private` schema behind SECURITY INVOKER wrappers in `public`; the internal journal reversal helper and legacy settlement-preparation RPC are not callable by clients. The latest development Supabase security advisor scan returned zero findings. The performance advisor reports unused indexes because the isolated development database is empty; do not remove them before workload testing.
+- Ten manual regression suites have been run on development: 95 checks passed, covering control-plane roles, invitations, organization context, tenant RLS, composite foreign keys, financial RPC authorization, and scoped writes. All fixtures were rolled back.
 - The Arabic-first portal now opens the existing financial application inside the selected organization workspace and passes the organization role. The app uses the same guarded development client and selected-organization request context; no service-role key is present in the browser.
 - The financial data plane in development is still an empty schema rehearsal, not a migrated copy of the production ledger. Full financial-data backfill, balance reconciliation, end-to-end workflow coverage, production backup verification, and deployment verification remain release gates.
 - Enable Supabase Auth email confirmations and leaked-password protection in project Auth settings before public launch; those dashboard-level settings are not changed by the database migrations.
@@ -46,10 +47,10 @@
 
 ## Tenant data model and migration state
 - The control-plane schema is applied only to the isolated development project. The exact migration history is preserved under `supabase/migrations/`.
-- The 27 tenant-owned legacy tables now have nullable `organization_id`, unique `(organization_id,id)` keys, and 59 composite foreign keys for same-organization references.
-- Parent-derived organization propagation is implemented for projects, people, accounts, transactions, journals, settlements, project costs, and real-estate records. Cross-tenant relationship tests reject mismatched project/person/account/transaction/journal references.
-- RLS read policies are scoped to the selected organization. Supported master-data write policies and scoped financial RPCs are enabled in development; ledger tables remain protected from direct client writes.
-- Do not make `organization_id` NOT NULL or import any production rows until the legacy organization, owner identity, backup/restore path, complete relationship backfill, and accounting reconciliation are rehearsed and approved.
+- The 27 tenant-owned legacy tables now have `organization_id NOT NULL`, unique `(organization_id,id)` keys, and 59 composite foreign keys for same-organization references. The development schema is empty; this is a schema rehearsal, not a production data migration.
+- Parent-derived organization propagation and cross-tenant validation are implemented for projects, people, accounts, transactions, journals, settlements, project costs, and real-estate records. Regression tests reject mismatched project/person/account/transaction/journal references.
+- RLS read policies are scoped to the selected organization. Supported master-data write policies and scoped financial RPCs are enabled in development; ledger tables remain protected from direct client writes. The private implementations are reached only through public invoker wrappers.
+- Production remains unchanged. Before any production data migration, rehearse the legacy organization assignment, owner identity, verified backup/restore path, full relationship backfill, trial-balance reconciliation, investor balances, settlement totals, and closure payables.
 
 ## Authorization model
 - Platform Owner: access to control-plane administration only; customer financial data is not automatically visible. Any exceptional support access must be time-bound, reason-coded, approved, and audited.
@@ -74,7 +75,7 @@
 - Create isolated Git branch (done: commercial-v2).
 - Inventory all tables, columns, foreign keys, policies, views, triggers, RPCs, grants, auth flows, environment variables, and deployment workflows.
 - Obtain an isolated database for development (done: `khaled-finance-commercial-dev`, $0/month).
-- Add repeatable build, lint, typecheck, and test commands; preserve lockfile.
+- Add repeatable build, lint, typecheck, and test commands; preserve lockfile. The current GitHub Actions runs are failing at runner startup before jobs begin, so CI is not yet a verified release gate.
 
 ### Gate 1 — Tenant model and migration rehearsal
 - Build organizations and membership model in isolated database.
@@ -111,10 +112,9 @@
 - Pilot with 5–10 consenting organizations before public launch.
 
 ## Immediate next tasks
-1. Complete the production schema/application inventory and reconcile it with the existing financial workflows (schema-only table/function/view/index baseline is now present in dev; grants and legacy RLS policy inventory remain to verify).
-2. Finish organization_id propagation through every financial RPC, trigger, audit record, and frontend write path; 27 tenant-owned tables now have nullable organization scope columns.
-3. Implement tenant-scoped RLS policies and verify role-specific SELECT/INSERT/UPDATE/DELETE plus cross-tenant RPC abuse cases. Composite FK checks are in place and a cross-tenant agreement insertion was rejected.
-4. Build a repeatable financial-data backfill and reconciliation rehearsal before connecting the legacy app to the commercial tenant model.
-5. Finish the invitation email delivery workflow (the current portal creates pending invitations; the owner must notify the invitee separately until a verified email provider is connected).
-6. Bootstrap the platform Owner allowlist only after the intended owner signs up and verifies email in the dev project; use the guarded example `supabase/ops/bootstrap_platform_owner.sql.example` with the confirmed email. Do not infer or create a guessed email.
-7. Finish the platform admin console, billing lifecycle, exports, and desktop/offline sync before any commercial release.
+1. Complete end-to-end tests for every financial workflow in the actual React workspace, including transaction reversals, settlements, project closure, investor payments, and real-estate receipts/installments.
+2. Rehearse a full production-to-development data backfill with record counts, composite-FK validation, trial-balance reconciliation, investor balances, settlement totals, and closure payables. No production rows have been copied.
+3. Repair the GitHub Actions runner-startup failure and add repeatable typecheck/build/test gates; the latest Actions runs have no jobs or code-level logs.
+4. Finish invitation email delivery (the portal creates pending invitations; the owner must notify invitees separately until a verified provider is connected).
+5. Bootstrap the platform Owner allowlist only after the intended owner signs up and verifies email in development; use `supabase/ops/bootstrap_platform_owner.sql.example` with the confirmed email. Do not infer or create a guessed email.
+6. Complete the platform admin actions, billing lifecycle, exports, Auth hardening, and desktop/offline sync before any commercial release.

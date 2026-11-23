@@ -1,0 +1,48 @@
+name: Commercial v2 checks
+
+on:
+  push:
+    branches: [commercial-v2]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commercial-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript and production build
+        run: npm run build
+
+  migration-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Ensure commercial migration is additive and never auto-applied
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f supabase/migrations/202611230001_commercial_control_plane.sql
+          grep -qi '^begin;' supabase/migrations/202611230001_commercial_control_plane.sql
+          grep -qi '^commit;' supabase/migrations/202611230001_commercial_control_plane.sql
+          if grep -Eiq 'drop[[:space:]]+(table|schema)|truncate[[:space:]]+|delete[[:space:]]+from[[:space:]]+public\.' supabase/migrations/202611230001_commercial_control_plane.sql; then
+            echo "Destructive SQL detected in initial commercial migration."
+            exit 1
+          fi

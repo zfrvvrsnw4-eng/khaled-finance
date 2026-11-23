@@ -1,6 +1,7 @@
 -- Run ONLY against khaled-finance-commercial-dev. All fixture rows roll back.
 begin;
 create temp table org_propagation_qa(test text primary key,passed boolean not null);
+grant insert,select on org_propagation_qa to service_role;
 insert into auth.users(id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_sso_user,is_anonymous)
 values
 ('52000000-0000-4000-8000-000000000001','authenticated','authenticated','prop-owner@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),

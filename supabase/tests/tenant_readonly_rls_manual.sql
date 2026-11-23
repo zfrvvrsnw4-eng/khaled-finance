@@ -62,38 +62,38 @@ values('63000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000
 insert into qa_tenant_results select 'accountant_creates_unit_and_sale',count(*)::int from public.unit_sales where id='63000000-0000-4000-8000-000000000001';
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
-do $ begin
+do $qa$ begin
   begin
     perform public.create_unit_installment_schedule('63000000-0000-4000-8000-000000000001',3,current_date);
     insert into qa_tenant_results values ('cross_tenant_installment_rpc_blocked',0);
   exception when insufficient_privilege then
     insert into qa_tenant_results values ('cross_tenant_installment_rpc_blocked',1);
   end;
-end $;
-do $ begin
+end $qa$;
+do $qa$ begin
   begin
     perform public.record_project_cost('51000000-0000-4000-8000-000000000002','land',100,now(),'QA cross tenant',null,'81000000-0000-4000-8000-000000000001');
     insert into qa_tenant_results values ('cross_tenant_project_cost_rpc_blocked',0);
   exception when insufficient_privilege then
     insert into qa_tenant_results values ('cross_tenant_project_cost_rpc_blocked',1);
   end;
-end $;
-do $ begin
+end $qa$;
+do $qa$ begin
   begin
     perform public.record_unit_sale_receipt('63000000-0000-4000-8000-000000000001',null,100,now(),null,null,'82000000-0000-4000-8000-000000000001');
     insert into qa_tenant_results values ('cross_tenant_sale_receipt_rpc_blocked',0);
   exception when insufficient_privilege then
     insert into qa_tenant_results values ('cross_tenant_sale_receipt_rpc_blocked',1);
   end;
-end $;
-do $ begin
+end $qa$;
+do $qa$ begin
   begin
     perform public.create_account_with_opening_balance('QA forbidden account','cash','51000000-0000-4000-8000-000000000002',null,'EGP',0,null);
     insert into qa_tenant_results values ('cross_tenant_account_rpc_blocked',0);
   exception when insufficient_privilege then
     insert into qa_tenant_results values ('cross_tenant_account_rpc_blocked',1);
   end;
-end $;
+end $qa$;
 with changed as (
   update public.projects set project_name='cross-tenant attack'
   where id='51000000-0000-4000-8000-000000000002' returning 1

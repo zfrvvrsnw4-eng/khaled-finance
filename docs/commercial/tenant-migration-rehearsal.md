@@ -47,6 +47,27 @@ The rehearsal should assign a single legacy organization to every existing produ
 
 The exact parent derivation for each table must be finalized from its full column and constraint definition before writing the backfill. Where a row has multiple parent references (for example, a payment has an allocation, account, transaction, and journal entry), all parent organization IDs must agree. Any disagreement is a hard-stop reconciliation issue, not a reason to choose one parent arbitrarily.
 
+
+## Financial RPC and trigger migration requirements
+
+The read-only production inventory includes financial SECURITY DEFINER entry points that must be audited before any tenant rollout. High-impact operations include:
+- Transaction creation/edit/cancel/reversal: `record_and_post_transaction`, `edit_transaction`, `cancel_transaction`, `reverse_transaction_journal`.
+- Journal posting: `post_journal_entry`.
+- Settlement preparation/approval: `prepare_project_settlement_v2`, `approve_project_settlement`.
+- Investor/owner payments and reversals: `record_investor_settlement_payment`, `reverse_investor_settlement_payment`, `record_project_owner_closure_payment`, `reverse_project_owner_closure_payment`.
+- Project closure: `close_project_after_reconciliation`.
+- Real-estate deposits/receipts/refunds: `record_unit_reservation_deposit`, `record_unit_reservation_deposit_refund`, `record_unit_sale_receipt`, and receipt/installment allocation functions.
+
+For every RPC and trigger function:
+1. Verify the caller identity from `auth.uid()`; never accept a client-supplied user or organization as proof of access.
+2. Resolve the organization from a database-owned parent row or validate it against `organization_members` before reading or writing.
+3. Validate that every referenced project, person, account, transaction, settlement, journal entry, sale, unit, and payment belongs to that same organization.
+4. Keep privileged functions narrowly scoped, use a fixed `search_path`, revoke default `PUBLIC` execution, and grant only the intended roles.
+5. Prefer `SECURITY INVOKER`; where `SECURITY DEFINER` is required for atomic accounting or RLS helper access, document the reason and test direct RPC abuse and cross-tenant IDs.
+6. Preserve idempotency keys, row locks, double-entry balancing, reversal records, audit logs, and existing settlement/closure invariants.
+
+The control-plane RLS test does not certify these legacy financial RPCs. They remain a separate mandatory acceptance gate.
+
 ## Required rehearsal checks
 
 - Row counts before and after for all 28 tables.

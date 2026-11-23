@@ -1449,7 +1449,7 @@ export default function App() {
             {realEstateError && <p className="error">{realEstateError}</p>}
             <div className="stats-grid">
               <Stat icon={<Building2/>} label="عدد الوحدات" value={Number(realEstateSummary?.total_units||0).toLocaleString("ar-EG")} tone="blue"/>
-              <Stat icon={<Home/>} label="الوحدات المباعة" value={Number(realEstateSummary?.sold_units||0).toLocaleString("ar-EG")} tone="purple"/>
+              <Stat icon={<Building2/>} label="الوحدات المباعة" value={Number(realEstateSummary?.sold_units||0).toLocaleString("ar-EG")} tone="purple"/>
               <Stat icon={<Wallet/>} label="قيمة عقود البيع" value={Number(realEstateSummary?.contracted_sales||0).toLocaleString("ar-EG")+" ج.م"} tone="green"/>
               <Stat icon={<ArrowDownLeft/>} label="المحصل من المشترين" value={Number(realEstateSummary?.collected_sales||0).toLocaleString("ar-EG")+" ج.م"} tone="green"/>
               <Stat icon={<ArrowUpLeft/>} label="المتبقي على المشترين" value={Number(realEstateSummary?.receivables||0).toLocaleString("ar-EG")+" ج.م"} tone="orange"/>

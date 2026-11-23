@@ -2809,7 +2809,7 @@ export type Database = {
         Args: {
           p_closing_date: string
           p_final_settlement_id: string
-          p_notes?: string
+          p_notes?: string | null
           p_project_id: string
         }
         Returns: string
@@ -2821,8 +2821,8 @@ export type Database = {
           p_account_type: string
           p_currency: string
           p_opening_amount: number
-          p_owner_person_id: string
-          p_project_id: string
+          p_owner_person_id: string | null
+          p_project_id: string | null
         }
         Returns: string
       }
@@ -2991,9 +2991,9 @@ export type Database = {
         Args: {
           p_account_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_receipt_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
           p_sale_id: string
         }

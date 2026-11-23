@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { ArrowLeft, BarChart3, Building2, CheckCircle2, Clock3, ShieldCheck, Sparkles, WalletCards } from "lucide-react";
+import { supabase, isSupabaseConfigured } from "./lib/supabase";
+import "./commercial.css";
+
+type Membership = { organization_id: string; role: string; status: string };
+type Organization = { id: string; legal_name: string; display_name: string; default_currency: string; timezone: string };
+type Subscription = { status: string; trial_ends_at: string | null; current_period_end: string | null; subscription_plans?: { name: string } | null };
+
+const roleLabels: Record<string, string> = {
+  organization_owner: "مالك المؤسسة",
+  accountant: "محاسب",
+  operator: "مشغّل",
+  viewer: "مشاهد",
+};
+
+function friendlyError(message: string) {
+  if (/Invalid login credentials/i.test(message)) return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  if (/Email not confirmed/i.test(message)) return "أكد بريدك الإلكتروني أولاً من رسالة التفعيل.";
+  if (/User already registered/i.test(message)) return "هذا البريد مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.";
+  if (/An active owned organization already exists/i.test(message)) return "هذا الحساب لديه مؤسسة بالفعل.";
+  return message;
+}
+
+export default function CommercialPortal() {
+  const [session, setSession] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [legalName, setLegalName] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [subscriptions, setSubscriptions] = useState<Record<string, Subscription>>({});
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  const loadWorkspace = useCallback(async (userId: string) => {
+    if (!supabase) return;
+    const { data: memberRows, error: memberError } = await supabase
+      .from("organization_members")
+      .select("organization_id, role, status")
+      .eq("user_id", userId)
+      .eq("status", "active");
+    if (memberError) throw memberError;
+    const activeMemberships = (memberRows || []) as Membership[];
+    setMemberships(activeMemberships);
+    const ids = activeMemberships.map((m) => m.organization_id);
+    if (ids.length) {
+      const [{ data: orgRows, error: orgError }, { data: subRows, error: subError }] = await Promise.all([
+        supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone").in("id", ids),
+        supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").in("organization_id", ids),
+      ]);
+      if (orgError) throw orgError;
+      if (subError) throw subError;
+      setOrganizations((orgRows || []) as Organization[]);
+      const map: Record<string, Subscription> = {};
+      (subRows || []).forEach((row: any) => { map[row.organization_id] = row as Subscription; });
+      setSubscriptions(map);
+    } else {
+      setOrganizations([]);
+      setSubscriptions({});
+    }
+    const { data: adminRow, error: adminError } = await supabase
+      .from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle();
+    if (adminError) throw adminError;
+    setIsPlatformAdmin(Boolean(adminRow));
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) { setLoading(false); return; }
+    let alive = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!alive) return;
+      setSession(data.session);
+      if (data.session?.user) {
+        try { await loadWorkspace(data.session.user.id); }
+        catch (e: any) { setError(friendlyError(e.message || "تعذر تحميل بيانات المؤسسة.")); }
+      }
+      if (alive) setLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      if (!nextSession) {
+        setMemberships([]); setOrganizations([]); setSubscriptions({}); setIsPlatformAdmin(false);
+      } else {
+        window.setTimeout(() => loadWorkspace(nextSession.user.id).catch((e: any) => setError(friendlyError(e.message))), 0);
+      }
+    });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, [loadWorkspace]);
+
+  async function submitAuth(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (mode === "signup") {
+        const { data, error: authError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { full_name: fullName.trim() } },
+        });
+        if (authError) throw authError;
+        if (!data.session) {
+          setNotice("تم إنشاء طلب الحساب. افتح رسالة التفعيل في بريدك الإلكتروني، ثم ارجع وسجّل الدخول.");
+        } else {
+          setNotice("تم إنشاء حسابك بنجاح. أكمل بيانات المؤسسة لبدء التجربة المجانية.");
+        }
+      } else {
+        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (authError) throw authError;
+      }
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر إتمام العملية.")); }
+    finally { setBusy(false); }
+  }
+
+  async function createOrganization(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: createError } = await supabase.rpc("create_customer_organization", {
+        p_legal_name: legalName.trim(),
+        p_display_name: displayName.trim(),
+      });
+      if (createError) throw createError;
+      await loadWorkspace(session.user.id);
+      setNotice("تم إنشاء المؤسسة وتفعيل الفترة التجريبية لمدة 14 يومًا.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر إنشاء المؤسسة.")); }
+    finally { setBusy(false); }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    setBusy(true);
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) setError(friendlyError(signOutError.message));
+    setBusy(false);
+  }
+
+  const dateLabel = (value?: string | null) => value
+    ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "long" }).format(new Date(value))
+    : "—";
+
+  if (!isSupabaseConfigured || !supabase) {
+    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Khaled Finance</h1><h2>إعداد الاتصال مطلوب</h2><p>أضف رابط مشروع Supabase ومفتاح Publishable/Anon الخاص ببيئة التطوير في متغيرات البيئة، ثم أعد النشر.</p><code>VITE_SUPABASE_URL · VITE_SUPABASE_ANON_KEY</code></section></main>;
+  }
+
+  return (
+    <main className="kf-portal" dir="rtl">
+      <header className="kf-topbar">
+        <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Khaled Finance</b><small>الإدارة المالية باحتراف</small></span></a>
+        <div className="kf-top-actions"><span className="kf-secure"><ShieldCheck size={16}/> اتصال آمن</span>{session && <button className="kf-ghost" onClick={signOut} disabled={busy}>تسجيل الخروج</button>}</div>
+      </header>
+      <section className="kf-hero">
+        <div className="kf-hero-copy"><span className="kf-eyebrow"><Sparkles size={15}/> منصة مالية متكاملة للأعمال</span><h1>قرارات مالية أوضح.<br/><em>إدارة أكثر ثقة.</em></h1><p>نظّم حساباتك ومشروعاتك واستثماراتك في مساحة عمل واحدة، بصلاحيات واضحة وسجل مالي قابل للمراجعة.</p><div className="kf-feature-row"><span><CheckCircle2/> محاسبة منظمة</span><span><CheckCircle2/> صلاحيات حسب الدور</span><span><CheckCircle2/> تقارير واضحة</span></div></div>
+        <div className="kf-hero-art"><div className="kf-art-orbit orbit-one"/><div className="kf-art-orbit orbit-two"/><div className="kf-art-card"><div className="kf-art-icon"><BarChart3/></div><small>رؤية مالية موحّدة</small><strong>كل أرقامك<br/>في مكان واحد</strong><div className="kf-art-bars"><i/><i/><i/><i/><i/><i/><i/></div></div><div className="kf-float-card"><Building2/><span>مساحة عمل مستقلة</span></div></div>
+      </section>
+      <section className="kf-content">
+        <div className="kf-benefits"><article><span className="kf-benefit-icon"><Building2/></span><h3>مساحة عمل مستقلة</h3><p>بيانات كل مؤسسة معزولة عن المؤسسات الأخرى.</p></article><article><span className="kf-benefit-icon"><ShieldCheck/></span><h3>تحكم في الصلاحيات</h3><p>مالك ومحاسب ومشغّل ومشاهد، لكل منهم صلاحياته.</p></article><article><span className="kf-benefit-icon"><Clock3/></span><h3>ابدأ بتجربة مجانية</h3><p>14 يومًا لتجربة المنصة قبل اختيار الاشتراك.</p></article></div>
+        <section className="kf-panel">
+          {loading ? <div className="kf-loading">جارٍ تجهيز مساحة العمل…</div> : !session ? (
+            <><div className="kf-panel-heading"><span className="kf-eyebrow">ابدأ الآن</span><h2>{mode === "signup" ? "أنشئ حسابك" : "مرحبًا بعودتك"}</h2><p>{mode === "signup" ? "خطوة أولى نحو إدارة مالية أكثر تنظيمًا." : "سجّل الدخول للمتابعة إلى مساحة عملك."}</p></div>
+              <form className="kf-form" onSubmit={submitAuth}>
+                {mode === "signup" && <label>الاسم الكامل<input value={fullName} onChange={e=>setFullName(e.target.value)} required minLength={2} autoComplete="name" placeholder="الاسم كما تحب ظهوره"/></label>}
+                <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="name@example.com"/></label>
+                <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} placeholder="8 أحرف على الأقل"/></label>
+                <button className="kf-primary" disabled={busy}>{busy ? "جارٍ التنفيذ…" : mode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}<ArrowLeft size={18}/></button>
+              </form>
+              <p className="kf-switch">{mode === "signup" ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟"} <button onClick={()=>{setMode(mode === "signup" ? "login" : "signup");setError("");setNotice("");}}>{mode === "signup" ? "سجّل الدخول" : "أنشئ حسابًا"}</button></p>
+            </>
+          ) : memberships.length === 0 ? (
+            <><div className="kf-panel-heading"><span className="kf-eyebrow">إعداد مساحة العمل</span><h2>عرّفنا بمؤسستك</h2><p>سننشئ مساحة مستقلة ونفعّل لك تجربة مجانية لمدة 14 يومًا.</p></div>
+              <form className="kf-form" onSubmit={createOrganization}>
+                <label>الاسم القانوني للمؤسسة<input value={legalName} onChange={e=>setLegalName(e.target.value)} required minLength={2} maxLength={200} placeholder="اسم الشركة أو النشاط"/></label>
+                <label>الاسم الظاهر داخل النظام<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required minLength={2} maxLength={120} placeholder="مثال: شركة خالد للتجارة"/></label>
+                <div className="kf-trial-note"><Clock3/><span><b>14 يومًا مجانًا</b><small>لا يتم تحصيل أي مبلغ عند إنشاء مساحة العمل.</small></span></div>
+                <button className="kf-primary" disabled={busy}>{busy ? "جارٍ إنشاء المساحة…" : "إنشاء مساحة العمل"}<ArrowLeft size={18}/></button>
+              </form>
+            </>
+          ) : (
+            <><div className="kf-panel-heading"><span className="kf-eyebrow">مساحة العمل الخاصة بك</span><h2>أهلًا بعودتك</h2><p>تم تسجيل الدخول بنجاح. هذه المؤسسات المرتبطة بحسابك.</p></div>
+              {isPlatformAdmin && <div className="kf-admin-note"><ShieldCheck/> حساب إدارة المنصة</div>}
+              <div className="kf-org-list">{organizations.map(org=>{const member=memberships.find(m=>m.organization_id===org.id);const sub=subscriptions[org.id];return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>الدور</span><b>{roleLabels[member?.role || ""] || member?.role}</b></div><div className="kf-org-meta"><span>الاشتراك</span><b>{sub?.status === "trialing" ? "فترة تجريبية" : sub?.status === "active" ? "نشط" : sub?.status || "غير محدد"}</b></div>{sub?.trial_ends_at && <div className="kf-org-meta"><span>نهاية التجربة</span><b>{dateLabel(sub.trial_ends_at)}</b></div>}<div className="kf-org-meta"><span>العملة</span><b>{org.default_currency}</b></div></article>;})}</div>
+              {organizations.length === 0 && <p className="kf-muted">لا توجد مؤسسة متاحة لهذا الحساب حاليًا.</p>}
+            </>
+          )}
+          {error && <div className="kf-alert kf-error" role="alert">{error}</div>}
+          {notice && <div className="kf-alert kf-success" role="status">{notice}</div>}
+          <div className="kf-panel-foot"><ShieldCheck size={15}/> بياناتك محمية بسياسات صلاحيات على مستوى قاعدة البيانات.</div>
+        </section>
+      </section>
+      <footer className="kf-footer"><span>© {new Date().getFullYear()} Khaled Finance</span><span>مصمم للأعمال التي تستحق إدارة أدق.</span></footer>
+    </main>
+  );
+}

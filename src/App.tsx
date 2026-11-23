@@ -1138,8 +1138,10 @@ export default function App() {
     const totalCents=Math.round(remaining*100);
     const base=Math.floor(totalCents/count);
     const rows=Array.from({length:count},(_,index)=>{
-      const due=new Date(scheduleFirstDate+"T12:00:00");
-      due.setMonth(due.getMonth()+index);
+      const firstDue=new Date(scheduleFirstDate+"T12:00:00");
+      const monthStart=new Date(firstDue.getFullYear(),firstDue.getMonth()+index,1,12);
+      const lastDay=new Date(monthStart.getFullYear(),monthStart.getMonth()+1,0).getDate();
+      const due=new Date(monthStart.getFullYear(),monthStart.getMonth(),Math.min(firstDue.getDate(),lastDay),12);
       const dueDate=due.getFullYear()+"-"+String(due.getMonth()+1).padStart(2,"0")+"-"+String(due.getDate()).padStart(2,"0");
       const cents=index===count-1?totalCents-base*(count-1):base;
       return {sale_id:sale.id,installment_no:index+1,due_date:dueDate,amount:cents/100,description:"قسط "+(index+1)+" من عقد "+sale.id.slice(0,8)};

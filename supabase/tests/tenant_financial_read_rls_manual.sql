@@ -9,6 +9,11 @@ values
 insert into public.organizations(id,legal_name,display_name) values
 ('63000000-0000-4000-8000-000000000021','Read Org A','Read A'),
 ('63000000-0000-4000-8000-000000000022','Read Org B','Read B');
+insert into public.subscriptions(organization_id,plan_id,status,trial_started_at,trial_ends_at)
+select o.id,sp.id,'trialing',now(),now()+interval '14 days'
+from public.organizations o cross join public.subscription_plans sp
+where o.id in ('63000000-0000-4000-8000-000000000021','63000000-0000-4000-8000-000000000022')
+and sp.code='trial';
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('63000000-0000-4000-8000-000000000021','53000000-0000-4000-8000-000000000001','organization_owner','active'),
 ('63000000-0000-4000-8000-000000000022','53000000-0000-4000-8000-000000000002','organization_owner','active');

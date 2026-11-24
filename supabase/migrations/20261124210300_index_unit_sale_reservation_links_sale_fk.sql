@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS unit_sale_reservation_links_org_sale_idx ON public.unit_sale_reservation_links(organization_id,sale_id);

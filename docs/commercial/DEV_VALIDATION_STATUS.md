@@ -204,8 +204,16 @@ The separate profit entitlement is named the **developer profit share** througho
 ## Developer-share terminology rollout — 2026-11-24
 
 - Renamed agreement and settlement fields from the previous internal identifiers to `developer_profit_share_pct` and `developer_profit_share`; project closeout now stores the entitlement in `developer_profit_due`.
-- The old loss-only project field is now explicitly marked `legacy_developer_loss_share_pct`; it is not used as owner capital or in the current v2 settlement calculation.
+- The old loss-only project field is now explicitly marked `legacy_developer_loss_share_pct`; its historical values are preserved and it is not used as owner capital or in the current v2 settlement calculation.
 - New settlement entitlement rows use `party_type='developer'`. Historical `party_type='owner'` rows remain supported for existing approved records and closeout calculations.
 - Updated Arabic portal labels, agreement forms, settlement details, closeout/payout messages, and current manual SQL regressions to use “المطوّر”.
 - The four Development-only manual SQL regressions were rerun after the schema rename and all passed in rollback transactions; QA fixtures returned to zero.
-- Development migration history is 67/67 represented by matching files on `commercial-v2`. The latest branch CI is pending for the newest documentation head; do not mark it green until both build and Commercial v2 checks complete.
+- Development migration history is 67/67 represented by matching files on `commercial-v2`. Both Build Khaled Finance and Commercial v2 checks passed on the latest branch head `eb910d75f802b7e1c073f257d5cbb44a2cc10ed6` (frontend build, dependency audit, Mizan Doc metadata, and migration safety).
+
+
+## Latest validation snapshot — 2026-11-24 17:42 Cairo time
+
+- Development database has 67 applied migrations; all 67 versions have matching SQL files on `commercial-v2`, latest `20261124151804`.
+- The four owner-capital/developer-share manual SQL regressions passed again after the rename, each within rollback-only transactions.
+- Schema checks show no remaining `baba_*`, `parent_*`, `owner_profit_due`, or Arabic “الوالد” references in active public financial columns/functions. Historical migration files remain immutable audit history.
+- Latest CI is green on `eb910d75f802b7e1c073f257d5cbb44a2cc10ed6`.

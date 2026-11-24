@@ -217,3 +217,21 @@ The separate profit entitlement is named the **developer profit share** througho
 - The four owner-capital/developer-share manual SQL regressions passed again after the rename, each within rollback-only transactions.
 - Schema checks show no remaining `baba_*`, `parent_*`, `owner_profit_due`, or Arabic “الوالد” references in active public financial columns/functions. Historical migration files remain immutable audit history.
 - Latest CI is green on `eb910d75f802b7e1c073f257d5cbb44a2cc10ed6`.
+
+
+
+## Verification correction — 2026-11-24 (branch head 6c8d07cafb8835670ffc9bd6e8dfc834349aaa1e)
+
+This section supersedes the earlier “Latest validation snapshot” for current branch/CI/advisor status. Earlier dated sections are retained as historical records.
+
+- Current branch head at verification: `6c8d07cafb8835670ffc9bd6e8dfc834349aaa1e`.
+- GitHub Actions run 45429158625 — Build Khaled Finance: **success** (build job completed).
+- GitHub Actions run 45429158404 — Commercial v2 checks: **success** (migration-safety and frontend-build jobs completed).
+- Development Supabase advisors, freshly queried read-only:
+  - Health Advisor: **0 findings**.
+  - Performance Advisor: **0 unindexed foreign-key findings**. It reports **114 informational unused-index findings** in this low-workload development environment; no indexes were removed.
+  - Security Advisor: **1 warning** — leaked-password protection is disabled. Enable it in Development Auth settings before public onboarding.
+- Latest Cloudflare Pages deployment for this exact branch head was **not independently verified**. The previously used preview URL is not proof that this commit is deployed. The preview could not be fetched through the available verification path in this pass.
+- Live browser/API end-to-end acceptance remains unverified. Green CI confirms the build and static/migration checks only; it does not certify runtime financial workflows.
+- PR #1 description was refreshed with the current validation state and remains **Draft, open, and unmerged**.
+- No Production Supabase writes, migrations, schema changes, deployments, or `main` changes were made during this verification.

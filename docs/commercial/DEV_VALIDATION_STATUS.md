@@ -134,3 +134,14 @@ A source-level review of the current commercial portal navigation and section re
 - Live browser E2E, password-recovery, invitation-delivery, and cross-role acceptance remain unverified. The commercial control-plane manual RLS SQL test remains unverified because running it requires temporary Auth-user writes and was previously blocked by safety checks. It was not retried.
 
 No application code or database schema was changed in this source review. No production writes, migrations, deployments, or PR merge were performed.
+
+
+## Journal relationship fix and latest verification — 2026-11-24 (branch head 1b53f5e9)
+
+- Fixed the ambiguous PostgREST embeds reported in the settlement cash-account balance loader, account balance loader, trial-balance loader, and journal-entry detail loader.
+- Development schema inspection confirmed two foreign-key paths between `journal_lines` and `journal_entries`: the legacy single-column FK `journal_lines_journal_entry_id_fkey` and the tenant-safe composite FK `tenant_journal_lines_journal_entry_id_fkey` on `(organization_id, journal_entry_id)`. All four affected embeds now explicitly select the tenant-safe FK by constraint name.
+- GitHub Actions for commit `1b53f5e9069ef77624de32bb3cf7993ef762c929`: Build Khaled Finance **success**; Commercial v2 checks (push) **success**; Commercial v2 checks (pull request) **success**. Frontend TypeScript/build, production dependency audit, Mizan Doc metadata check, and migration-safety checks passed.
+- Read-only Development inventory at this check: **51 applied migrations** (latest `20261124025736`); **1 Auth user, 1 organization, 1 active membership, 1 subscription, 0 Platform Admin identities**; **0 accounts, 0 projects, 0 people, 0 agreements, 0 transactions, 0 journal entries, and 0 journal lines**. The empty financial tables mean no real financial balance or settlement workflow can be reconciled yet.
+- Supabase Health Advisor: **0 findings**. Security Advisor: **1 warning**, leaked-password protection disabled. This Auth setting requires owner action in the Development dashboard; it was not changed here.
+- The source-level query fix has passed build/CI, but a live browser/API acceptance test of the four affected screens and a verified Pages deployment for this exact commit have not yet been performed. Do not call the user-reported issue closed until those checks pass.
+- PR #1 remains open, draft, and unmerged. Production and `main` remain untouched. No SQL writes, migrations, schema changes, financial data writes, or Production access were performed for this fix.

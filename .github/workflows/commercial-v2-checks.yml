@@ -74,6 +74,9 @@ jobs:
               -o -name '*separate_accountant_operator_permissions.sql' \
               -o -name '*grant_scoped_master_data_updates.sql' \
               -o -name '*secure_unit_reservation_status_trigger.sql' \
+              -o -name '*disable_legacy_non_idempotent_transaction_rpc.sql' \
+              -o -name '*secure_unit_sale_status_trigger.sql' \
+              -o -name '*preserve_distinct_organization_roles.sql' \
               -o -name '*align_unit_sale_insert_roles.sql' \
               -o -name '*grant_people_profile_updates.sql' \
               -o -name '*keep_active_agreements_open_ended.sql' \) | sort

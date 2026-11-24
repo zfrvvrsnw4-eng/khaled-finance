@@ -9,6 +9,7 @@ declare
   v_project uuid := gen_random_uuid();
   v_person uuid := gen_random_uuid();
   v_funds uuid;
+  v_investor_funds uuid;
   v_revenue uuid;
   v_expense uuid;
   v_entry uuid;
@@ -61,6 +62,14 @@ begin
     valid_from,valid_to,organization_id
   ) values(v_project,v_person,23,100,100,10,v_day1,v_day1,null,v_org);
 
+  insert into public.accounts(account_name,account_type,owner_person_id,currency,opening_balance,is_active,organization_id)
+  values('QA investor funds','investor_funds',v_person,'EGP',0,true,v_org)
+  returning id into v_investor_funds;
+  perform public.record_and_post_transaction(
+    'investment',23,(v_day1::timestamp at time zone 'Africa/Cairo'),
+    'QA actual investor contribution',v_project,v_person,v_investor_funds,v_funds,gen_random_uuid()
+  );
+
   insert into public.journal_entries(entry_date,description,status,transaction_id,organization_id)
   values(v_day1,'QA profit 24','draft',null,v_org) returning id into v_entry;
   insert into public.journal_lines(journal_entry_id,account_id,debit,credit,description,organization_id)
@@ -72,12 +81,15 @@ begin
   perform public.prepare_project_settlement_v2(v_s1);
 
   select * into v_snapshot from public.settlement_owner_capital_snapshots where settlement_id=v_s1;
+  assert v_snapshot.investor_capital_total=23, 'Investor capital snapshot must use posted investment transactions';
   assert abs(v_snapshot.owner_participation_pct-(100.0/24.0))<0.000001,
     'Owner capital participation must be 1/24 (4.1667%)';
   select * into v_owner from public.settlement_allocations where settlement_id=v_s1 and party_type='owner_capital';
   assert v_owner.profit_base_share=1 and v_owner.current_loss_share=0,
     'Owner profit share must be EGP 1';
   select * into v_investor from public.settlement_allocations where settlement_id=v_s1 and party_type='investor';
+  assert (select actual_capital_amount from public.settlement_agreement_snapshots where settlement_id=v_s1)=23,
+    'Agreement snapshot must preserve actual contributed capital separately from contractual capital';
   assert v_investor.profit_base_share=23 and v_investor.baba_profit_cut=2.3,
     'Investor pool must receive EGP 23 and family cut must be calculated after loss recovery';
   select * into v_family from public.settlement_allocations where settlement_id=v_s1 and party_type='owner';

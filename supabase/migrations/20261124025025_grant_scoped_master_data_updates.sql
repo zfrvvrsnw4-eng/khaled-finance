@@ -1,3 +1,4 @@
+BEGIN;
 -- Restore only the column-level UPDATE privileges required by the UI.
 -- Existing tenant-scoped UPDATE RLS policies remain the authorization boundary.
 GRANT UPDATE (account_name, account_category, is_active)
@@ -18,3 +19,4 @@ ON public.people TO authenticated;
 
 GRANT UPDATE (status, updated_at)
 ON public.unit_reservations TO authenticated;
+COMMIT;

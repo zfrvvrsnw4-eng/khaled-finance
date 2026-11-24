@@ -816,7 +816,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setAgreementsLoading(true);
     setAgreementsError("");
     Promise.all([
-      supabase.from("agreements").select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").order("created_at", { ascending: false }),
+      supabase.from("agreements").select("*").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, profit_distribution_method, loss_distribution_method").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
     ]).then(([ar, pr, pe]) => {
@@ -838,7 +838,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setAccountsLoading(true);
     setAccountsError("");
     Promise.all([
-      supabase.from("accounts").select("*, projects!tenant_accounts_project_id_fkey(project_name), people!tenant_accounts_owner_person_id_fkey(full_name)").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
+      supabase.from("accounts").select("*").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)").eq("journal_entries.status", "posted"),
@@ -1105,7 +1105,7 @@ export default function App({ organizationId, organizationRole, organizationName
     let saveError: {message:string;code?:string} | null = null;
     if (editingAccountId) {
       const result = await supabase.from("accounts").update({ account_name: accountValues.account_name, account_category: accountValues.account_category }).eq("id", editingAccountId)
-        .select("*, projects!tenant_accounts_project_id_fkey(project_name), people!tenant_accounts_owner_person_id_fkey(full_name)").single();
+        .select("*").single();
       savedAccount = result.data;
       saveError = result.error;
     } else {
@@ -1121,7 +1121,7 @@ export default function App({ organizationId, organizationRole, organizationName
       if (created.error) {
         saveError = created.error;
       } else {
-        const fetched = await supabase.from("accounts").select("*, projects!tenant_accounts_project_id_fkey(project_name), people!tenant_accounts_owner_person_id_fkey(full_name)").eq("id", created.data).single();
+        const fetched = await supabase.from("accounts").select("*").eq("id", created.data).single();
         savedAccount = fetched.data;
         saveError = fetched.error;
       }
@@ -1175,7 +1175,7 @@ export default function App({ organizationId, organizationRole, organizationName
       valid_from: agreementValidFrom,
       valid_to: null,
       notes: agreementNotes.trim() || null,
-    }).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
+    }).select("*").single();
     if (insertError) {
       setAgreementSaveError("تعذر حفظ الاتفاقية: " + insertError.message + " (code: " + (insertError.code ?? "غير متاح") + ")");
     } else {
@@ -1206,7 +1206,7 @@ export default function App({ organizationId, organizationRole, organizationName
       valid_from: agreementValidFrom,
       valid_to: null,
       notes: agreementNotes.trim() || null,
-    }).eq("id", editingAgreementId).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
+    }).eq("id", editingAgreementId).select("*").single();
     if (updateError) {
       setAgreementSaveError("تعذر تعديل الاتفاقية: " + updateError.message + " (code: " + (updateError.code ?? "غير متاح") + ")");
     } else {
@@ -1228,7 +1228,7 @@ export default function App({ organizationId, organizationRole, organizationName
     const { data, error: terminateError } = await supabase.from("agreements").update({
       is_terminated: true,
       valid_to: terminationDate || formatLocalDateInput(),
-    }).eq("id", agreementId).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
+    }).eq("id", agreementId).select("*").single();
     if (terminateError) {
       setTerminationError("تعذر إنهاء الاتفاقية: " + terminateError.message + " (code: " + (terminateError.code ?? "غير متاح") + ")");
     } else {
@@ -1771,7 +1771,7 @@ export default function App({ organizationId, organizationRole, organizationName
     const { data, error: deleteError } = await supabase.from("agreements").update({
       is_terminated: true,
       valid_to: formatLocalDateInput(),
-    }).eq("id", agreementId).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
+    }).eq("id", agreementId).select("*").single();
     if (deleteError) {
       setAgreementDeleteError(`تعذر إنهاء الاتفاقية: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {
@@ -2060,7 +2060,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {agreementsLoading ? <div className="empty-state"><p>جارٍ تحميل الاتفاقيات...</p></div>
             : agreementsError ? <div className="empty-state"><p className="error">{agreementsError}</p></div>
             : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
-            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{a.people?.full_name || "مستثمر غير معروف"} — {a.projects?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · نسبة المطوّر: {a.developer_profit_share_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div>{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementDeveloperPct(String(a.developer_profit_share_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">لو لم تحدد تاريخًا، سيتم إنهاء الاتفاقية اعتبارًا من اليوم.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
+            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{(people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "مستثمر غير معروف"} — {projects.find(p=>p.id===a.project_id)?.project_name || "مشروع غير معروف"}</b><p>رأس المال: {Number(a.capital_amount).toLocaleString("ar-EG")} · ربح المستثمر: {a.investor_profit_allocation_pct ?? "غير محدد"}% · خسارة المستثمر: {a.investor_loss_allocation_pct ?? "غير محدد"}% · نسبة المطوّر: {a.developer_profit_share_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div>{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementDeveloperPct(String(a.developer_profit_share_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">لو لم تحدد تاريخًا، سيتم إنهاء الاتفاقية اعتبارًا من اليوم.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
         </section> : section === "settlements" ? <section className="panel">
           <div className="panel-head"><div><h3>التسويات المالية</h3><p>إنشاء التسويات حسب الفترة المتفق عليها مع المستثمرين</p></div>{canManageAccounting && <button className="primary" type="button" onClick={()=>{setShowSettlementForm(v=>!v);setSettlementActionError("");}}><Plus size={17}/> تسوية جديدة</button>}</div>
           {canManageAccounting && showSettlementForm && <form className="project-form" onSubmit={createSettlement}>
@@ -2116,7 +2116,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
-            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{account.projects?.project_name ? "المشروع: " + account.projects.project_name : ""}{account.people?.full_name ? " · الشخص: " + account.people.full_name : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التعطيل..." : "تعطيل الحساب"}</button></>}</article>)}</div>}
+            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{projects.find(p=>p.id===account.project_id)?.project_name ? "المشروع: " + projects.find(p=>p.id===account.project_id)!.project_name : ""}{people.find(p=>String(p.id)===String(account.owner_person_id))?.full_name ? " · الشخص: " + String(people.find(p=>String(p.id)===String(account.owner_person_id))!.full_name) : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التعطيل..." : "تعطيل الحساب"}</button></>}</article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
           <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الإيرادات والمصروفات والتحويلات والاستثمارات والسحوبات مع ترحيل القيد تلقائيًا</p></div><div className="form-actions">{canManageAccounting && <button className="secondary" type="button" onClick={()=>setShowTransactionAudit(v=>!v)}>{showTransactionAudit ? "إخفاء سجل التدقيق" : "سجل التدقيق"}</button>}{canManageOperations && <button className="primary" type="button" onClick={()=>{setEditingTransactionId(null);setTransactionReason("");setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button>}</div></div>
           {transactionActionError && <p className="error">{transactionActionError}</p>}

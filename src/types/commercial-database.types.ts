@@ -953,6 +953,102 @@ export type Database = {
           },
         ]
       }
+      project_owner_capital_closure_payments: {
+        Row: {
+          account_id: string
+          amount: number
+          closure_id: string
+          created_at: string
+          id: string
+          journal_entry_id: string
+          notes: string | null
+          organization_id: string
+          payment_date: string
+          reference_number: string | null
+          request_id: string
+          reversal_journal_entry_id: string | null
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
+          status: string
+          transaction_id: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          closure_id: string
+          created_at?: string
+          id?: string
+          journal_entry_id: string
+          notes?: string | null
+          organization_id: string
+          payment_date?: string
+          reference_number?: string | null
+          request_id: string
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          status?: string
+          transaction_id: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          closure_id?: string
+          created_at?: string
+          id?: string
+          journal_entry_id?: string
+          notes?: string | null
+          organization_id?: string
+          payment_date?: string
+          reference_number?: string | null
+          request_id?: string
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          status?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_owner_capital_closure_payments_account_fkey"
+            columns: ["organization_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_closure_payments_closure_fkey"
+            columns: ["organization_id", "closure_id"]
+            isOneToOne: false
+            referencedRelation: "project_closures"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_closure_payments_transaction_fkey"
+            columns: ["organization_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_closure_payments_journal_fkey"
+            columns: ["organization_id", "journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_closure_payments_reversal_fkey"
+            columns: ["organization_id", "reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       project_closures: {
         Row: {
           capital_returned: number
@@ -964,6 +1060,7 @@ export type Database = {
           notes: string | null
           organization_id: string | null
           owner_profit_due: number
+          owner_capital_profit_due: number
           project_id: string
         }
         Insert: {
@@ -976,6 +1073,7 @@ export type Database = {
           notes?: string | null
           organization_id?: string | null
           owner_profit_due?: number
+          owner_capital_profit_due?: number
           project_id: string
         }
         Update: {
@@ -988,6 +1086,7 @@ export type Database = {
           notes?: string | null
           organization_id?: string | null
           owner_profit_due?: number
+          owner_capital_profit_due?: number
           project_id?: string
         }
         Relationships: [
@@ -1454,6 +1553,66 @@ export type Database = {
             columns: ["organization_id", "reversal_of_movement_id"]
             isOneToOne: false
             referencedRelation: "project_owner_capital_movements"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      settlement_owner_capital_snapshots: {
+        Row: {
+          created_at: string
+          cutoff_date: string
+          id: string
+          investor_capital_total: number
+          investor_pool_pct: number
+          loss_distribution_method: string
+          organization_id: string
+          owner_capital_amount: number
+          owner_participation_pct: number
+          profit_distribution_method: string
+          project_id: string
+          settlement_id: string
+        }
+        Insert: {
+          created_at?: string
+          cutoff_date: string
+          id?: string
+          investor_capital_total: number
+          investor_pool_pct: number
+          loss_distribution_method: string
+          organization_id: string
+          owner_capital_amount: number
+          owner_participation_pct: number
+          profit_distribution_method: string
+          project_id: string
+          settlement_id: string
+        }
+        Update: {
+          created_at?: string
+          cutoff_date?: string
+          id?: string
+          investor_capital_total?: number
+          investor_pool_pct?: number
+          loss_distribution_method?: string
+          organization_id?: string
+          owner_capital_amount?: number
+          owner_participation_pct?: number
+          profit_distribution_method?: string
+          project_id?: string
+          settlement_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settlement_owner_capital_snapshots_project_fkey"
+            columns: ["organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "settlement_owner_capital_snapshots_settlement_fkey"
+            columns: ["organization_id", "settlement_id"]
+            isOneToOne: false
+            referencedRelation: "project_settlements"
             referencedColumns: ["organization_id", "id"]
           },
         ]
@@ -2956,6 +3115,22 @@ export type Database = {
           p_movement_id: string
           p_request_id: string
         }
+        Returns: string
+      }
+      record_project_owner_capital_closure_payment: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_closure_id: string
+          p_notes: string
+          p_payment_date: string
+          p_reference_number: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      reverse_project_owner_capital_closure_payment: {
+        Args: { p_payment_id: string; p_reason: string }
         Returns: string
       }
       create_customer_organization: {

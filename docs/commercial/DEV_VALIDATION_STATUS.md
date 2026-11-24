@@ -111,3 +111,11 @@ This section supersedes earlier inventory statements above where they differ.
 - Manual SQL regression checks rerun during this pass: **17 passed** across financial RPC authorization/idempotency, organization-scope propagation, and scoped master-data updates. The commercial control-plane RLS suite did not pass verification: its original baseline assumptions conflicted with the existing development workspace, and the adjusted retry was blocked by safety checks. It remains unverified and must not be counted as passed.
 - No SQL writes, migrations, Auth-user creation, schema changes, or production access occurred during this follow-up verification.
 - PR #1 remains open and draft, with no merge. The main branch and Production Supabase project remain untouched.
+
+
+## Documentation and CI follow-up — 2026-11-24 (branch head c5333364)
+
+- The migration-history reconciliation document now records the read-only Production comparison: 63 applied Production versions, 101 SQL migration files on `commercial-v2`, 50 on `main`, and 13 Production-applied versions absent from both branches. Exact version/name pairs are listed in `docs/commercial/MIGRATION_HISTORY_RECONCILIATION.md`.
+- GitHub Actions for commit `c53333646a1f0f53308ca145fef16fdaf3db7a04`: **Build Khaled Finance success**, **Commercial v2 checks (push) success**, and **Commercial v2 checks (pull request) success**. Migration-safety and frontend-build jobs completed successfully.
+- PR #1 description now links to the exact migration reconciliation inventory. It remains open, draft, and unmerged.
+- The Production comparison was read-only. No Production SQL writes, migrations, schema changes, data updates, or deployments were performed.

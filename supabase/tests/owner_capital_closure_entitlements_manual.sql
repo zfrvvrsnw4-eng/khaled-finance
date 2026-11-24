@@ -18,6 +18,8 @@ declare
   v_investor_allocation uuid;
   v_owner_payment uuid;
   v_owner_payment_retry uuid;
+  v_owner_request_id uuid := gen_random_uuid();
+  v_owner_payment_date timestamptz := now();
   v_family_payment uuid;
   v_due numeric;
   v_cash_balance numeric;
@@ -94,8 +96,21 @@ begin
     v_closure,v_cash,2.3,now(),'QA-FAM-1','QA family profit',gen_random_uuid()
   );
   v_owner_payment := public.record_project_owner_capital_closure_payment(
-    v_closure,v_cash,1,now(),'QA-OWN-1','QA owner capital profit',gen_random_uuid()
+    v_closure,v_cash,1,v_owner_payment_date,'QA-OWN-1','QA owner capital profit',v_owner_request_id
   );
+  v_owner_payment_retry := public.record_project_owner_capital_closure_payment(
+    v_closure,v_cash,1,v_owner_payment_date,'QA-OWN-1','QA owner capital profit',v_owner_request_id
+  );
+  assert v_owner_payment_retry=v_owner_payment, 'A retry with the same request id and payload must be idempotent';
+
+  begin
+    perform public.record_project_owner_capital_closure_payment(
+      v_closure,v_cash,0.5,v_owner_payment_date,'QA-OWN-1','Mismatched retry',v_owner_request_id
+    );
+    raise exception 'Expected mismatched closure payout retry to fail';
+  exception when others then
+    if sqlerrm='Expected mismatched closure payout retry to fail' then raise; end if;
+  end;
 
   perform public.reverse_project_owner_capital_closure_payment(v_owner_payment,'QA reverse owner capital payment');
   v_owner_payment_retry := public.record_project_owner_capital_closure_payment(
@@ -111,6 +126,16 @@ begin
   where a.id=v_cash and a.organization_id=v_org
   group by a.opening_balance;
   assert abs(v_cash_balance)<0.01, 'Cash must reconcile to zero after all closeout payouts';
+
+  set local role authenticated;
+  begin
+    update public.project_owner_capital_closure_payments
+    set notes='tamper'
+    where id=v_owner_payment_retry;
+    raise exception 'Expected direct closure payment update to be denied';
+  exception when insufficient_privilege then
+    null;
+  end;
 
   select coalesce(sum(signed_amount),0) into v_owner_balance
   from public.project_owner_capital_movements where project_id=v_project;

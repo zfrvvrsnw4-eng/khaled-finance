@@ -99,14 +99,18 @@ export default function CommercialPortal() {
         ? supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at, status").order("created_at", { ascending: false })
         : supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at, status").in("id", ids);
       const subQuery = platformAdmin
-        ? supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").order("created_at", { ascending: false })
-        : supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").in("organization_id", ids);
+        ? supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").order("created_at", { ascending: false }).order("id", { ascending: false })
+        : supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").in("organization_id", ids).order("created_at", { ascending: false }).order("id", { ascending: false });
       const [{ data: orgRows, error: orgError }, { data: subRows, error: subError }] = await Promise.all([orgQuery, subQuery]);
       if (orgError) throw orgError;
       if (subError) throw subError;
       setOrganizations((orgRows || []) as Organization[]);
       const map: Record<string, Subscription> = {};
-      (subRows || []).forEach((row: any) => { map[row.organization_id] = row as Subscription; });
+      // Rows are newest-first, matching the database entitlement check. Keep the
+      // first subscription per organization so older rows cannot override it.
+      (subRows || []).forEach((row: any) => {
+        if (!map[row.organization_id]) map[row.organization_id] = row as Subscription;
+      });
       setSubscriptions(map);
     } else {
       setOrganizations([]);

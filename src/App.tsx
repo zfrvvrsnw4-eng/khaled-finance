@@ -43,6 +43,7 @@ const navItems = [
 export default function App({ organizationId, organizationRole, organizationName, fullName, onExit }: AppProps) {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const canManageOperations = profile?.role === "owner" || profile?.role === "operator";
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [section, setSection] = useState<Section>("home");
@@ -1576,7 +1577,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const title = labels[section];
   const roleLabel = profile.role === "owner" ? "مالك المؤسسة" : profile.role === "accountant" ? "محاسب" : profile.role === "viewer" ? "مشاهد" : "مشغّل";
   const canManageAccounting = profile.role === "owner" || profile.role === "accountant";
-  const canManageOperations = profile.role === "owner" || profile.role === "operator";
+
   return <div className={"app-shell" + (compactMode ? " compact-mode" : "") + (profile.role === "viewer" ? " read-only-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>

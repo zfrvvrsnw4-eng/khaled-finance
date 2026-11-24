@@ -193,4 +193,4 @@ This section records the latest Development-only validation of the owner partici
 - Development now has **65 applied migrations**, latest `20261124150818`; every applied version has a matching migration SQL file on `commercial-v2`.
 - Settlement preparation supports fully owner-funded projects (100% owner participation) when owner capital is positive and investor capital is zero. It rejects projects with no actual capital, negative investor balances, or positive investor capital without an agreement covering the settlement period.
 - The settlement distribution regression now also covers owner-only projects and distinguishes contractual agreement capital from actual posted investor contributions.
-- Latest verified PR head: `98725ac116ad3c9e4e589aeeace89e4f7870d239` — Build Khaled Finance and Commercial v2 checks both passed (frontend build, dependency audit, Mizan Doc metadata, and migration safety).
+- Latest verified code/test head: `014b0de21939a153b2412cf74abeb216f5d453a1` — Build Khaled Finance and Commercial v2 checks both passed (frontend build, dependency audit, Mizan Doc metadata, and migration safety). The current follow-up is documentation-only.

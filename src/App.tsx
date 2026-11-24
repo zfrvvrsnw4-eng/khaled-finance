@@ -452,7 +452,7 @@ export default function App({ organizationId, organizationRole, organizationName
       const [projectResult, peopleResult, transactionResult] = await Promise.all([
         supabase.from("projects").select("id,status").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%"),
         supabase.from("people").select("id", { count: "exact", head: true }).eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%"),
-        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").order("transaction_date", { ascending: false }).limit(30),
+        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(30),
       ]);
       if (!active) return;
       if (projectResult.error || peopleResult.error || transactionResult.error) {
@@ -990,7 +990,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setTransactionsLoading(true);
     setTransactionsError("");
     Promise.all([
-      supabase.from("transactions").select("*").order("transaction_date", { ascending: false }),
+      supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }),
       supabase.from("accounts").select("*").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
@@ -1044,7 +1044,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (saveError) {
       setTransactionSaveError("تعذر تسجيل الحركة: " + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
     } else {
-      const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
+      const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false });
       if (!refreshError) setTransactions((refreshed ?? []).filter(row => !isTestLabel(row.description)));
       setShowTransactionForm(false);
       setTransactionAmount("");
@@ -1115,7 +1115,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (cancelError) {
       setTransactionActionError("تعذر إلغاء الحركة: " + cancelError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false });
       if (refreshError) setTransactionActionError("تم تنفيذ الإلغاء، لكن تعذر تحديث القائمة: " + refreshError.message);
       else setTransactions((data ?? []).filter(row => !isTestLabel(row.description)));
     }
@@ -1978,7 +1978,7 @@ export default function App({ organizationId, organizationRole, organizationName
             <Stat icon={<ChartNoAxesCombined/>} label="صافي أرباح وخسائر المشروعات" value={dashboardLoading ? "…" : dashboardStats.net.toLocaleString("ar-EG",{maximumFractionDigits:2}) + " ج.م"} tone="blue"/>
           </div>
           <div className="content-grid"><section className="panel"><div className="panel-head"><div><h3>آخر الحركات المالية</h3><p>الحركات النشطة المسجلة في النظام</p></div><button className="text-button" onClick={()=>setSection("transactions")}>عرض الكل <ChevronLeft size={15}/></button></div>
-          {dashboardLoading ? <div className="empty-state">جارٍ تحميل الحركات...</div> : dashboardTransactions.length === 0 ? <div className="empty-state"><div className="empty-icon"><Activity/></div><b>لا توجد حركات مالية حتى الآن</b><p>ستظهر الحركات بعد تسجيلها.</p></div> : <div className="project-list">{dashboardTransactions.map(item=><article className="project-row" key={item.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{({income:"إيراد",expense:"مصروف",transfer:"تحويل",investment:"استثمار",withdrawal:"سحب",profit:"ربح",loss:"خسارة"} as Record<string,string>)[item.transaction_type] || item.transaction_type} — {Number(item.amount).toLocaleString("ar-EG")} جنيه</b><p>{item.description || "بدون وصف"} · {new Date(item.transaction_date).toLocaleString("ar-EG")}</p></div></article>)}</div>}</section><section className="panel"><div className="panel-head"><div><h3>حالة النظام</h3><p>حسابك وصلاحياتك</p></div><ShieldCheck className="green-icon"/></div><div className="status-row"><span>المستخدم</span><b>{profile?.full_name || "—"}</b></div><div className="status-row"><span>الصلاحية</span><b>{roleLabel}</b></div><div className="status-row"><span>قاعدة البيانات</span><b className="status-ok">متصلة</b></div></section></div>
+          {dashboardLoading ? <div className="empty-state">جارٍ تحميل الحركات...</div> : dashboardTransactions.length === 0 ? <div className="empty-state"><div className="empty-icon"><Activity/></div><b>لا توجد حركات مالية حتى الآن</b><p>ستظهر الحركات بعد تسجيلها.</p></div> : <div className="project-list">{dashboardTransactions.map(item=><article className="project-row" key={item.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{({income:"إيراد",expense:"مصروف",transfer:"تحويل",investment:"استثمار",withdrawal:"سحب",profit:"ربح",loss:"خسارة"} as Record<string,string>)[item.transaction_type] || item.transaction_type} — {Number(item.amount).toLocaleString("ar-EG")} جنيه</b><p>{item.description || "بدون وصف"} · تاريخ الحركة: {new Date(item.transaction_date).toLocaleString("ar-EG")} · تاريخ التسجيل: {new Date(item.created_at).toLocaleString("ar-EG")}</p></div></article>)}</div>}</section><section className="panel"><div className="panel-head"><div><h3>حالة النظام</h3><p>حسابك وصلاحياتك</p></div><ShieldCheck className="green-icon"/></div><div className="status-row"><span>المستخدم</span><b>{profile?.full_name || "—"}</b></div><div className="status-row"><span>الصلاحية</span><b>{roleLabel}</b></div><div className="status-row"><span>قاعدة البيانات</span><b className="status-ok">متصلة</b></div></section></div>
         </> : section === "projects" ? <section className="panel">
           <div className="panel-head"><div><h3>المشروعات المسجلة</h3><p>بيانات المشروعات المحفوظة في قاعدة البيانات</p></div>{canManageOperationalRecords && <button className="primary" onClick={()=>{setShowProjectForm(v=>!v);setProjectSaveError("");}}><Plus size={17}/> مشروع جديد</button>}</div>
           {canManageOperationalRecords && showProjectForm && <form className="project-form" onSubmit={addProject}>

@@ -72,6 +72,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [projectProfitMethod, setProjectProfitMethod] = useState<"capital" | "agreement">("capital");
+  const [projectLossMethod, setProjectLossMethod] = useState<"capital" | "agreement">("agreement");
   const [ownerCapitalProjectId, setOwnerCapitalProjectId] = useState<string | null>(null);
   const [ownerCapitalMovements, setOwnerCapitalMovements] = useState<Array<Record<string, any>>>([]);
   const [ownerCapitalInvestorCapital, setOwnerCapitalInvestorCapital] = useState(0);
@@ -1354,7 +1355,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setProjectSaveError("");
     const { data, error: insertError } = await supabase
       .from("projects")
-      .insert({ project_name: projectName.trim(), description: projectDescription.trim() || null, profit_distribution_method: projectProfitMethod, loss_distribution_method: projectProfitMethod })
+      .insert({ project_name: projectName.trim(), description: projectDescription.trim() || null, profit_distribution_method: projectProfitMethod, loss_distribution_method: projectLossMethod })
       .select("id, project_name, description, status, profit_distribution_method, loss_distribution_method, owner_capital_basis_confirmed, owner_capital_opening_amount, owner_capital_basis_effective_date")
       .single();
     if (insertError) {
@@ -1364,6 +1365,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setProjectName("");
       setProjectDescription("");
       setProjectProfitMethod("capital");
+      setProjectLossMethod("agreement");
       setShowProjectForm(false);
     }
     setSavingProject(false);
@@ -1783,7 +1785,8 @@ export default function App({ organizationId, organizationRole, organizationName
             <input value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="اكتب اسم المشروع" required maxLength={150}/>
             <label>وصف المشروع (اختياري)</label>
             <textarea value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} placeholder="اكتب وصفاً مختصراً" rows={3}/>
-            <label>طريقة توزيع حصة المستثمرين من الربح والخسارة</label><select value={projectProfitMethod} onChange={e=>setProjectProfitMethod(e.target.value as "capital" | "agreement")}><option value="capital">حسب رأس مال المستثمرين</option><option value="agreement">حسب نسب اتفاقيات المستثمرين</option></select>
+            <label>طريقة توزيع أرباح المستثمرين</label><select value={projectProfitMethod} onChange={e=>setProjectProfitMethod(e.target.value as "capital" | "agreement")}><option value="capital">حسب رأس مال المستثمرين</option><option value="agreement">حسب نسب اتفاقيات المستثمرين</option></select>
+            <label>طريقة توزيع خسائر المستثمرين</label><select value={projectLossMethod} onChange={e=>setProjectLossMethod(e.target.value as "capital" | "agreement")}><option value="capital">حسب رأس مال المستثمرين</option><option value="agreement">حسب نسب اتفاقيات المستثمرين</option></select>
             <small className="muted">نسبة المالك في الربح والخسارة تُحسب من رأس ماله الفعلي، ولا تُدخل يدويًا. استحقاق الوالد يظل منفصلًا عن حصة رأس المال.</small>
             {projectSaveError && <p className="error">{projectSaveError}</p>}
             <div className="form-actions"><button className="primary" disabled={savingProject || !projectName.trim()}>{savingProject ? "جارٍ الحفظ..." : "حفظ المشروع"}</button><button type="button" className="secondary" onClick={()=>setShowProjectForm(false)}>إلغاء</button></div>
@@ -1793,7 +1796,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {projectsLoading ? <div className="empty-state"><p>جارٍ تحميل المشروعات...</p></div>
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
-            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>توزيع حصة المستثمرين من الربح والخسارة: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المالك: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"}</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button></div>{ownerCapitalProjectId === project.id && <div className="project-form">
+            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المالك: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"}</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button></div>{ownerCapitalProjectId === project.id && <div className="project-form">
   <div className="status-row"><span>رصيد رأس مال المالك</span><b>{ownerCapitalMovements.reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0).toLocaleString("ar-EG")} جنيه</b></div>
   <div className="status-row"><span>رأس مال المستثمرين حسب الاتفاقيات السارية</span><b>{ownerCapitalInvestorCapital.toLocaleString("ar-EG")} جنيه</b></div>
   {ownerCapitalInvestorCapital + ownerCapitalMovements.reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) > 0 && <div className="status-row"><span>نسبة رأس مال المالك الحالية (للمراجعة)</span><b>{(ownerCapitalMovements.reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) / (ownerCapitalInvestorCapital + ownerCapitalMovements.reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0)) * 100).toLocaleString("ar-EG", { maximumFractionDigits: 4 })}%</b></div>}

@@ -80,6 +80,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [ownerCapitalProjectId, setOwnerCapitalProjectId] = useState<string | null>(null);
   const [ownerCapitalMovements, setOwnerCapitalMovements] = useState<Array<Record<string, any>>>([]);
   const [ownerCapitalInvestorCapital, setOwnerCapitalInvestorCapital] = useState(0);
+  const [ownerCapitalInvestorBreakdown, setOwnerCapitalInvestorBreakdown] = useState<Array<{person_id:string;full_name:string;capital:number;capital_pct:number;profit_allocation_pct:number;developer_profit_pct:number}>>([]);
   const [ownerCapitalUnassignedInvestorCapital, setOwnerCapitalUnassignedInvestorCapital] = useState(0);
   const [ownerCapitalNegativeInvestorCount, setOwnerCapitalNegativeInvestorCount] = useState(0);
   const [ownerCapitalHasFundsAccount, setOwnerCapitalHasFundsAccount] = useState(false);
@@ -764,6 +765,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (section !== "projects" || !ownerCapitalProjectId || !supabase || !session?.user) {
       setOwnerCapitalMovements([]);
       setOwnerCapitalInvestorCapital(0);
+      setOwnerCapitalInvestorBreakdown([]);
       setOwnerCapitalUnassignedInvestorCapital(0);
       setOwnerCapitalNegativeInvestorCount(0);
       setOwnerCapitalHasFundsAccount(false);
@@ -774,6 +776,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setOwnerCapitalLoading(true);
     setOwnerCapitalMovements([]);
     setOwnerCapitalInvestorCapital(0);
+    setOwnerCapitalInvestorBreakdown([]);
     setOwnerCapitalHasFundsAccount(false);
     setOwnerCapitalError("");
     Promise.all([
@@ -783,7 +786,7 @@ export default function App({ organizationId, organizationRole, organizationName
         .order("effective_date", { ascending: false })
         .order("created_at", { ascending: false }),
       supabase.from("agreements")
-        .select("person_id,valid_from,valid_to,is_terminated")
+        .select("person_id,valid_from,valid_to,is_terminated,investor_profit_allocation_pct,developer_profit_share_pct")
         .eq("project_id", ownerCapitalProjectId),
       supabase.from("transactions")
         .select("person_id,transaction_type,amount,transaction_date,status")
@@ -796,10 +799,11 @@ export default function App({ organizationId, organizationRole, organizationName
         .eq("account_type", "project_funds")
         .eq("is_active", true)
         .limit(1),
-    ]).then(([movementResult, agreementResult, transactionResult, accountResult]) => {
+      supabase.from("people").select("id,full_name"),
+    ]).then(([movementResult, agreementResult, transactionResult, accountResult, peopleResult]) => {
       if (!active) return;
-      if (movementResult.error || agreementResult.error || transactionResult.error || accountResult.error) {
-        setOwnerCapitalError("تعذر تحميل سجل رأس مال المالك: " + (movementResult.error?.message || agreementResult.error?.message || transactionResult.error?.message || accountResult.error?.message));
+      if (movementResult.error || agreementResult.error || transactionResult.error || accountResult.error || peopleResult.error) {
+        setOwnerCapitalError("تعذر تحميل سجل رأس مال المشروع: " + (movementResult.error?.message || agreementResult.error?.message || transactionResult.error?.message || accountResult.error?.message || peopleResult.error?.message));
       } else {
         setOwnerCapitalMovements(movementResult.data ?? []);
         const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -821,6 +825,28 @@ export default function App({ organizationId, organizationRole, organizationName
           .reduce((sum, [, amount]) => sum + amount, 0);
         const negativeInvestorCount = Array.from(investorBalances.values()).filter(amount => amount < -0.01).length;
         setOwnerCapitalInvestorCapital(investorCapital);
+        const ownerCapital = (movementResult.data ?? []).filter(movement => movement.effective_date <= today).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0);
+        const totalProjectCapital = ownerCapital + investorCapital;
+        const activeAgreements = (agreementResult.data ?? []).filter(a =>
+          a.valid_from <= today && (!a.valid_to || a.valid_to >= today) && (!a.is_terminated || Boolean(a.valid_to))
+        );
+        const activeProfitPctSum = activeAgreements.filter(a => (investorBalances.get(a.person_id) || 0) > 0)
+          .reduce((sum, a) => sum + Number(a.investor_profit_allocation_pct || 0), 0);
+        const personNames = new Map((peopleResult.data ?? []).map(person => [person.id, person.full_name || "مستثمر"]));
+        const breakdown = Array.from(investorBalances.entries())
+          .filter(([personId, amount]) => activeInvestorIds.has(personId) && amount > 0)
+          .map(([personId, amount]) => {
+            const agreement = activeAgreements.find(item => item.person_id === personId);
+            const agreedWeight = Number(agreement?.investor_profit_allocation_pct || 0);
+            const ownerPct = totalProjectCapital > 0 ? ownerCapital / totalProjectCapital * 100 : 0;
+            const investorWeight = investorCapital > 0 ? amount / investorCapital : 0;
+            const profitAllocationPct = projects.find(item => item.id === ownerCapitalProjectId)?.profit_distribution_method === "agreement"
+              ? (activeProfitPctSum > 0 ? (100 - ownerPct) * agreedWeight / activeProfitPctSum : 0)
+              : (100 - ownerPct) * investorWeight;
+            return { person_id: personId, full_name: personNames.get(personId) || "مستثمر", capital: amount, capital_pct: totalProjectCapital > 0 ? amount / totalProjectCapital * 100 : 0, profit_allocation_pct: profitAllocationPct, developer_profit_pct: Number(agreement?.developer_profit_share_pct || 0) };
+          })
+          .sort((a, b) => b.capital - a.capital);
+        setOwnerCapitalInvestorBreakdown(breakdown);
         setOwnerCapitalUnassignedInvestorCapital(unassignedCapital);
         setOwnerCapitalNegativeInvestorCount(negativeInvestorCount);
         setOwnerCapitalHasFundsAccount((accountResult.data ?? []).length > 0);
@@ -1973,6 +1999,10 @@ export default function App({ organizationId, organizationRole, organizationName
             : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المطوّر: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"} · ربح هذا الرأس مال مستقل عن حصة المطوّر من أرباح المستثمرين</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button></div>{ownerCapitalProjectId === project.id && <div className="project-form">
   <div className="status-row"><span>رصيد رأس مال المالك</span><b>{ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0).toLocaleString("ar-EG")} جنيه</b></div>
   <div className="status-row"><span>صافي مساهمات المستثمرين الفعلية حتى اليوم</span><b>{ownerCapitalInvestorCapital.toLocaleString("ar-EG")} جنيه</b></div>
+  <div className="status-row"><span>نسبة ربح المطوّر من رأس ماله (حسب رأس المال)</span><b>{(() => { const ownerCapital = ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0); const total = ownerCapital + ownerCapitalInvestorCapital; return total > 0 ? (ownerCapital / total * 100).toLocaleString("ar-EG", { maximumFractionDigits: 4 }) : "—"; })()}%</b></div>
+  <div className="person-details"><b>توزيع رأس المال ونسب الأرباح الحالية</b><small className="muted">النسب تقديرية للمراجعة حتى اليوم. النسبة النهائية تُحسب بتاريخ نهاية كل تسوية وتحفظ في لقطة ثابتة عند تجهيزها.</small>
+    {ownerCapitalInvestorBreakdown.length === 0 ? <p className="muted">لا يوجد مستثمرون بأرصدة موجبة واتفاقيات سارية حاليًا.</p> : ownerCapitalInvestorBreakdown.map(investor => <div className="status-row" key={investor.person_id}><span><b>{investor.full_name}</b><small className="muted">رأس المال: {investor.capital.toLocaleString("ar-EG")} جنيه · من إجمالي رأس مال المشروع: {investor.capital_pct.toLocaleString("ar-EG", {maximumFractionDigits:4})}% · من أرباح المشروع: {investor.profit_allocation_pct.toLocaleString("ar-EG", {maximumFractionDigits:4})}% · حصة المطوّر من ربحه: {investor.developer_profit_pct}%</small></span></div>)}
+  </div>
   {ownerCapitalInvestorCapital + ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) > 0 && <div className="status-row"><span>نسبة رأس مال المالك الحالية (للمراجعة)</span><b>{(ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) / (ownerCapitalInvestorCapital + ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0)) * 100).toLocaleString("ar-EG", { maximumFractionDigits: 4 })}%</b></div>}{ownerCapitalUnassignedInvestorCapital>0.01 && <p className="error">يوجد {ownerCapitalUnassignedInvestorCapital.toLocaleString("ar-EG")} جنيه رأس مال فعلي دون اتفاق سارٍ يغطي الفترة؛ لن تُجهز التسوية حتى ربطه باتفاق.</p>}{ownerCapitalNegativeInvestorCount>0 && <p className="error">يوجد مستثمرون بأرصدة رأس مال سالبة؛ راجع حركات الاستثمار والسحب قبل التسوية.</p>}
   <small className="muted">النسبة الحالية للمراجعة؛ وتستخدم التسوية نسبة رأس المال المحسوبة حتى تاريخ نهاية الفترة، وتحفظها في لقطة مستقلة لا تتغير بعد اعتماد التسوية.</small>
   {!ownerCapitalHasFundsAccount && <div><p className="muted">لا يوجد حساب أموال مشروع نشط. يلزم إنشاؤه قبل تسجيل مساهمة مالية.</p><button type="button" className="secondary" disabled={ownerCapitalActionBusy} onClick={() => createProjectFundsAccount(project.id, project.project_name)}>إنشاء حساب أموال المشروع</button></div>}

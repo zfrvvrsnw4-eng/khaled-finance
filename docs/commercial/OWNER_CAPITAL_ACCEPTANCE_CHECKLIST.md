@@ -31,12 +31,12 @@ Status: implementation and Development SQL regressions are complete; live browse
 - With EGP 24 net loss, owner-capital loss share must be EGP 1 and investor loss pool EGP 23.
 - The owner percentage must not be configured independently for loss.
 
-### 3. Loss recovery and family entitlement
+### 3. Loss recovery and developer entitlement
 
 - Carry forward owner-capital and investor losses separately.
 - On the next profitable settlement, recover each party's own prior loss before creating net payable profit.
-- The family/parent cut is calculated only from the investor's profit remaining after investor loss recovery.
-- The family/parent entitlement must not receive a project-loss allocation and must not be paid during periodic settlement.
+- The developer cut is calculated only from the investor's profit remaining after investor loss recovery.
+- The developer entitlement must not receive a project-loss allocation and must not be paid during periodic settlement.
 
 ### 4. Owner-only project
 
@@ -54,7 +54,7 @@ Status: implementation and Development SQL regressions are complete; live browse
 ### 6. Project closure and separate entitlements
 
 - Return investor principal and owner principal before closing.
-- Reconcile project-funds cash to the sum of the family/parent entitlement and owner-capital profit entitlement.
+- Reconcile project-funds cash to the sum of the developer entitlement and owner-capital profit entitlement.
 - Record the two liabilities separately.
 - Pay each entitlement through its own closeout workflow.
 - Reverse an owner-capital payout with a reason and verify the journal reversal.
@@ -77,3 +77,8 @@ Status: implementation and Development SQL regressions are complete; live browse
 - Browser/API end-to-end run covers the project panel, investment/withdrawal entry, settlement preparation/approval, closeout, separate payouts, and reversal.
 - Screenshots or test logs record the expected values above.
 - No Production schema or data changes are involved.
+
+
+## Terminology update — 2026-11-24
+
+The former parent/family profit entitlement is now named the **developer profit share** throughout the product. Its calculation and closeout timing are unchanged: it is agreed per investor, applies only to that investor's profit after prior-loss recovery, is not calculated on project-wide profit or capital, and remains accrued until project closeout. The developer share is separate from the project owner's actual capital participation and profit/loss allocation.

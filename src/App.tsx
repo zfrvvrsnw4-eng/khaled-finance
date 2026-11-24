@@ -990,14 +990,14 @@ export default function App({ organizationId, organizationRole, organizationName
     setTransactionsLoading(true);
     setTransactionsError("");
     Promise.all([
-      supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false }),
+      supabase.from("transactions").select("*").order("transaction_date", { ascending: false }),
       supabase.from("accounts").select("*").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
     ]).then(([tr, ar, pr, pe]) => {
       if (!active) return;
       if (tr.error) setTransactionsError("تعذر تحميل الحركات المالية: " + tr.error.message);
-      else setTransactions(tr.data ?? []);
+      else setTransactions((tr.data ?? []).filter(item => !isTestLabel(item.description)));
       if (!ar.error) setAccounts(ar.data ?? []);
       if (!pr.error) setProjects(pr.data ?? []);
       if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);

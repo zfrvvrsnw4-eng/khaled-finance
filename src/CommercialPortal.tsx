@@ -23,7 +23,8 @@ function friendlyError(message: string) {
   if (/Email not confirmed|Email verification required/i.test(message)) return "أكد بريدك الإلكتروني أولاً من رسالة التفعيل.";
   if (/User already registered/i.test(message)) return "هذا البريد مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.";
   if (/An active owned organization already exists/i.test(message)) return "هذا الحساب لديه مؤسسة بالفعل.";
-  return message;
+  if (/network|fetch|timeout|connection/i.test(message)) return "تعذر الاتصال بالخدمة. تحقق من الإنترنت وحاول مرة أخرى.";
+  return "حدث خطأ أثناء تنفيذ العملية. حاول مرة أخرى، وإذا تكرر الخطأ فتواصل مع الدعم.";
 }
 
 function getSubscriptionAccess(organization: Organization, subscription?: Subscription) {

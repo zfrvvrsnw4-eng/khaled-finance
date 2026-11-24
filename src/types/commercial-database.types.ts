@@ -115,7 +115,7 @@ export type Database = {
       agreements: {
         Row: {
           agreement_date: string
-          baba_profit_cut_pct: number
+          developer_profit_share_pct: number
           capital_amount: number
           created_at: string
           id: string
@@ -131,7 +131,7 @@ export type Database = {
         }
         Insert: {
           agreement_date?: string
-          baba_profit_cut_pct?: number
+          developer_profit_share_pct?: number
           capital_amount: number
           created_at?: string
           id?: string
@@ -147,7 +147,7 @@ export type Database = {
         }
         Update: {
           agreement_date?: string
-          baba_profit_cut_pct?: number
+          developer_profit_share_pct?: number
           capital_amount?: number
           created_at?: string
           id?: string
@@ -1059,7 +1059,7 @@ export type Database = {
           id: string
           notes: string | null
           organization_id: string | null
-          owner_profit_due: number
+          developer_profit_due: number
           owner_capital_profit_due: number
           project_id: string
         }
@@ -1072,7 +1072,7 @@ export type Database = {
           id?: string
           notes?: string | null
           organization_id?: string | null
-          owner_profit_due?: number
+          developer_profit_due?: number
           owner_capital_profit_due?: number
           project_id: string
         }
@@ -1085,7 +1085,7 @@ export type Database = {
           id?: string
           notes?: string | null
           organization_id?: string | null
-          owner_profit_due?: number
+          developer_profit_due?: number
           owner_capital_profit_due?: number
           project_id?: string
         }
@@ -1411,7 +1411,7 @@ export type Database = {
       }
       projects: {
         Row: {
-          baba_loss_share_pct: number
+          legacy_developer_loss_share_pct: number
           created_at: string
           description: string | null
           id: string
@@ -1430,7 +1430,7 @@ export type Database = {
           status: string
         }
         Insert: {
-          baba_loss_share_pct?: number
+          legacy_developer_loss_share_pct?: number
           created_at?: string
           description?: string | null
           id?: string
@@ -1449,7 +1449,7 @@ export type Database = {
           status?: string
         }
         Update: {
-          baba_loss_share_pct?: number
+          legacy_developer_loss_share_pct?: number
           created_at?: string
           description?: string | null
           id?: string
@@ -1619,7 +1619,7 @@ export type Database = {
       }
       settlement_agreement_snapshots: {
         Row: {
-          baba_profit_cut_pct: number
+          developer_profit_share_pct: number
           capital_amount: number
           actual_capital_amount: number
           captured_at: string
@@ -1632,7 +1632,7 @@ export type Database = {
           settlement_id: string
         }
         Insert: {
-          baba_profit_cut_pct: number
+          developer_profit_share_pct: number
           capital_amount: number
           actual_capital_amount?: number
           captured_at?: string
@@ -1645,7 +1645,7 @@ export type Database = {
           settlement_id: string
         }
         Update: {
-          baba_profit_cut_pct?: number
+          developer_profit_share_pct?: number
           capital_amount?: number
           actual_capital_amount?: number
           captured_at?: string
@@ -1711,7 +1711,7 @@ export type Database = {
       }
       settlement_allocations: {
         Row: {
-          baba_profit_cut: number
+          developer_profit_share: number
           closing_loss_balance: number
           created_at: string
           current_loss_share: number
@@ -1727,7 +1727,7 @@ export type Database = {
           settlement_id: string
         }
         Insert: {
-          baba_profit_cut?: number
+          developer_profit_share?: number
           closing_loss_balance?: number
           created_at?: string
           current_loss_share?: number
@@ -1743,7 +1743,7 @@ export type Database = {
           settlement_id: string
         }
         Update: {
-          baba_profit_cut?: number
+          developer_profit_share?: number
           closing_loss_balance?: number
           created_at?: string
           current_loss_share?: number

@@ -22,7 +22,7 @@ declare
   v_snapshot record;
   v_owner record;
   v_investor record;
-  v_family record;
+  v_developer record;
   v_snapshot_count integer;
   v_owner_only_project uuid := gen_random_uuid();
   v_owner_only_funds uuid;
@@ -65,7 +65,7 @@ begin
 
   insert into public.agreements(
     project_id,person_id,capital_amount,investor_profit_allocation_pct,
-    investor_loss_allocation_pct,baba_profit_cut_pct,agreement_date,
+    investor_loss_allocation_pct,developer_profit_share_pct,agreement_date,
     valid_from,valid_to,organization_id
   ) values(v_project,v_person,230,100,100,10,v_day1,v_day1,null,v_org);
 
@@ -98,11 +98,11 @@ begin
   assert (select capital_amount from public.settlement_agreement_snapshots where settlement_id=v_s1)=230
     and (select actual_capital_amount from public.settlement_agreement_snapshots where settlement_id=v_s1)=23,
     'Agreement snapshot must preserve contractual capital separately from actual contributed capital';
-  assert v_investor.profit_base_share=23 and v_investor.baba_profit_cut=2.3,
-    'Investor pool must receive EGP 23 and family cut must be calculated after loss recovery';
-  select * into v_family from public.settlement_allocations where settlement_id=v_s1 and party_type='owner';
-  assert v_family.net_payable=2.3 and v_family.current_loss_share=0,
-    'Family entitlement must remain separate from owner capital and bear no project loss';
+  assert v_investor.profit_base_share=23 and v_investor.developer_profit_share=2.3,
+    'Investor pool must receive EGP 23 and developer cut must be calculated after loss recovery';
+  select * into v_developer from public.settlement_allocations where settlement_id=v_s1 and party_type='developer';
+  assert v_developer.net_payable=2.3 and v_developer.current_loss_share=0,
+    'Developer entitlement must remain separate from owner capital and bear no project loss';
 
   insert into public.journal_entries(entry_date,description,status,transaction_id,organization_id)
   values(v_day2,'QA loss 24','draft',null,v_org) returning id into v_entry;
@@ -120,8 +120,8 @@ begin
   select * into v_investor from public.settlement_allocations where settlement_id=v_s2 and party_type='investor';
   assert v_investor.current_loss_share=23,
     'Investor pool must absorb the remaining EGP 23 loss';
-  assert not exists(select 1 from public.settlement_allocations where settlement_id=v_s2 and party_type='owner'),
-    'Family entitlement must not absorb project losses';
+  assert not exists(select 1 from public.settlement_allocations where settlement_id=v_s2 and party_type='developer'),
+    'Developer entitlement must not absorb project losses';
 
   perform public.approve_project_settlement(v_s2);
 
@@ -139,10 +139,10 @@ begin
   assert v_owner.opening_loss_balance=1 and v_owner.loss_recovered_from_profit=1 and v_owner.net_payable=0,
     'Owner loss must carry forward and recover from the next owner profit share';
   select * into v_investor from public.settlement_allocations where settlement_id=v_s3 and party_type='investor';
-  assert v_investor.opening_loss_balance=23 and v_investor.loss_recovered_from_profit=23 and v_investor.baba_profit_cut=0,
-    'Investor losses must recover before any family profit cut';
-  assert not exists(select 1 from public.settlement_allocations where settlement_id=v_s3 and party_type='owner'),
-    'Family entitlement must remain zero until investor loss recovery is complete';
+  assert v_investor.opening_loss_balance=23 and v_investor.loss_recovered_from_profit=23 and v_investor.developer_profit_share=0,
+    'Investor losses must recover before any developer profit cut';
+  assert not exists(select 1 from public.settlement_allocations where settlement_id=v_s3 and party_type='developer'),
+    'Developer entitlement must remain zero until investor loss recovery is complete';
 
   insert into public.projects(project_name,organization_id,profit_distribution_method,loss_distribution_method)
   values('QA owner-only settlement - rollback',v_org,'capital','capital')

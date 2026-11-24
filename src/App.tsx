@@ -1510,7 +1510,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setRealEstateError("");
     const [deposits, saleLinks] = await Promise.all([
       supabase.from("unit_reservation_deposits").select("id").eq("reservation_id", reservationId).limit(1),
-      supabase.from("unit_sale_reservation_links").select("id").eq("reservation_id", reservationId).limit(1),
+      (supabase as any).from("unit_sale_reservation_links").select("id").eq("reservation_id", reservationId).limit(1),
     ]);
     if (deposits.error || saleLinks.error) {
       setRealEstateError("تعذر التحقق من السجل المالي للحجز؛ لم يتم حذف أي بيانات: " + (deposits.error?.message || saleLinks.error?.message));

@@ -66,3 +66,11 @@ Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-en
 ## Release rule
 
 Keep PR #1 in draft. Do not merge it, deploy the commercial portal to production, run tenant migrations on production, or backfill production data until the blockers above are resolved, the migration rehearsal and accounting reconciliation are reviewed, and the owner explicitly approves a production rollout. Never weaken the development-project runtime guard to make a preview appear functional.
+
+## Password recovery update — 2026-11-24
+
+- The commercial portal now includes a forgot-password request, Supabase recovery-event handling, a new-password form, minimum 8-character validation, password confirmation, and an invalid/expired-link recovery path.
+- Setup instructions and an end-to-end acceptance checklist are maintained in [AUTH_RECOVERY_SETUP.md](../../AUTH_RECOVERY_SETUP.md).
+- The implementation is present on `commercial-v2`; frontend build and migration-safety checks passed for the preceding code commit before the setup documentation was added.
+- This is not yet a verified end-to-end feature: the development Auth redirect allow-list, reset-email template, and SMTP delivery have not been confirmed, and no dedicated test identity exists.
+- No Supabase Auth settings or user records were changed through this work. Production remains untouched.

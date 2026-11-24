@@ -52,3 +52,31 @@ The version/name pairs above come from the production migration ledger. The orig
 - This review used read-only migration-list queries against production.
 - No production migration, SQL write, data backfill, or deployment was performed.
 - PR #1 must remain a draft until this blocker and the other release gates are closed.
+
+
+## Read-only migration inventory check — 2026-11-24
+
+A fresh read-only comparison was performed against the Production project's migration history and the SQL files present in both repository branches. No Production writes, migrations, schema changes, or data changes were performed.
+
+- Production migration history contains **63 applied versions**.
+- The `commercial-v2` branch contains **101 migration SQL files**.
+- The `main` branch contains **50 migration SQL files**.
+- The following **13 Production-applied versions are absent from both branches** (their authoritative original SQL is not present in the repository):
+
+| Version | Recorded migration name |
+|---|---|
+| `20261123000720` | `block_arabic_test_accounts_in_payouts` |
+| `20261123001215` | `add_real_estate_units_and_sales` |
+| `20261123001232` | `secure_unit_receipt_insert_and_fix_sales_summary` |
+| `20261123001253` | `add_real_estate_cost_classification` |
+| `20261123001308` | `atomic_project_cost_recording` |
+| `20261123001537` | `link_real_estate_receipts_and_costs_to_chart_of_accounts` |
+| `20261123001547` | `synchronize_unit_status_with_sale_contract` |
+| `20261123001639` | `restrict_real_estate_records_to_active_projects` |
+| `20261123001801` | `grant_real_estate_unit_and_sale_operations` |
+| `20261123001901` | `add_real_estate_projected_and_collected_profit` |
+| `20261123002012` | `guard_unit_sale_receipts_against_overcollection` |
+| `20261123002110` | `require_real_estate_units_settled_before_project_closure` |
+| `20261123002130` | `add_unit_installment_schedule_and_receipt_allocations` |
+
+**Required safe resolution:** recover the exact SQL from a trusted backup, source-control archive, or Supabase migration artifact; verify each recovered file against the live Production schema and function/policy definitions; then rehearse the complete ordered history on a restored isolated copy. Do not reconstruct from migration names, create placeholder migrations, run `db push`, or alter Production's migration history to make the versions appear reconciled.

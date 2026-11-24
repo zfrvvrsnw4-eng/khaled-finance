@@ -741,24 +741,33 @@ export default function App({ organizationId, organizationRole, organizationName
         .order("effective_date", { ascending: false })
         .order("created_at", { ascending: false }),
       supabase.from("agreements")
-        .select("capital_amount,valid_from,valid_to,is_terminated")
+        .select("person_id,valid_from,valid_to,is_terminated")
         .eq("project_id", ownerCapitalProjectId),
+      supabase.from("transactions")
+        .select("person_id,transaction_type,amount,transaction_date,status")
+        .eq("project_id", ownerCapitalProjectId)
+        .eq("status", "active")
+        .in("transaction_type", ["investment", "withdrawal"]),
       supabase.from("accounts")
         .select("id")
         .eq("project_id", ownerCapitalProjectId)
         .eq("account_type", "project_funds")
         .eq("is_active", true)
         .limit(1),
-    ]).then(([movementResult, agreementResult, accountResult]) => {
+    ]).then(([movementResult, agreementResult, transactionResult, accountResult]) => {
       if (!active) return;
-      if (movementResult.error || agreementResult.error || accountResult.error) {
-        setOwnerCapitalError("تعذر تحميل سجل رأس مال المالك: " + (movementResult.error?.message || agreementResult.error?.message || accountResult.error?.message));
+      if (movementResult.error || agreementResult.error || transactionResult.error || accountResult.error) {
+        setOwnerCapitalError("تعذر تحميل سجل رأس مال المالك: " + (movementResult.error?.message || agreementResult.error?.message || transactionResult.error?.message || accountResult.error?.message));
       } else {
         setOwnerCapitalMovements(movementResult.data ?? []);
-        const today = formatLocalDateInput();
-        const investorCapital = (agreementResult.data ?? []).filter(a =>
+        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+        const activeInvestorIds = new Set((agreementResult.data ?? []).filter(a =>
           a.valid_from <= today && (!a.valid_to || a.valid_to >= today) && (!a.is_terminated || Boolean(a.valid_to))
-        ).reduce((sum, a) => sum + Number(a.capital_amount || 0), 0);
+        ).map(a => a.person_id));
+        const investorCapital = (transactionResult.data ?? []).filter(t => {
+          const transactionDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t.transaction_date));
+          return activeInvestorIds.has(t.person_id) && transactionDay <= today;
+        }).reduce((sum, t) => sum + (t.transaction_type === "investment" ? Number(t.amount) : -Number(t.amount)), 0);
         setOwnerCapitalInvestorCapital(investorCapital);
         setOwnerCapitalHasFundsAccount((accountResult.data ?? []).length > 0);
       }
@@ -1865,7 +1874,7 @@ export default function App({ organizationId, organizationRole, organizationName
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
             : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المالك: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"}</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button></div>{ownerCapitalProjectId === project.id && <div className="project-form">
   <div className="status-row"><span>رصيد رأس مال المالك</span><b>{ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0).toLocaleString("ar-EG")} جنيه</b></div>
-  <div className="status-row"><span>رأس مال المستثمرين حسب الاتفاقيات السارية</span><b>{ownerCapitalInvestorCapital.toLocaleString("ar-EG")} جنيه</b></div>
+  <div className="status-row"><span>صافي مساهمات المستثمرين الفعلية حتى اليوم</span><b>{ownerCapitalInvestorCapital.toLocaleString("ar-EG")} جنيه</b></div>
   {ownerCapitalInvestorCapital + ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) > 0 && <div className="status-row"><span>نسبة رأس مال المالك الحالية (للمراجعة)</span><b>{(ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) / (ownerCapitalInvestorCapital + ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0)) * 100).toLocaleString("ar-EG", { maximumFractionDigits: 4 })}%</b></div>}
   <small className="muted">النسبة الحالية للمراجعة؛ وتستخدم التسوية نسبة رأس المال المحسوبة حتى تاريخ نهاية الفترة، وتحفظها في لقطة مستقلة لا تتغير بعد اعتماد التسوية.</small>
   {!ownerCapitalHasFundsAccount && <div><p className="muted">لا يوجد حساب أموال مشروع نشط. يلزم إنشاؤه قبل تسجيل مساهمة مالية.</p><button type="button" className="secondary" disabled={ownerCapitalActionBusy} onClick={() => createProjectFundsAccount(project.id, project.project_name)}>إنشاء حساب أموال المشروع</button></div>}

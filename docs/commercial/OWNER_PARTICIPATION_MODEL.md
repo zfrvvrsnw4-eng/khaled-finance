@@ -148,3 +148,6 @@ Do not use the owner-capital ledger as a settlement allocation source until the 
 
 - A fully owner-funded project is valid: when owner capital is positive and investor capital is zero, the owner receives 100% of project profit/loss. A project with neither owner nor investor actual capital is rejected.
 - Any negative investor capital balance blocks settlement preparation. Positive investor capital without an agreement covering the settlement period also blocks preparation, rather than silently excluding that capital.
+
+
+- The manual validation suite also verifies that settlement preparation rejects both positive investor capital without a covering active agreement and any negative investor capital balance. These fixtures are rollback-only.

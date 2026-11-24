@@ -203,7 +203,7 @@ The separate profit entitlement is named the **developer profit share** througho
 
 ## Developer-share terminology rollout — 2026-11-24
 
-- Renamed agreement and settlement fields from the old parent-specific identifiers to `developer_profit_share_pct` and `developer_profit_share`; project closeout now stores the entitlement in `developer_profit_due`.
+- Renamed agreement and settlement fields from the previous internal identifiers to `developer_profit_share_pct` and `developer_profit_share`; project closeout now stores the entitlement in `developer_profit_due`.
 - The old loss-only project field is now explicitly marked `legacy_developer_loss_share_pct`; it is not used as owner capital or in the current v2 settlement calculation.
 - New settlement entitlement rows use `party_type='developer'`. Historical `party_type='owner'` rows remain supported for existing approved records and closeout calculations.
 - Updated Arabic portal labels, agreement forms, settlement details, closeout/payout messages, and current manual SQL regressions to use “المطوّر”.

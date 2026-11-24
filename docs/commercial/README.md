@@ -75,7 +75,7 @@
 - Create isolated Git branch (done: commercial-v2).
 - Inventory all tables, columns, foreign keys, policies, views, triggers, RPCs, grants, auth flows, environment variables, and deployment workflows.
 - Obtain an isolated database for development (done: `khaled-finance-commercial-dev`, $0/month).
-- Add repeatable build, lint, typecheck, and test commands; preserve lockfile. The current GitHub Actions runs are failing at runner startup before jobs begin, so CI is not yet a verified release gate.
+- Repeatable TypeScript/production build and migration-safety checks now run in GitHub Actions. The latest verified code commit passed both workflows and deployed successfully to the Cloudflare Pages branch preview. Browser end-to-end coverage, broader financial regression automation, and a separate Cloudflare Worker build issue remain open; green CI is not a full release gate.
 
 ### Gate 1 — Tenant model and migration rehearsal
 - Build organizations and membership model in isolated database. (Development implementation and regression tests complete.)

@@ -1,3 +1,4 @@
+BEGIN;
 -- Unit-sale inserts are allowed through tenant-scoped RLS, while direct UPDATE
 -- on project_units is intentionally withheld from authenticated users.
 -- The AFTER trigger therefore must run with its owner's privileges.
@@ -29,3 +30,4 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.sync_project_unit_sale_status()
 FROM PUBLIC, anon, authenticated;
+COMMIT;

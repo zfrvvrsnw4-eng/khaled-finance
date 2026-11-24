@@ -280,3 +280,13 @@ This section supersedes the earlier “Latest validation snapshot” for current
 - RLS policy catalog scan found **no INSERT/UPDATE policy with a missing or unconditional `WITH CHECK`** in the public schema.
 - **Important unresolved API exposure check:** the `authenticated` database role has `USAGE` on schema `private` and EXECUTE on its helper functions; `anon` has no schema usage. Supabase project metadata available to this review does not expose the Data API's configured schema allow-list. The repository does not contain a `supabase/config.toml` to verify it either. If `private` is included in the Data API exposed schemas, helper RPCs such as `financial_record_organization_id` (which can resolve an organization ID from a supplied financial record ID without checking membership) become directly callable by authenticated clients. **Do not launch until the Data API allow-list is confirmed to exclude `private`.** If the schema is exposed, revoke direct authenticated EXECUTE on internal helpers and retain only the intended RPC entry points, then regression-test all callers.
 - This was a read-only catalog/source audit. No grants, schema objects, policies, rows, or migrations were changed.
+
+
+### Public RPC surface and SECURITY DEFINER hardening — 2026-11-24
+
+- Enumerated all public-schema functions and effective EXECUTE privileges. No public `SECURITY DEFINER` function is executable by `anon` or `authenticated`; trigger-only definer functions and the restricted journal-reversal function remain non-callable directly by those roles.
+- The authenticated application RPC surface consists of `SECURITY INVOKER` wrappers delegating to guarded `private` functions. The inspected financial wrappers route to tenant-scoped/role-checked implementations; legacy transaction overloads without request idempotency are not executable by authenticated clients.
+- All current public/private `SECURITY DEFINER` functions have an explicit function-level `search_path`; none was found relying on the caller's default search path.
+- The policy catalog scan found no write policy missing a `WITH CHECK` expression and no unconditional `WITH CHECK (true)`.
+- GitHub Actions for documentation/security-audit commit `3781a67e3ea8f607cce40493940c32da270b8ca1`: **Build Khaled Finance success** and **Commercial v2 checks success**. This commit changes validation documentation only; it does not alter application code or database schema.
+- The private-schema Data API exposure question remains a launch blocker pending confirmation in Supabase Dashboard. No privilege changes were made.

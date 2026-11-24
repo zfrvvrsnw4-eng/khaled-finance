@@ -300,7 +300,6 @@ export default function App({ organizationId, organizationRole, organizationName
 
 
 
-
   useEffect(() => {
     if (!supabase) return;
     let active = true;
@@ -597,8 +596,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setSettlementDetailId(settlementId);
     setSettlementAllocationsLoading(true);
     const { data, error: queryError } = await supabase.from("settlement_allocations")
-      .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")
-      .eq("settlement_id", settlementId)
+      .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")      .eq("settlement_id", settlementId)
       .order("party_type");
     if (queryError) setSettlementActionError("تعذر تحميل توزيع التسوية: " + queryError.message);
     else setSettlementAllocations(data ?? []);
@@ -897,8 +895,7 @@ export default function App({ organizationId, organizationRole, organizationName
   }, [section, session]);
 
   useEffect(() => {
-    if (section !== "accounts" || !supabase || !session?.user) return;
-    let active = true;
+    if (section !== "accounts" || !supabase || !session?.user) return;    let active = true;
     setAccountsLoading(true);
     setAccountsError("");
     Promise.all([
@@ -1197,8 +1194,7 @@ export default function App({ organizationId, organizationRole, organizationName
         ? current.map(account => account.id === editingAccountId ? savedAccount : account)
         : [savedAccount, ...current]);
       setAccountName("");
-      setAccountType("cash");
-      setAccountProjectId("");
+      setAccountType("cash");      setAccountProjectId("");
       setAccountOwnerId("");
       setAccountOpeningBalance("0");
       setAccountCategory("");
@@ -1497,8 +1493,7 @@ export default function App({ organizationId, organizationRole, organizationName
       .insert({ project_name: projectName.trim(), description: projectDescription.trim() || null, profit_distribution_method: projectProfitMethod, loss_distribution_method: projectLossMethod })
       .select("id, project_name, description, status, profit_distribution_method, loss_distribution_method, owner_capital_basis_confirmed, owner_capital_opening_amount, owner_capital_basis_effective_date")
       .single();
-    if (insertError) {
-      setProjectSaveError("لم نتمكن من حفظ المشروع. قد تكون هناك بيانات إلزامية أخرى أو صلاحية إضافة غير متاحة لهذا الحساب.");
+    if (insertError) {      setProjectSaveError("لم نتمكن من حفظ المشروع. قد تكون هناك بيانات إلزامية أخرى أو صلاحية إضافة غير متاحة لهذا الحساب.");
     } else {
       setProjects(current => [data, ...current]);
       setProjectName("");
@@ -1797,8 +1792,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (!supabase || !canManageOperationalRecords || !editingPersonId) return;
     setSavingPersonEdit(true);
     setPersonEditError("");
-    const { data, error: updateError } = await supabase
-      .from("people")
+    const { data, error: updateError } = await supabase      .from("people")
       .update({
         full_name: editPersonName.trim(),
         phone: editPersonPhone.trim() || null,
@@ -2097,8 +2091,7 @@ export default function App({ organizationId, organizationRole, organizationName
                   <label>الشقة</label><select value={saleUnitId} onChange={e=>setSaleUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>(u.status==="available"||(u.status==="reserved"&&realEstateReservations.some(r=>r.unit_id===u.id&&r.status==="active")))&&!realEstateSales.some(s=>s.unit_id===u.id&&s.status==="active")).map(u=><option key={u.id} value={u.id}>{u.unit_code} {u.floor_label?"· الدور "+u.floor_label:""}{u.status==="reserved"?" · حجز باسم "+(realEstateReservations.find(r=>r.unit_id===u.id&&r.status==="active")?.customer_name||"عميل"):""}</option>)}</select>
                   <label>اسم المشتري</label><input value={saleBuyerName} onChange={e=>setSaleBuyerName(e.target.value)} required/>
                   <label>هاتف المشتري</label><input value={saleBuyerPhone} onChange={e=>setSaleBuyerPhone(e.target.value)}/>
-                  <label>سعر البيع المتفق عليه</label><input type="number" min="0.01" step="0.01" value={salePrice} onChange={e=>setSalePrice(e.target.value)} required/>
-                  <label>تاريخ العقد</label><input type="date" value={saleContractDate} onChange={e=>setSaleContractDate(e.target.value)} required/>
+                  <label>سعر البيع المتفق عليه</label><input type="number" min="0.01" step="0.01" value={salePrice} onChange={e=>setSalePrice(e.target.value)} required/>                  <label>تاريخ العقد</label><input type="date" value={saleContractDate} onChange={e=>setSaleContractDate(e.target.value)} required/>
                   <label>ملاحظات</label><textarea rows={2} value={saleNotes} onChange={e=>setSaleNotes(e.target.value)}/>
                   <div className="form-actions"><button className="primary" disabled={savingUnitSale||!saleUnitId}>{savingUnitSale?"جارٍ الحفظ...":"حفظ عقد البيع"}</button><button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(false)}>إلغاء</button></div>
                 </form>}
@@ -2286,7 +2279,8 @@ export default function App({ organizationId, organizationRole, organizationName
                 <div className="empty-icon"><Wallet/></div>
                 <div className="person-details">
                   <b>{labels[item.transaction_type] || item.transaction_type} — {Number(item.amount || 0).toLocaleString("ar-EG")} جنيه</b>
-                  <p>{item.description || "بدون وصف"} · {new Date(item.transaction_date).toLocaleString("ar-EG")}</p>
+                  <p>{item.description || "بدون وصف"} · تاريخ الحركة: {new Date(item.transaction_date).toLocaleString("ar-EG")}</p>
+                  <p>تاريخ التسجيل: {new Date(item.created_at).toLocaleString("ar-EG")}</p>
                   <p>المشروع: {projects.find(p=>p.id===item.project_id)?.project_name || "غير مرتبط"} · الشخص: {String(people.find(p=>p.id===item.person_id)?.full_name ?? "غير مرتبط")}</p>
                   <p>الحالة: {item.status === "active" ? "نشطة" : item.status === "superseded" ? "استُبدلت بتعديل" : "ملغاة"}</p>
                 </div>

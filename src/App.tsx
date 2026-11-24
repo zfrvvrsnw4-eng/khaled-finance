@@ -3,13 +3,14 @@ import type { FormEvent } from "react";
 import {
   Activity, ArrowDownLeft, ArrowUpLeft, BriefcaseBusiness, ChartNoAxesCombined,
   ChevronLeft, CircleHelp, FileBarChart, LayoutDashboard, LogOut, Menu,
-  Plus, Settings, ShieldCheck, Users, Wallet, X, Building2
+  Plus, Settings, ShieldCheck, Users, Wallet, X, Building2, Archive
 } from "lucide-react";
 import { isSupabaseConfigured, supabase, setActiveOrganizationId } from "./lib/supabase";
+import CompletedProjectsArchive from "./CompletedProjectsArchive";
 
 type Profile = { full_name: string; role: "owner" | "accountant" | "operator" | "viewer" };
 type AppProps = { organizationId: string; organizationRole: string; organizationName: string; organizationLegalName: string; fullName: string; onExit: () => void };
-type Section = "home" | "projects" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
+type Section = "home" | "projects" | "completedArchive" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
 
@@ -29,6 +30,7 @@ const accountTypeLabels: Record<string, string> = {
 const navItems = [
   { id: "home" as const, label: "الرئيسية", icon: LayoutDashboard },
   { id: "projects" as const, label: "المشروعات", icon: BriefcaseBusiness },
+  { id: "completedArchive" as const, label: "أرشيف المشروعات المنتهية", icon: Archive },
   { id: "realEstate" as const, label: "الوحدات العقارية", icon: Building2 },
   { id: "people" as const, label: "المستثمرون والأشخاص", icon: Users },
   { id: "agreements" as const, label: "اتفاقيات الاستثمار", icon: ShieldCheck },
@@ -2218,7 +2220,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   if (profileError || !profile) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">MD</div><p className="eyebrow">MIZAN DOC</p><h1>تعذر التحقق من الحساب</h1><p className="muted">{profileError || "لم يتم تحميل صلاحيات المستخدم."}</p><button className="primary full" onClick={()=>void signOut()}>تسجيل الخروج والعودة للدخول</button></div></div>;
 
-  const labels = language === "en" ? {home:"Dashboard",projects:"Projects",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
+  const labels = language === "en" ? {home:"Dashboard",projects:"Projects",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",completedArchive:"Completed Projects Archive",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",completedArchive:"أرشيف المشروعات المنتهية",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
   const title = labels[section];
   const roleLabel = profile.role === "owner" ? "مالك المؤسسة" : profile.role === "accountant" ? "محاسب" : profile.role === "viewer" ? "مشاهد" : "مشغّل";
   const canManageAccounting = profile.role === "owner" || profile.role === "accountant";
@@ -2639,7 +2641,7 @@ export default function App({ organizationId, organizationRole, organizationName
             </div>
             {Math.abs(trialBalanceRows.reduce((s,r)=>s+Number(r.debit_balance),0)-trialBalanceRows.reduce((s,r)=>s+Number(r.credit_balance),0))>0.01 && <p className="error">تنبيه: ميزان المراجعة غير متوازن. راجع الأرصدة الافتتاحية والقيود.</p>}
           </section>}
-        </section> : section === "settings" ? <section className="panel">
+        </section> : section === "completedArchive" ? <CompletedProjectsArchive organizationId={organizationId}/> : section === "settings" ? <section className="panel">
           <div className="panel-head"><div><h3>{language === "ar" ? "إعدادات البرنامج" : "Application settings"}</h3><p>{language === "ar" ? "خصص طريقة عرض النظام لتناسب استخدامك. تُحفظ الاختيارات على هذا الجهاز." : "Customize the application display. Preferences are saved on this device."}</p></div></div>
           <div className="project-form">
             <label>{language === "ar" ? "لغة البرنامج" : "Application language"}</label>

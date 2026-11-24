@@ -1448,8 +1448,8 @@ export default function App({ organizationId, organizationRole, organizationName
       setRealEstateError("لا يمكن إلغاء الحجز قبل رد العربون المتبقي بالكامل. سجّل رد العربون أولًا حتى لا يظل التزام مالي بلا تسوية.");
       return;
     }
-    if(!window.confirm("هل تريد إلغاء الحجز وإتاحة الوحدة؟ سيظل سجل الحجز محفوظًا، ولن تُحذف أي إيصالات أو عمليات رد."));
-    else {
+    if(!window.confirm("هل تريد إلغاء الحجز وإتاحة الوحدة؟ سيظل سجل الحجز محفوظًا، ولن تُحذف أي إيصالات أو عمليات رد.")) return;
+    {
       setRealEstateError("");
       const {error:cancelError}=await supabase.from("unit_reservations").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",reservationId).eq("status","active");
       if(cancelError)setRealEstateError("تعذر إلغاء الحجز: "+cancelError.message);

@@ -1,67 +1,64 @@
 # Khaled Finance commercial v2 — development validation status
 
 Last verified: 2026-11-24  
-Latest reviewed commit before this status update: `86ab43a464aeb3600580dcc6b0362eac3b919505`  
+Latest verified code commit: `c83bbbf`  
 Branch: `commercial-v2`  
-Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-eng/khaled-finance/pull/1) (draft)
+Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-eng/khaled-finance/pull/1) (**draft; not merged**)
 
 ## Environment safety
 
 - Development Supabase project: `buvaukrdvsxvfynwyoku` (`khaled-finance-commercial-dev`, ACTIVE_HEALTHY).
 - Production Supabase project: `vfjplrmaduoxhgpcwtsr`.
-- All recent database inspection and validation was confined to the development project.
-- Production was not modified, migrated, written to, or deployed from this work.
-- The commercial branch keeps a runtime guard that refuses to initialize Supabase if the resolved URL is not the approved development project.
+- Commercial preview client is pinned in code to the isolated development project and ignores host-provided `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` overrides. A runtime project-reference guard fails closed if the pinned URL changes unexpectedly.
+- No service-role or secret key is included in the browser client.
+- Production database schema, migration history, and financial rows have not been modified by this commercial-v2 work.
+- The production branch `main` has not been modified or merged.
 
-## Latest verified CI and deployment
+## Latest build and deployment
 
-- GitHub Actions workflow run `45287842528` — frontend build: **success**.
-- GitHub Actions workflow run `45287842480` — frontend build and migration safety: **both jobs success**.
-- Combined commit status for `86ab43a464aeb3600580dcc6b0362eac3b919505`: Vercel **success**.
-- Vercel preview: https://khaled-finance-git-commercial-v2-khaled-finance.vercel.app
-- Cloudflare Pages preview: https://commercial-v2.khaled-finance.pages.dev
-- These are development previews, not production releases. A successful build/deployment does not establish end-to-end or commercial readiness.
+- Commit: `c83bbfdad081f672e330fd74b7d81f532e96aa3`.
+- GitHub Actions — `Build Khaled Finance`: **success**.
+- GitHub Actions — `Commercial v2 checks`: **success**; frontend TypeScript/build and migration-safety jobs passed.
+- Cloudflare Pages branch preview: **deployment succeeded** at https://commercial-v2.khaled-finance.pages.dev.
+- Immutable preview for this deployment: https://19ca9447.khaled-finance.pages.dev.
+- These are development previews, not production releases. A green build and successful Pages deployment do not prove browser end-to-end behavior or commercial readiness.
+- A separate Cloudflare Workers build check for the `khaled-finance` Worker reported **failure**. The Pages deployment above succeeded independently; the Worker build failure still needs its Cloudflare build log reviewed before relying on that Worker.
 
 ## Database posture verified on development
 
 - 37 public base tables; all 37 have Row Level Security enabled.
 - Zero tables without RLS.
-- Supabase Security Advisor: zero findings.
-- Supabase Health Advisor: zero findings.
+- Supabase Security Advisor: zero findings at the last recorded development scan.
+- Supabase Health Advisor: zero findings at the last recorded development scan.
 - 43 migrations applied; latest version `20261123161841`.
 - Development database currently has zero Auth users, organizations, organization memberships, platform admins, and subscriptions.
 - One active subscription plan exists: a 14-day trial plan (EGP 0, limits 2 users / 3 projects). Paid plan pricing and limits are not finalized.
-- The migration-safety workflow passed its static scan. This is not a substitute for a production migration rehearsal.
+- Ten manual regression suites were previously recorded as passing 96 checks on the isolated development database, with fixtures rolled back. These are database-level checks, not a fresh browser E2E run against this deployment.
 
-## Preview connection warning
+## Current application scope
 
-The preview recently displayed “هذه ليست بيئة التطوير المعتمدة” and disabled registration/writes. In `src/lib/commercialSupabase.ts`, `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` override the safe development defaults when present. The warning means the URL resolved by the deployed preview did not identify the approved development project. The exact Vercel environment-variable values cannot be inspected through the currently connected GitHub/Supabase access. Correct the Vercel **Preview** environment variables to the development project only, then redeploy the preview. Do not set production environment variables to the development project and do not weaken the runtime guard.
+- Arabic-first signup/login and organization onboarding portal.
+- 14-day trial creation is enforced by database-side onboarding logic.
+- Organization membership roles: owner, accountant, operator, viewer.
+- Invitation create/accept/revoke workflows exist in the UI and database; invitation email delivery remains manual because no email provider integration is configured.
+- Selected organization ID is sent as request context and validated by the database. Financial client code uses the same pinned development Supabase client.
+- The existing financial workspace is opened within the selected organization and receives the organization role.
+- Platform administration UI is read-only; platform Owner account provisioning and administrative mutations are not completed.
 
-## Scenarios previously executed against development
+## Release blockers — do not launch publicly yet
 
-The repository's earlier validation record reports the following scenarios passed with temporary users/organizations and rolled-back fixtures:
-
-1. Verified-email signup creates an owner membership and a 14-day trial; unverified signup is rejected; duplicate active owned organization is rejected.
-2. Owner invitation creation, invitee visibility/acceptance, and resulting role membership.
-3. Tenant isolation, profile privacy, and viewer write denial.
-4. Balanced accounting journals, cash/capital balances, and request-ID idempotency.
-5. Investor/parent settlement and project closure sequencing, including parent share calculated only on investor profit and paid only after closure.
-6. Subscription access enforcement for trial, active, past-due grace, expired, and suspended states.
-7. Accountant/operator/viewer role separation at the database boundary.
-
-These are database-level test results documented by the project; a fresh full browser end-to-end run has not yet been demonstrated after the latest deployment.
-
-## Release gates still open
-
-- **Preview environment configuration:** Vercel Preview environment variables must be corrected to the approved development project. Vercel settings are not accessible through the currently connected tools.
-- **Production migration history is not reconciled:** production has 63 applied versions, development has 43, and 13 production-applied versions have no matching SQL file in either repository branch. Their original SQL bodies were not found in current GitHub path history. Do not guess or create placeholder migrations. Recover the authoritative SQL and rehearse reconciliation on a restored copy before any production rollout. The repository is not yet a complete clean-project bootstrap.
-- **Browser end-to-end tests:** registration, login, organization creation, workspace switching, invitations, all accounting workflows, and mobile/responsive behavior still need fresh browser verification.
-- **Billing:** paid plan names/pricing, payment collection, renewals, refunds, provider webhooks, and billing administration are not implemented. The platform dashboard remains read-only.
-- **Email:** invitation email delivery and production email verification templates/provider configuration are not integrated.
-- **Platform Owner:** initial Platform Owner account provisioning remains an explicit out-of-band step; no Auth users or platform admins exist in the development project at this verification.
-- **Distribution:** local/offline distribution, full English localization, and Google Play / Apple App Store packaging and review are not complete.
-- **Commercial/legal operations:** terms, privacy policy, data retention/export/deletion workflows, support process, and operational monitoring need completion before public sale.
+1. **Production migration history is not reconciled.** Production has 63 applied migration versions, development has 43, and 13 production-applied versions have no matching SQL file in either repository branch. The original SQL bodies were not found. Recover authoritative SQL and rehearse reconciliation on a restored copy; never invent placeholder migrations or run `db push` against production.
+2. **No fresh browser end-to-end verification.** Signup, verified-email callback, login, organization creation, workspace switching, invitations, financial workflows, mobile layouts, and error states still require browser testing with dedicated test accounts.
+3. **Development auth is not provisioned for acceptance testing.** The development project has zero Auth users, organizations, memberships, and platform admins. Create dedicated test identities only after email/auth settings are configured; no customer data should be used.
+4. **Auth hardening settings.** Verify email confirmation, leaked-password protection, password-reset templates, redirect URLs, and abuse/rate-limit controls in Supabase Auth before public launch.
+5. **Platform Owner provisioning.** The first Platform Owner identity and secure recovery procedure remain an out-of-band step. No Platform Owner exists in development.
+6. **Billing is not implemented.** Paid plans, payment collection, renewals, refunds, provider webhooks, invoice handling, and billing administration are not ready. Do not advertise a paid subscription flow.
+7. **Email delivery is incomplete.** Organization invitation emails and production-ready transactional email templates/provider are not integrated.
+8. **Financial data migration is not rehearsed.** Development contains a schema rehearsal, not a production data copy. Full backfill, row-count comparison, relationship validation, trial-balance reconciliation, cash/investor/settlement/closure-payable reconciliation, backup restore test, and rollback rehearsal remain required.
+9. **Distribution is incomplete.** Desktop/offline edition, sync/conflict handling, signed installers, Google Play package, and Apple App Store package/review are not complete.
+10. **Commercial operations are incomplete.** Legal entity/contact details, terms, privacy notice, data export/deletion/retention process, support, monitoring, incident response, and operational backups need owner-approved content and implementation.
+11. **Cloudflare Workers build.** The separate Worker build check failed; inspect its Cloudflare build logs and determine whether that Worker is part of the intended commercial architecture. Do not treat the successful Pages preview as proof that the Worker is healthy.
 
 ## Release rule
 
-Keep PR #1 in draft. Do not merge it, apply tenant migrations to production, or deploy the commercial portal to production until the release gates above are resolved and production migration reconciliation is separately reviewed. Never weaken the development-project runtime guard to make a preview appear functional.
+Keep PR #1 in draft. Do not merge it, deploy the commercial portal to production, run tenant migrations on production, or backfill production data until the blockers above are resolved, the migration rehearsal and accounting reconciliation are reviewed, and the owner explicitly approves a production rollout. Never weaken the development-project runtime guard to make a preview appear functional.

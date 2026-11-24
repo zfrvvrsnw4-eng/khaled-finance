@@ -1,4 +1,6 @@
-// Generated from isolated khaled-finance-commercial-dev schema on 2026-11-24.
+// Generated from isolated khaled-finance-commercial-dev schema on 2026-11-23.
+// Owner capital ledger additions reconciled from Development on 2026-11-24.
+// Includes the commercial control plane and tenant-scoped legacy financial schema.
 export type Json =
   | string
   | number
@@ -26,7 +28,7 @@ export type Database = {
           is_active: boolean
           normal_balance: string | null
           opening_balance: number
-          organization_id: string
+          organization_id: string | null
           owner_person_id: string | null
           project_id: string | null
         }
@@ -40,7 +42,7 @@ export type Database = {
           is_active?: boolean
           normal_balance?: string | null
           opening_balance?: number
-          organization_id: string
+          organization_id?: string | null
           owner_person_id?: string | null
           project_id?: string | null
         }
@@ -54,7 +56,7 @@ export type Database = {
           is_active?: boolean
           normal_balance?: string | null
           opening_balance?: number
-          organization_id?: string
+          organization_id?: string | null
           owner_person_id?: string | null
           project_id?: string | null
         }
@@ -121,7 +123,7 @@ export type Database = {
           investor_profit_allocation_pct: number | null
           is_terminated: boolean
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           person_id: string
           project_id: string
           valid_from: string
@@ -137,7 +139,7 @@ export type Database = {
           investor_profit_allocation_pct?: number | null
           is_terminated?: boolean
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           person_id: string
           project_id: string
           valid_from?: string
@@ -153,7 +155,7 @@ export type Database = {
           investor_profit_allocation_pct?: number | null
           is_terminated?: boolean
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           person_id?: string
           project_id?: string
           valid_from?: string
@@ -218,7 +220,7 @@ export type Database = {
           id: string
           new_data: Json | null
           old_data: Json | null
-          organization_id: string
+          organization_id: string | null
           record_id: string | null
           table_name: string
           user_id: string | null
@@ -229,7 +231,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id: string
+          organization_id?: string | null
           record_id?: string | null
           table_name: string
           user_id?: string | null
@@ -240,7 +242,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id?: string
+          organization_id?: string | null
           record_id?: string | null
           table_name?: string
           user_id?: string | null
@@ -303,7 +305,7 @@ export type Database = {
           entry_date: string
           entry_number: number
           id: string
-          organization_id: string
+          organization_id: string | null
           status: string
           transaction_id: string | null
         }
@@ -313,7 +315,7 @@ export type Database = {
           entry_date?: string
           entry_number?: number
           id?: string
-          organization_id: string
+          organization_id?: string | null
           status?: string
           transaction_id?: string | null
         }
@@ -323,7 +325,7 @@ export type Database = {
           entry_date?: string
           entry_number?: number
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           status?: string
           transaction_id?: string | null
         }
@@ -359,7 +361,7 @@ export type Database = {
           description: string | null
           id: string
           journal_entry_id: string
-          organization_id: string
+          organization_id: string | null
         }
         Insert: {
           account_id: string
@@ -368,7 +370,7 @@ export type Database = {
           description?: string | null
           id?: string
           journal_entry_id: string
-          organization_id: string
+          organization_id?: string | null
         }
         Update: {
           account_id?: string
@@ -377,7 +379,7 @@ export type Database = {
           description?: string | null
           id?: string
           journal_entry_id?: string
-          organization_id?: string
+          organization_id?: string | null
         }
         Relationships: [
           {
@@ -568,7 +570,7 @@ export type Database = {
           description: string | null
           entry_type: string
           id: string
-          organization_id: string
+          organization_id: string | null
           party_type: string
           person_id: string | null
           project_id: string
@@ -580,7 +582,7 @@ export type Database = {
           description?: string | null
           entry_type: string
           id?: string
-          organization_id: string
+          organization_id?: string | null
           party_type: string
           person_id?: string | null
           project_id: string
@@ -592,7 +594,7 @@ export type Database = {
           description?: string | null
           entry_type?: string
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           party_type?: string
           person_id?: string | null
           project_id?: string
@@ -669,7 +671,7 @@ export type Database = {
           amount: number
           created_at: string
           id: string
-          organization_id: string
+          organization_id: string | null
           original_loss_entry_id: string
           recovery_entry_id: string
         }
@@ -677,7 +679,7 @@ export type Database = {
           amount: number
           created_at?: string
           id?: string
-          organization_id: string
+          organization_id?: string | null
           original_loss_entry_id: string
           recovery_entry_id: string
         }
@@ -685,7 +687,7 @@ export type Database = {
           amount?: number
           created_at?: string
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           original_loss_entry_id?: string
           recovery_entry_id?: string
         }
@@ -734,7 +736,7 @@ export type Database = {
           id: string
           is_active: boolean
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           phone: string | null
         }
         Insert: {
@@ -743,7 +745,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           phone?: string | null
         }
         Update: {
@@ -752,7 +754,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           phone?: string | null
         }
         Relationships: [
@@ -822,7 +824,7 @@ export type Database = {
           id: string
           journal_entry_id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           payment_date: string
           reference_number: string | null
           request_id: string
@@ -841,7 +843,7 @@ export type Database = {
           id?: string
           journal_entry_id: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           payment_date?: string
           reference_number?: string | null
           request_id: string
@@ -860,7 +862,7 @@ export type Database = {
           id?: string
           journal_entry_id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           payment_date?: string
           reference_number?: string | null
           request_id?: string
@@ -960,7 +962,7 @@ export type Database = {
           final_settlement_id: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           owner_profit_due: number
           project_id: string
         }
@@ -972,7 +974,7 @@ export type Database = {
           final_settlement_id: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           owner_profit_due?: number
           project_id: string
         }
@@ -984,7 +986,7 @@ export type Database = {
           final_settlement_id?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           owner_profit_due?: number
           project_id?: string
         }
@@ -1049,7 +1051,7 @@ export type Database = {
           created_at: string
           description: string
           id: string
-          organization_id: string
+          organization_id: string | null
           project_id: string
           request_id: string
           transaction_id: string
@@ -1062,7 +1064,7 @@ export type Database = {
           created_at?: string
           description: string
           id?: string
-          organization_id: string
+          organization_id?: string | null
           project_id: string
           request_id: string
           transaction_id: string
@@ -1075,7 +1077,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           project_id?: string
           request_id?: string
           transaction_id?: string
@@ -1146,86 +1148,6 @@ export type Database = {
           },
         ]
       }
-      project_owner_capital_movements: {
-        Row: {
-          amount: number
-          created_at: string
-          created_by: string
-          description: string | null
-          effective_date: string
-          id: string
-          journal_entry_id: string
-          movement_type: string
-          organization_id: string
-          posted_at: string
-          project_id: string
-          request_id: string
-          reversal_of_movement_id: string | null
-          signed_amount: number
-        }
-        Insert: {
-          amount: number
-          created_at?: string
-          created_by: string
-          description?: string | null
-          effective_date: string
-          id?: string
-          journal_entry_id: string
-          movement_type: string
-          organization_id: string
-          posted_at?: string
-          project_id: string
-          request_id: string
-          reversal_of_movement_id?: string | null
-          signed_amount: number
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          created_by?: string
-          description?: string | null
-          effective_date?: string
-          id?: string
-          journal_entry_id?: string
-          movement_type?: string
-          organization_id?: string
-          posted_at?: string
-          project_id?: string
-          request_id?: string
-          reversal_of_movement_id?: string | null
-          signed_amount?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_owner_capital_movements_journal_fkey"
-            columns: ["organization_id", "journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "project_owner_capital_movements_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_owner_capital_movements_project_fkey"
-            columns: ["organization_id", "project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "project_owner_capital_movements_reversal_fkey"
-            columns: ["organization_id", "reversal_of_movement_id"]
-            isOneToOne: false
-            referencedRelation: "project_owner_capital_movements"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
       project_settlements: {
         Row: {
           approved_at: string | null
@@ -1233,7 +1155,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           period_end: string
           period_start: string
           project_id: string
@@ -1247,7 +1169,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           period_end: string
           period_start: string
           project_id: string
@@ -1261,7 +1183,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           period_end?: string
           period_start?: string
           project_id?: string
@@ -1315,7 +1237,7 @@ export type Database = {
           floor_label: string | null
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           project_id: string
           status: string
           unit_code: string
@@ -1329,7 +1251,7 @@ export type Database = {
           floor_label?: string | null
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           project_id: string
           status?: string
           unit_code: string
@@ -1343,7 +1265,7 @@ export type Database = {
           floor_label?: string | null
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           project_id?: string
           status?: string
           unit_code?: string
@@ -1395,7 +1317,7 @@ export type Database = {
           description: string | null
           id: string
           loss_distribution_method: string
-          organization_id: string
+          organization_id: string | null
           owner_capital_basis_confirmed: boolean
           owner_capital_basis_confirmed_at: string | null
           owner_capital_basis_confirmed_by: string | null
@@ -1414,7 +1336,7 @@ export type Database = {
           description?: string | null
           id?: string
           loss_distribution_method?: string
-          organization_id: string
+          organization_id?: string | null
           owner_capital_basis_confirmed?: boolean
           owner_capital_basis_confirmed_at?: string | null
           owner_capital_basis_confirmed_by?: string | null
@@ -1433,7 +1355,7 @@ export type Database = {
           description?: string | null
           id?: string
           loss_distribution_method?: string
-          organization_id?: string
+          organization_id?: string | null
           owner_capital_basis_confirmed?: boolean
           owner_capital_basis_confirmed_at?: string | null
           owner_capital_basis_confirmed_by?: string | null
@@ -1456,6 +1378,86 @@ export type Database = {
           },
         ]
       }
+      project_owner_capital_movements: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          description: string | null
+          effective_date: string
+          id: string
+          journal_entry_id: string
+          movement_type: string
+          organization_id: string
+          project_id: string
+          posted_at: string
+          request_id: string
+          reversal_of_movement_id: string | null
+          signed_amount: number
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by: string
+          description?: string | null
+          effective_date: string
+          id?: string
+          journal_entry_id: string
+          movement_type: string
+          organization_id: string
+          project_id: string
+          posted_at?: string
+          request_id: string
+          reversal_of_movement_id?: string | null
+          signed_amount: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          effective_date?: string
+          id?: string
+          journal_entry_id?: string
+          movement_type?: string
+          organization_id?: string
+          project_id?: string
+          posted_at?: string
+          request_id?: string
+          reversal_of_movement_id?: string | null
+          signed_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_owner_capital_movements_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_movements_project_fkey"
+            columns: ["organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_movements_journal_fkey"
+            columns: ["organization_id", "journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_movements_reversal_fkey"
+            columns: ["organization_id", "reversal_of_movement_id"]
+            isOneToOne: false
+            referencedRelation: "project_owner_capital_movements"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       settlement_agreement_snapshots: {
         Row: {
           baba_profit_cut_pct: number
@@ -1464,7 +1466,7 @@ export type Database = {
           id: string
           investor_loss_allocation_pct: number
           investor_profit_allocation_pct: number
-          organization_id: string
+          organization_id: string | null
           original_agreement_id: string
           person_id: string
           settlement_id: string
@@ -1476,7 +1478,7 @@ export type Database = {
           id?: string
           investor_loss_allocation_pct: number
           investor_profit_allocation_pct: number
-          organization_id: string
+          organization_id?: string | null
           original_agreement_id: string
           person_id: string
           settlement_id: string
@@ -1488,7 +1490,7 @@ export type Database = {
           id?: string
           investor_loss_allocation_pct?: number
           investor_profit_allocation_pct?: number
-          organization_id?: string
+          organization_id?: string | null
           original_agreement_id?: string
           person_id?: string
           settlement_id?: string
@@ -1556,7 +1558,7 @@ export type Database = {
           net_payable: number
           net_profit_entitlement: number
           opening_loss_balance: number
-          organization_id: string
+          organization_id: string | null
           party_type: string
           person_id: string | null
           profit_base_share: number
@@ -1572,7 +1574,7 @@ export type Database = {
           net_payable?: number
           net_profit_entitlement?: number
           opening_loss_balance?: number
-          organization_id: string
+          organization_id?: string | null
           party_type: string
           person_id?: string | null
           profit_base_share?: number
@@ -1588,7 +1590,7 @@ export type Database = {
           net_payable?: number
           net_profit_entitlement?: number
           opening_loss_balance?: number
-          organization_id?: string
+          organization_id?: string | null
           party_type?: string
           person_id?: string | null
           profit_base_share?: number
@@ -1641,7 +1643,7 @@ export type Database = {
           id: string
           journal_entry_id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           payment_date: string
           payment_type: string
           reference_number: string | null
@@ -1661,7 +1663,7 @@ export type Database = {
           id?: string
           journal_entry_id: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           payment_date?: string
           payment_type: string
           reference_number?: string | null
@@ -1681,7 +1683,7 @@ export type Database = {
           id?: string
           journal_entry_id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           payment_date?: string
           payment_type?: string
           reference_number?: string | null
@@ -1884,7 +1886,7 @@ export type Database = {
           id: string
           new_data: Json | null
           old_data: Json | null
-          organization_id: string
+          organization_id: string | null
           performed_at: string
           performed_by: string
           reason: string
@@ -1895,7 +1897,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id: string
+          organization_id?: string | null
           performed_at?: string
           performed_by: string
           reason: string
@@ -1906,7 +1908,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id?: string
+          organization_id?: string | null
           performed_at?: string
           performed_by?: string
           reason?: string
@@ -1929,7 +1931,7 @@ export type Database = {
           description: string | null
           from_account_id: string | null
           id: string
-          organization_id: string
+          organization_id: string | null
           person_id: string | null
           project_id: string | null
           replaced_by_transaction_id: string | null
@@ -1946,7 +1948,7 @@ export type Database = {
           description?: string | null
           from_account_id?: string | null
           id?: string
-          organization_id: string
+          organization_id?: string | null
           person_id?: string | null
           project_id?: string | null
           replaced_by_transaction_id?: string | null
@@ -1963,7 +1965,7 @@ export type Database = {
           description?: string | null
           from_account_id?: string | null
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           person_id?: string | null
           project_id?: string | null
           replaced_by_transaction_id?: string | null
@@ -2088,7 +2090,7 @@ export type Database = {
           created_at: string
           id: string
           installment_id: string
-          organization_id: string
+          organization_id: string | null
           receipt_id: string
         }
         Insert: {
@@ -2096,7 +2098,7 @@ export type Database = {
           created_at?: string
           id?: string
           installment_id: string
-          organization_id: string
+          organization_id?: string | null
           receipt_id: string
         }
         Update: {
@@ -2104,7 +2106,7 @@ export type Database = {
           created_at?: string
           id?: string
           installment_id?: string
-          organization_id?: string
+          organization_id?: string | null
           receipt_id?: string
         }
         Relationships: [
@@ -2160,7 +2162,7 @@ export type Database = {
           due_date: string
           id: string
           installment_no: number
-          organization_id: string
+          organization_id: string | null
           sale_id: string
         }
         Insert: {
@@ -2170,7 +2172,7 @@ export type Database = {
           due_date: string
           id?: string
           installment_no: number
-          organization_id: string
+          organization_id?: string | null
           sale_id: string
         }
         Update: {
@@ -2180,7 +2182,7 @@ export type Database = {
           due_date?: string
           id?: string
           installment_no?: number
-          organization_id?: string
+          organization_id?: string | null
           sale_id?: string
         }
         Relationships: [
@@ -2213,7 +2215,7 @@ export type Database = {
           created_at: string
           deposit_id: string
           id: string
-          organization_id: string
+          organization_id: string | null
           receipt_id: string
           sale_id: string
           transaction_id: string
@@ -2223,7 +2225,7 @@ export type Database = {
           created_at?: string
           deposit_id: string
           id?: string
-          organization_id: string
+          organization_id?: string | null
           receipt_id: string
           sale_id: string
           transaction_id: string
@@ -2233,7 +2235,7 @@ export type Database = {
           created_at?: string
           deposit_id?: string
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           receipt_id?: string
           sale_id?: string
           transaction_id?: string
@@ -2313,7 +2315,7 @@ export type Database = {
           deposit_id: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           refund_date: string
           request_id: string
           transaction_id: string
@@ -2326,7 +2328,7 @@ export type Database = {
           deposit_id: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           refund_date?: string
           request_id: string
           transaction_id: string
@@ -2339,7 +2341,7 @@ export type Database = {
           deposit_id?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           refund_date?: string
           request_id?: string
           transaction_id?: string
@@ -2405,7 +2407,7 @@ export type Database = {
           id: string
           liability_account_id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           receipt_date: string
           request_id: string
           reservation_id: string
@@ -2419,7 +2421,7 @@ export type Database = {
           id?: string
           liability_account_id: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           receipt_date?: string
           request_id: string
           reservation_id: string
@@ -2433,7 +2435,7 @@ export type Database = {
           id?: string
           liability_account_id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           receipt_date?: string
           request_id?: string
           reservation_id?: string
@@ -2513,7 +2515,7 @@ export type Database = {
           deposit_agreed: number
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           reservation_date: string
           status: string
           unit_id: string
@@ -2526,7 +2528,7 @@ export type Database = {
           deposit_agreed?: number
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           reservation_date?: string
           status?: string
           unit_id: string
@@ -2539,7 +2541,7 @@ export type Database = {
           deposit_agreed?: number
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           reservation_date?: string
           status?: string
           unit_id?: string
@@ -2576,7 +2578,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           receipt_date: string
           reference_number: string | null
           request_id: string
@@ -2590,7 +2592,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           receipt_date?: string
           reference_number?: string | null
           request_id: string
@@ -2604,7 +2606,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           receipt_date?: string
           reference_number?: string | null
           request_id?: string
@@ -2672,7 +2674,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           sale_price: number
           status: string
           unit_id: string
@@ -2684,7 +2686,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           sale_price: number
           status?: string
           unit_id: string
@@ -2696,7 +2698,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           sale_price?: number
           status?: string
           unit_id?: string
@@ -2909,8 +2911,20 @@ export type Database = {
         Args: {
           p_closing_date: string
           p_final_settlement_id: string
-          p_notes?: string
+          p_notes?: string | null
           p_project_id: string
+        }
+        Returns: string
+      }
+      create_account_with_opening_balance: {
+        Args: {
+          p_account_category: string | null
+          p_account_name: string
+          p_account_type: string
+          p_currency: string
+          p_opening_amount: number
+          p_owner_person_id: string | null
+          p_project_id: string | null
         }
         Returns: string
       }
@@ -2922,17 +2936,25 @@ export type Database = {
           p_project_id: string
           p_request_id: string
         }
+        Returns: string | null
+      }
+      record_project_owner_capital_movement: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_effective_date: string
+          p_movement_type: string
+          p_project_id: string
+          p_request_id: string
+        }
         Returns: string
       }
-      create_account_with_opening_balance: {
+      reverse_project_owner_capital_movement: {
         Args: {
-          p_account_category: string
-          p_account_name: string
-          p_account_type: string
-          p_currency: string
-          p_opening_amount: number
-          p_owner_person_id: string
-          p_project_id: string
+          p_description: string
+          p_effective_date: string
+          p_movement_id: string
+          p_request_id: string
         }
         Returns: string
       }
@@ -3015,10 +3037,10 @@ export type Database = {
         | {
             Args: {
               p_amount: number
-              p_description: string
+              p_description: string | null
               p_from_account_id: string
-              p_person_id: string
-              p_project_id: string
+              p_person_id: string | null
+              p_project_id: string | null
               p_to_account_id: string
               p_transaction_date: string
               p_transaction_type: string
@@ -3028,10 +3050,10 @@ export type Database = {
         | {
             Args: {
               p_amount: number
-              p_description: string
+              p_description: string | null
               p_from_account_id: string
-              p_person_id: string
-              p_project_id: string
+              p_person_id: string | null
+              p_project_id: string | null
               p_request_id: string
               p_to_account_id: string
               p_transaction_date: string
@@ -3044,9 +3066,9 @@ export type Database = {
           p_account_id: string
           p_allocation_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_payment_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
         }
         Returns: string
@@ -3063,25 +3085,14 @@ export type Database = {
         }
         Returns: string
       }
-      record_project_owner_capital_movement: {
-        Args: {
-          p_amount: number
-          p_description: string
-          p_effective_date: string
-          p_movement_type: string
-          p_project_id: string
-          p_request_id: string
-        }
-        Returns: string
-      }
       record_project_owner_closure_payment: {
         Args: {
           p_account_id: string
           p_amount: number
           p_closure_id: string
-          p_notes: string
+          p_notes: string | null
           p_payment_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
         }
         Returns: string
@@ -3090,7 +3101,7 @@ export type Database = {
         Args: {
           p_account_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_receipt_date: string
           p_request_id: string
           p_reservation_id: string
@@ -3102,7 +3113,7 @@ export type Database = {
           p_account_id: string
           p_amount: number
           p_deposit_id: string
-          p_notes: string
+          p_notes: string | null
           p_refund_date: string
           p_request_id: string
         }
@@ -3112,9 +3123,9 @@ export type Database = {
         Args: {
           p_account_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_receipt_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
           p_sale_id: string
         }
@@ -3122,15 +3133,6 @@ export type Database = {
       }
       reverse_investor_settlement_payment: {
         Args: { p_payment_id: string; p_reason: string }
-        Returns: string
-      }
-      reverse_project_owner_capital_movement: {
-        Args: {
-          p_description: string
-          p_effective_date: string
-          p_movement_id: string
-          p_request_id: string
-        }
         Returns: string
       }
       reverse_project_owner_closure_payment: {

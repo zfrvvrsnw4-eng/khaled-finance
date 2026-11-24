@@ -1216,7 +1216,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function recordUnitSale(event: FormEvent) {
     event.preventDefault();
-    if(!supabase||!saleUnitId)return;
+    if(!supabase||!saleUnitId||!canManageOperations)return;
     setSavingUnitSale(true);setRealEstateError("");
     const {data,error:insertError}=await supabase.from("unit_sales").insert({
       unit_id:saleUnitId,buyer_name:saleBuyerName.trim(),buyer_phone:saleBuyerPhone.trim()||null,
@@ -1576,6 +1576,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const title = labels[section];
   const roleLabel = profile.role === "owner" ? "مالك المؤسسة" : profile.role === "accountant" ? "محاسب" : profile.role === "viewer" ? "مشاهد" : "مشغّل";
   const canManageAccounting = profile.role === "owner" || profile.role === "accountant";
+  const canManageOperations = profile.role === "owner" || profile.role === "operator";
   return <div className={"app-shell" + (compactMode ? " compact-mode" : "") + (profile.role === "viewer" ? " read-only-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
@@ -1667,7 +1668,7 @@ export default function App({ organizationId, organizationRole, organizationName
                 </form>}
                 <div className="form-actions">
                   <button type="button" className="secondary" onClick={()=>setShowReservationForm(v=>!v)}><Plus size={16}/> حجز وحدة</button>
-                  <button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(v=>!v)}><Plus size={16}/> تسجيل بيع شقة</button>
+                  {canManageOperations && <button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(v=>!v)}><Plus size={16}/> تسجيل بيع شقة</button>}
                 </div>
                 {showReservationForm && <form className="project-form" onSubmit={addUnitReservation}>
                   <b>بيانات حجز الوحدة</b>
@@ -1680,7 +1681,7 @@ export default function App({ organizationId, organizationRole, organizationName
                   <small className="muted">تسجيل الحجز يحجز الوحدة فقط. قيمة العربون هنا اتفاق مبدئي وليست إيصال تحصيل أو حركة مالية؛ لا تعتبر أموالًا مستلمة.</small>
                   <div className="form-actions"><button className="primary" disabled={reservationBusy||!reservationUnitId}>{reservationBusy?"جارٍ تسجيل الحجز...":"تأكيد الحجز"}</button><button type="button" className="secondary" onClick={()=>setShowReservationForm(false)}>إلغاء</button></div>
                 </form>}
-                {showUnitSaleForm && <form className="project-form" onSubmit={recordUnitSale}>
+                {canManageOperations && showUnitSaleForm && <form className="project-form" onSubmit={recordUnitSale}>
                   <label>الشقة</label><select value={saleUnitId} onChange={e=>setSaleUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>(u.status==="available"||(u.status==="reserved"&&realEstateReservations.some(r=>r.unit_id===u.id&&r.status==="active")))&&!realEstateSales.some(s=>s.unit_id===u.id)).map(u=><option key={u.id} value={u.id}>{u.unit_code} {u.floor_label?"· الدور "+u.floor_label:""}</option>)}</select>
                   <label>اسم المشتري</label><input value={saleBuyerName} onChange={e=>setSaleBuyerName(e.target.value)} required/>
                   <label>هاتف المشتري</label><input value={saleBuyerPhone} onChange={e=>setSaleBuyerPhone(e.target.value)}/>

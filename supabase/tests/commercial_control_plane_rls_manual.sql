@@ -2,7 +2,11 @@
 -- Run ONLY on the isolated development project. Every fixture is rolled back.
 begin;
 create temp table qa_results(test text primary key, result integer);
+create temp table qa_baseline as
+select (select count(*)::int from public.organizations) as organization_count,
+       (select count(*)::int from public.subscriptions) as subscription_count;
 grant insert, select on qa_results to authenticated;
+grant select on qa_baseline to authenticated;
 
 insert into auth.users(id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_sso_user,is_anonymous)
 values
@@ -118,12 +122,12 @@ begin
     when 'new_user_visible_after_onboarding' then 2
     when 'new_user_has_14_day_trial' then 1
     when 'unverified_email_blocked' then 1
-    when 'platform_admin_visible_orgs' then 3
+    when 'platform_admin_visible_orgs' then (select organization_count + 3 from qa_baseline)
     when 'platform_admin_self_row' then 1
     when 'platform_admin_update_org' then 1
-    when 'support_visible_orgs' then 3
+    when 'support_visible_orgs' then (select organization_count + 3 from qa_baseline)
     when 'support_update_org_blocked' then 0
-    when 'support_can_read_subscriptions' then 1
+    when 'support_can_read_subscriptions' then (select subscription_count + 1 from qa_baseline)
     when 'support_subscription_update_blocked' then 0
     else -1
   end;

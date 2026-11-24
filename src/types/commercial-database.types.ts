@@ -1621,6 +1621,7 @@ export type Database = {
         Row: {
           baba_profit_cut_pct: number
           capital_amount: number
+          actual_capital_amount: number
           captured_at: string
           id: string
           investor_loss_allocation_pct: number
@@ -1633,6 +1634,7 @@ export type Database = {
         Insert: {
           baba_profit_cut_pct: number
           capital_amount: number
+          actual_capital_amount?: number
           captured_at?: string
           id?: string
           investor_loss_allocation_pct: number
@@ -1645,6 +1647,7 @@ export type Database = {
         Update: {
           baba_profit_cut_pct?: number
           capital_amount?: number
+          actual_capital_amount?: number
           captured_at?: string
           id?: string
           investor_loss_allocation_pct?: number

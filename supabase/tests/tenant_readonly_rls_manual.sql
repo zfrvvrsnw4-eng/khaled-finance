@@ -48,20 +48,6 @@ where n.nspname='public' and p.proname in ('reverse_transaction_journal','prepar
   and not has_function_privilege('anon',p.oid,'EXECUTE');
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000006',true);
-select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000002"}',true);
-insert into public.project_units(id,project_id,unit_code)
-values('62000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000002','QA-B-02');
-do $qa$ begin
-  begin
-    insert into public.unit_sales(id,unit_id,buyer_name,sale_price)
-    values('63000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','Accountant Buyer',1000);
-    insert into qa_tenant_results values ('accountant_unit_sale_insert_blocked',0);
-  exception when insufficient_privilege then
-    insert into qa_tenant_results values ('accountant_unit_sale_insert_blocked',1);
-  end;
-end $qa$;
-
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
 select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000001"}',true);
 insert into public.projects(id,project_name,description)
@@ -94,6 +80,20 @@ insert into qa_tenant_results
 select 'sale_insert_marks_unit_sold',
        case when status='sold' then 1 else 0 end
 from public.project_units where id='62000000-0000-4000-8000-000000000001';
+
+select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000006',true);
+select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000002"}',true);
+insert into public.project_units(id,project_id,unit_code)
+values('62000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000002','QA-B-02');
+do $qa$ begin
+  begin
+    insert into public.unit_sales(id,unit_id,buyer_name,sale_price)
+    values('63000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','Accountant Buyer',1000);
+    insert into qa_tenant_results values ('accountant_unit_sale_insert_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('accountant_unit_sale_insert_blocked',1);
+  end;
+end $qa$;
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
 select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000001"}',true);

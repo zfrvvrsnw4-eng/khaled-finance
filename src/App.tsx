@@ -539,7 +539,7 @@ export default function App({ organizationId, organizationRole, organizationName
       period_end: settlementPeriodEnd,
       status: "draft",
       notes: settlementNotes.trim() || null,
-    }).select("*, projects(project_name)").single();
+    }).select("*, projects!project_settlements_project_id_fkey(project_name)").single();
     if (insertError) {
       setSettlementActionError("تعذر إنشاء المسودة: " + insertError.message);
     } else {
@@ -561,7 +561,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (prepareError) {
       setSettlementActionError("تعذر تجهيز التسوية: " + prepareError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم تجهيز التسوية لكن تعذر تحديث القائمة: " + refreshError.message);
       else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
       await viewSettlementAllocations(settlementId, true);
@@ -580,7 +580,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (approvalError) {
       setSettlementActionError("تعذر اعتماد التسوية: " + approvalError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم الاعتماد لكن تعذر تحديث القائمة: " + refreshError.message);
       else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
     }
@@ -1128,7 +1128,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setSettlementsLoading(true);
     setSettlementsError("");
     Promise.all([
-      supabase.from("project_settlements").select("*, projects(project_name)").order("created_at", { ascending: false }),
+      supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false }),
       supabase.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
     ]).then(([settlementResult, projectResult]) => {
       if (!active) return;

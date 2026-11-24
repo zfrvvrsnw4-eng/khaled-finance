@@ -1,3 +1,4 @@
+BEGIN;
 -- Reservation status changes must synchronize the unit status even though
 -- authenticated users cannot directly UPDATE project_units.
 CREATE OR REPLACE FUNCTION public.sync_unit_reservation_status()
@@ -41,3 +42,4 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.sync_unit_reservation_status()
 FROM PUBLIC, anon, authenticated;
+COMMIT;

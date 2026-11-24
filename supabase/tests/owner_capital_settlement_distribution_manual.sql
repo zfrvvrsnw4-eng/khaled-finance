@@ -22,6 +22,7 @@ declare
   v_owner record;
   v_investor record;
   v_family record;
+  v_snapshot_count integer;
 begin
   select om.user_id, om.organization_id into v_user, v_org
   from public.organization_members om
@@ -133,10 +134,10 @@ begin
   end;
 
   set local role authenticated;
-  select count(*) into v_agreement_count
+  select count(*) into v_snapshot_count
   from public.settlement_owner_capital_snapshots
   where project_id=v_project;
-  assert v_agreement_count=3, 'Tenant owner must be able to read all settlement capital snapshots';
+  assert v_snapshot_count=3, 'Tenant owner must be able to read all settlement capital snapshots';
 
   begin
     update public.settlement_owner_capital_snapshots

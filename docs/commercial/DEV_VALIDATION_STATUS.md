@@ -174,10 +174,11 @@ This section records the latest Development-only validation of the owner partici
 - Owner participation percentage is applied identically to project profit and loss. Investor distribution methods remain separately configurable for the remaining investor pool.
 - Owner-capital losses carry forward independently and are recovered from later owner-capital profit. The family/parent cut remains a separate entitlement based only on investor profit after investor loss recovery.
 - Project closure requires owner principal to be returned and keeps family/parent profit due separate from owner-capital profit due. The owner-capital closeout payment ledger supports idempotency and reversals.
-- Three Development-only manual SQL tests passed inside rollback transactions:
+- Four Development-only manual SQL tests passed inside rollback transactions:
   - `project_owner_capital_ledger_manual.sql`
   - `owner_capital_settlement_distribution_manual.sql`
   - `owner_capital_closure_entitlements_manual.sql`
+  - `owner_capital_investor_validation_manual.sql`
 - QA fixture inventory returned to zero after tests.
 - CI head `5a3400908372771062ac088f8a3fd0beb035bb49`: Build Khaled Finance success; Commercial v2 checks success (frontend build, dependency audit, product metadata, migration safety).
 - Health Advisor: 0 findings. Performance Advisor: 0 unindexed foreign keys; unused-index findings remain informational and no indexes were removed based on the low-workload development profile.

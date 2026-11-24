@@ -1,7 +1,7 @@
 {
-  "name": "Mizan Doc — ACCOUNTING MADE EASY",
-  "short_name": "Mizan Doc",
-  "description": "نظام إدارة ومحاسبة المشروعات",
+  "name": "Mizan doc",
+  "short_name": "Mizan doc",
+  "description": "Mizan doc",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",

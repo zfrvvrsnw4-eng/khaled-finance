@@ -11,17 +11,17 @@ For a project where the owner contributes 1 of 24 equal-value participation unit
 
 For a capital-return example, if the owner's contributed capital is EGP 2 and the project earns EGP 0.50 for every EGP 1 of capital, the owner's profit is EGP 1, in addition to return of the EGP 2 capital (subject to available cash and the project's approved settlement/closure rules).
 
-## Keep separate from the existing family profit cut
+## Keep separate from the existing developer profit share
 
-The owner's capital participation is not the same thing as `baba_profit_cut_pct`. The latter remains a separately agreed percentage of an investor's personal profit after applicable prior-loss recovery, and it is not a percentage of total project profit or investor capital. It must not be repurposed to represent owner capital participation.
+The owner's capital participation is not the same thing as `developer_profit_share_pct`. The latter remains a separately agreed percentage of an investor's personal profit after applicable prior-loss recovery, and it is not a percentage of total project profit or investor capital. It must not be repurposed to represent owner capital participation.
 
 ## Current implementation findings (Development read-only review, 2026-11-24)
 
-- `projects.baba_loss_share_pct` stores a manually entered loss-only percentage.
+- `projects.legacy_developer_loss_share_pct` stores a manually entered loss-only percentage.
 - `projects.profit_distribution_method` and `projects.loss_distribution_method` can be selected independently.
 - `agreements` stores investor capital and separate investor profit/loss allocation percentages.
 - The current settlement routine `private.prepare_project_settlement_v2(uuid)` calculates investor profit allocation and investor loss allocation through separate paths.
-- The owner allocation row currently receives the sum of investor `baba_profit_cut_pct` amounts as its profit base, while its current loss share is calculated from `projects.baba_loss_share_pct`. That combines two distinct concepts and does not represent an owner's capital participation.
+- The owner allocation row currently receives the sum of investor `developer_profit_share_pct` amounts as its profit base, while its current loss share is calculated from `projects.legacy_developer_loss_share_pct`. That combines two distinct concepts and does not represent an owner's capital participation.
 - The current `projects` table has no owner-contributed-capital field or owner-capital contribution ledger. The current schema therefore cannot reliably derive an owner capital percentage or historical percentage changes.
 - The Development financial tables currently contain no real project/agreement/settlement data to use for a historical balance migration or reconciliation.
 
@@ -31,9 +31,9 @@ The owner's capital participation is not the same thing as `baba_profit_cut_pct`
 2. Derive the owner's participation percentage from owner capital and investor capital applicable to the settlement period. Preserve the historical percentage in settlement snapshots so later capital movements cannot rewrite approved settlements.
 3. Use the derived owner percentage for both owner profit and owner loss.
 4. Allocate the remaining project profit/loss to investors using the project's selected investor allocation method, normalized/scaled to the investor portion so owner plus investors reconcile to 100% of the project result.
-5. Keep investor-specific `baba_profit_cut_pct` calculations separate and preserve the existing rule that the cut applies only to that investor's personal profit after prior-loss recovery.
+5. Keep investor-specific `developer_profit_share_pct` calculations separate and preserve the existing rule that the cut applies only to that investor's personal profit after prior-loss recovery.
 6. Preserve loss carry-forward/recovery, approved-settlement immutability, journal balancing, tenant scoping, idempotency, and project-closure controls.
-7. Do not silently reinterpret old `baba_loss_share_pct` values. Provide an explicit compatibility/migration plan and flag projects whose historical owner-capital basis is unknown.
+7. Do not silently reinterpret old `legacy_developer_loss_share_pct` values. Provide an explicit compatibility/migration plan and flag projects whose historical owner-capital basis is unknown.
 8. Retire or make read-only the independent loss-only owner percentage control after the new capital model is fully implemented and tested.
 
 ## Required regression scenarios
@@ -44,8 +44,8 @@ The owner's capital participation is not the same thing as `baba_profit_cut_pct`
 - Investor profit and loss allocations plus owner allocation reconcile to 100% of the project result without over-allocation.
 - Changing owner/investor capital after an approved settlement does not alter the old settlement snapshot.
 - Owner capital additions, withdrawals, and reversals are effective-dated and cannot rewrite prior periods.
-- Investor prior-loss recovery occurs before calculating the separate family profit cut.
-- Family profit cut is never calculated on total project profit, owner capital, or project capital.
+- Investor prior-loss recovery occurs before calculating the separate developer profit share.
+- Developer profit share is never calculated on total project profit, owner capital, or project capital.
 - Empty, zero-capital, over-100%, duplicate, cross-tenant, and overlapping-period cases fail safely.
 - Journal entries remain balanced and repeated requests remain idempotent.
 
@@ -67,15 +67,15 @@ Do not ask the user to perform a real financial acceptance test until the schema
 
 - Allocate the project's positive or negative net result using the same capital participation weights. Owner gross profit is `max(net_result, 0) * owner_participation`; owner current loss is `max(-net_result, 0) * owner_participation`.
 - The investors collectively receive/bear the remaining project result. Within that investor pool, retain the project's selected investor allocation method (capital or agreement percentages), normalize investor weights to 100% of the investor pool, and reject zero or invalid denominators. Investor weights must not cause owner plus investor allocations to exceed the project's result.
-- Example: if owner capital is EGP 2, investor capital is EGP 2, and project net profit is EGP 2, owner gross profit is EGP 1 and the investor pool receives EGP 1 before investor-specific recoveries and family profit cuts. If the net result is a loss of EGP 2, owner current loss is EGP 1 and investors collectively bear EGP 1.
+- Example: if owner capital is EGP 2, investor capital is EGP 2, and project net profit is EGP 2, owner gross profit is EGP 1 and the investor pool receives EGP 1 before investor-specific recoveries and developer profit shares. If the net result is a loss of EGP 2, owner current loss is EGP 1 and investors collectively bear EGP 1.
 - The owner's capital return is a separate principal/liability reconciliation at withdrawal or project closure; it is not profit and must never be included in `net_profit_entitlement`.
-- The family profit cut remains calculated investor-by-investor only after that investor's prior-loss recovery. It is not part of the owner's capital participation and does not increase or reduce the owner's capital percentage.
+- The developer profit share remains calculated investor-by-investor only after that investor's prior-loss recovery. It is not part of the owner's capital participation and does not increase or reduce the owner's capital percentage.
 
 ### Historical snapshots and safe rollout
 
 - Every prepared settlement must snapshot the cutoff date, owner capital, total investor capital, owner participation percentage, and the resulting per-party allocation percentages. Approval freezes these values.
 - A later owner contribution, investor contribution, withdrawal, or reversal affects only settlements whose cutoff includes its effective date. It cannot rewrite an already approved settlement.
-- Existing `baba_loss_share_pct` values are legacy data, not evidence of owner capital. Keep them read-only during transition, mark existing projects as requiring owner-capital opening-balance confirmation, and block new settlement preparation for a project until its owner-capital basis is explicitly established. Never silently convert the legacy percentage into a capital amount.
+- Existing `legacy_developer_loss_share_pct` values are legacy data, not evidence of owner capital. Keep them read-only during transition, mark existing projects as requiring owner-capital opening-balance confirmation, and block new settlement preparation for a project until its owner-capital basis is explicitly established. Never silently convert the legacy percentage into a capital amount.
 - Roll out in stages: schema + RLS/tenant constraints; audited movement RPCs; settlement snapshots and allocation RPC; UI; regression suite; then controlled acceptance testing. Each stage must be deployed and verified on Development before the next stage.
 
 
@@ -102,9 +102,9 @@ Do not ask the user to perform a real financial acceptance test until the schema
 ### Still pending before owner participation is active in settlements
 
 - Integrate the owner's capital percentage into `prepare_project_settlement_v2`, using the same owner percentage for profit and loss and scaling the investor pool to the remainder.
-- Keep investor-specific `baba_profit_cut_pct` separate and payable only through the post-closure family entitlement workflow.
+- Keep investor-specific `developer_profit_share_pct` separate and payable only through the post-closure developer entitlement workflow.
 - Add immutable owner-capital settlement snapshots and owner-capital loss carry-forward/recovery.
-- Update project closure reconciliation so the owner's capital principal, owner's capital profit, and the separate family profit cut are not conflated.
+- Update project closure reconciliation so the owner's capital principal, owner's capital profit, and the separate developer profit share are not conflated.
 - Add the project UI for opening-balance confirmation, owner-capital movements, current balance, and calculated participation percentage.
 - Run the complete settlement regression suite, frontend build, migration-safety checks, and browser/API acceptance tests.
 
@@ -118,18 +118,18 @@ Do not use the owner-capital ledger as a settlement allocation source until the 
 - Investor profit and loss distribution methods remain separately configurable; each method's investor weights are normalized to the investor pool. The capital method uses each investor's actual net contribution; the agreement method normalizes the agreed weights across investors with positive actual capital. The contractual agreement amount is retained separately from `actual_capital_amount` in each agreement snapshot.
 - Rounding occurs at the amount allocation step, with the final investor receiving the deterministic remainder so the allocated pools reconcile exactly.
 - Owner capital profit and loss are stored as `party_type='owner_capital'`; owner capital losses have their own carry-forward and recovery path.
-- The existing `party_type='owner'` allocation remains the separate family/parent profit entitlement. It is calculated from each investor's profit only after that investor's prior losses are recovered. It receives no new project-loss allocation.
+- The existing `party_type='owner'` allocation remains the separate developer profit entitlement. It is calculated from each investor's profit only after that investor's prior losses are recovered. It receives no new project-loss allocation.
 - `settlement_owner_capital_snapshots` records the owner and investor actual capital bases, cutoff date, participation percentage, investor-pool percentage, and both investor distribution methods. `settlement_agreement_snapshots.actual_capital_amount` preserves each investor's net posted contribution separately from the contractual amount. Approved snapshots are immutable.
-- Project closure now requires the owner's capital principal to have been returned, reconciles cash against the separate family entitlement plus owner-capital profit entitlement, and accrues the two liabilities to separate accounts.
-- Family/parent closeout payments continue through the existing family entitlement workflow. Owner-capital profit payments use the separate `project_owner_capital_closure_payments` ledger and can be reversed with an auditable journal reversal.
+- Project closure now requires the owner's capital principal to have been returned, reconciles cash against the separate developer entitlement plus owner-capital profit entitlement, and accrues the two liabilities to separate accounts.
+- Developer/developer closeout payments continue through the existing developer entitlement workflow. Owner-capital profit payments use the separate `project_owner_capital_closure_payments` ledger and can be reversed with an auditable journal reversal.
 
 ### Settlement/closure regression verification
 
 - Verified a 1 EGP owner contribution against 23 EGP investor capital: owner participation is 1/24 (approximately 4.1667%).
-- On 24 EGP profit, owner capital profit is 1 EGP; investor pool is 23 EGP; a 10% family cut on the investor's post-loss-recovery profit is 2.30 EGP.
-- On 24 EGP loss, owner capital loss is 1 EGP and investor loss is 23 EGP. The family entitlement receives no loss allocation.
-- After approving the loss period, the next 24 EGP profit period first recovers the owner's 1 EGP loss and the investor's 23 EGP loss; no family cut is accrued until the investor's loss is recovered.
-- Verified closeout with 20.70 EGP investor profit paid, 1 EGP owner principal returned, 2.30 EGP family entitlement and 1 EGP owner-capital profit accrued separately, both payouts posted, owner-capital payout reversed and re-paid, and cash reconciled to zero.
+- On 24 EGP profit, owner capital profit is 1 EGP; investor pool is 23 EGP; a 10% developer share on the investor's post-loss-recovery profit is 2.30 EGP.
+- On 24 EGP loss, owner capital loss is 1 EGP and investor loss is 23 EGP. The developer entitlement receives no loss allocation.
+- After approving the loss period, the next 24 EGP profit period first recovers the owner's 1 EGP loss and the investor's 23 EGP loss; no developer share is accrued until the investor's loss is recovered.
+- Verified closeout with 20.70 EGP investor profit paid, 1 EGP owner principal returned, 2.30 EGP developer entitlement and 1 EGP owner-capital profit accrued separately, both payouts posted, owner-capital payout reversed and re-paid, and cash reconciled to zero.
 - All QA fixtures were executed inside rollback transactions. No test financial records remain in Development.
 
 ### Remaining release gates
@@ -151,3 +151,8 @@ Do not use the owner-capital ledger as a settlement allocation source until the 
 
 
 - The manual validation suite also verifies that settlement preparation rejects both positive investor capital without a covering active agreement and any negative investor capital balance. These fixtures are rollback-only.
+
+
+## Terminology update — 2026-11-24
+
+The former parent/family profit entitlement is now named the **developer profit share** throughout the product. Its calculation and closeout timing are unchanged: it is agreed per investor, applies only to that investor's profit after prior-loss recovery, is not calculated on project-wide profit or capital, and remains accrued until project closeout. The developer share is separate from the project owner's actual capital participation and profit/loss allocation.

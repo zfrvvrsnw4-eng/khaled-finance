@@ -185,3 +185,11 @@ This section records the latest Development-only validation of the owner partici
 - Direct client writes to owner-capital basis fields, movements, snapshots, and closeout payment history are blocked; approved snapshots are immutable.
 - No browser/API end-to-end acceptance test or fresh Cloudflare Pages deployment verification has been completed. Do not invite real users or declare the product ready for live financial operations yet.
 - PR #1 remains open and Draft. Production and `main` remain untouched.
+
+
+## Final owner-capital validation update — 2026-11-24
+
+- Development now has **65 applied migrations**, latest `20261124150818`; every applied version has a matching migration SQL file on `commercial-v2`.
+- Settlement preparation supports fully owner-funded projects (100% owner participation) when owner capital is positive and investor capital is zero. It rejects projects with no actual capital, negative investor balances, or positive investor capital without an agreement covering the settlement period.
+- The settlement distribution regression now also covers owner-only projects and distinguishes contractual agreement capital from actual posted investor contributions.
+- Latest verified code head before the documentation-only refresh: `5a3400908372771062ac088f8a3fd0beb035bb49` — Build Khaled Finance and Commercial v2 checks passed. The newer documentation-only head is running its own checks; wait for completion before marking that head green.

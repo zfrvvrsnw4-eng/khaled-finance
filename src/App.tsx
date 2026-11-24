@@ -714,9 +714,18 @@ export default function App({ organizationId, organizationRole, organizationName
   }, [section, session, profile?.role]);
 
   useEffect(() => {
-    if (section !== "projects" || !ownerCapitalProjectId || !supabase || !session?.user) return;
+    if (section !== "projects" || !ownerCapitalProjectId || !supabase || !session?.user) {
+      setOwnerCapitalMovements([]);
+      setOwnerCapitalInvestorCapital(0);
+      setOwnerCapitalHasFundsAccount(false);
+      setOwnerCapitalLoading(false);
+      return;
+    }
     let active = true;
     setOwnerCapitalLoading(true);
+    setOwnerCapitalMovements([]);
+    setOwnerCapitalInvestorCapital(0);
+    setOwnerCapitalHasFundsAccount(false);
     setOwnerCapitalError("");
     Promise.all([
       supabase.from("project_owner_capital_movements")
@@ -1368,7 +1377,7 @@ export default function App({ organizationId, organizationRole, organizationName
       p_account_name: "أموال المشروع - " + projectName,
       p_account_type: "project_funds",
       p_project_id: projectId,
-      p_owner_person_id: null,
+      p_owner_person_id: null as unknown as string,
       p_currency: "EGP",
       p_opening_amount: 0,
       p_account_category: "project_funds",
@@ -1400,7 +1409,7 @@ export default function App({ organizationId, organizationRole, organizationName
       p_project_id: project.id,
       p_opening_amount: amount,
       p_effective_date: ownerCapitalOpeningDate,
-      p_description: ownerCapitalOpeningDescription.trim() || null,
+      p_description: ownerCapitalOpeningDescription.trim() || "",
       p_request_id: ownerCapitalRequestId,
     });
     if (confirmError) {
@@ -1435,7 +1444,7 @@ export default function App({ organizationId, organizationRole, organizationName
       p_movement_type: ownerCapitalMovementType,
       p_amount: amount,
       p_effective_date: ownerCapitalMovementDate,
-      p_description: ownerCapitalMovementDescription.trim() || null,
+      p_description: ownerCapitalMovementDescription.trim() || "",
       p_request_id: ownerCapitalRequestId,
     });
     if (movementError) {

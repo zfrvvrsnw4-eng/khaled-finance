@@ -161,7 +161,11 @@ export default function CommercialPortal() {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: fullName.trim() } },
+          options: {
+            data: { full_name: fullName.trim() },
+            // Do not fall back to Supabase's Site URL (which may still be localhost).
+            emailRedirectTo: window.location.origin,
+          },
         });
         if (authError) throw authError;
         if (!data.session) {

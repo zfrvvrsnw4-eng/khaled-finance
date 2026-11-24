@@ -391,6 +391,7 @@ export default function CommercialPortal() {
       organizationId={activeWorkspace.organization.id}
       organizationRole={activeWorkspace.role}
       organizationName={activeWorkspace.organization.display_name}
+      organizationLegalName={activeWorkspace.organization.legal_name}
       fullName={session.user.user_metadata?.full_name || session.user.email || ""}
       onExit={() => { setActiveOrganizationId(null); setActiveWorkspace(null); }}
     />;

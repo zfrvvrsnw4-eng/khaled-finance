@@ -154,13 +154,13 @@ This section records the latest Development-only validation of the owner partici
 - Owner-capital movement ledger is present with tenant-scoped read access, no direct authenticated insert/update/delete grants, immutable posted rows, request idempotency, reversal linkage, and journal-entry linkage.
 - The project screen includes owner opening-balance confirmation, contribution/withdrawal entry, movement history, reversal actions, current owner-capital ratio review, and investor-capital comparison.
 - Settlement preparation requires confirmed owner-capital basis and active agreements backed by actual posted investor investment capital. It snapshots owner capital, investor capital, participation percentage, investor pool percentage, and distribution methods at the settlement cutoff.
-- The settlement routine uses the same owner participation percentage for profit and loss. The family cut remains a separate amount from each investor's profit after recovery of that investor's opening loss; it is not treated as owner capital.
-- Project closure stores owner-capital profit entitlement separately from the family/owner entitlement. The owner's capital principal must be returned before closure, while owner-capital profit and family entitlement remain accrued separately and are not paid automatically during periodic settlements.
+- The settlement routine uses the same owner participation percentage for profit and loss. The developer share remains a separate amount from each investor's profit after recovery of that investor's opening loss; it is not treated as owner capital.
+- Project closure stores owner-capital profit entitlement separately from the developer/owner entitlement. The owner's capital principal must be returned before closure, while owner-capital profit and developer entitlement remain accrued separately and are not paid automatically during periodic settlements.
 - Three Development SQL regression files were executed successfully, each using a single transaction and ending in `ROLLBACK`:
   - `project_owner_capital_ledger_manual.sql`: **passed** — opening-basis confirmation, contribution, withdrawal, reversal, idempotent retry, insufficient-balance rejection, immutable ledger, and balanced journal posting.
-  - `owner_capital_settlement_distribution_manual.sql`: **passed** — owner/investor profit and loss allocation, separate family cut, historical loss recovery, cutoff snapshots, and rounding/remainder behavior.
-  - `owner_capital_closure_entitlements_manual.sql`: **passed** — closure eligibility, separate owner-capital/family entitlements, post-closure payout, idempotent payout retry, and reversal.
-- An additional isolated rollback simulation confirmed the 50/50 owner/investor split for a 2,000 EGP profit and a 2,000 EGP loss when each side contributes 1,000 EGP; the investor's 10% family cut remained separate from the investor's 900 EGP net profit.
+  - `owner_capital_settlement_distribution_manual.sql`: **passed** — owner/investor profit and loss allocation, separate developer share, historical loss recovery, cutoff snapshots, and rounding/remainder behavior.
+  - `owner_capital_closure_entitlements_manual.sql`: **passed** — closure eligibility, separate owner-capital/developer entitlements, post-closure payout, idempotent payout retry, and reversal.
+- An additional isolated rollback simulation confirmed the 50/50 owner/investor split for a 2,000 EGP profit and a 2,000 EGP loss when each side contributes 1,000 EGP; the investor's 10% developer share remained separate from the investor's 900 EGP net profit.
 - Supabase Health Advisor: **0 findings**. Security Advisor: **1 warning**, leaked-password protection remains disabled and requires owner action in Development Auth settings. Performance Advisor's unused-index notices remain informational and are not grounds for index removal without workload evidence.
 - These are database-level tests. No live browser E2E or fresh Cloudflare Pages deployment verification has been completed for this latest UI/database integration. Do not start the user's real accounting trial yet.
 - PR #1 remains **draft and unmerged**. Production Supabase and `main` remain untouched.
@@ -172,8 +172,8 @@ This section records the latest Development-only validation of the owner partici
 - The owner-capital ledger and project UI are implemented with guarded opening-balance confirmation, dated contributions/withdrawals, idempotent RPCs, balanced journal posting, immutable movement history, and reversals.
 - Settlement calculations now use actual net posted owner capital and actual investor investment transactions less withdrawals at the settlement cutoff. Contractual agreement capital is retained separately from actual capital in snapshots.
 - Owner participation percentage is applied identically to project profit and loss. Investor distribution methods remain separately configurable for the remaining investor pool.
-- Owner-capital losses carry forward independently and are recovered from later owner-capital profit. The family/parent cut remains a separate entitlement based only on investor profit after investor loss recovery.
-- Project closure requires owner principal to be returned and keeps family/parent profit due separate from owner-capital profit due. The owner-capital closeout payment ledger supports idempotency and reversals.
+- Owner-capital losses carry forward independently and are recovered from later owner-capital profit. The developer cut remains a separate entitlement based only on investor profit after investor loss recovery.
+- Project closure requires owner principal to be returned and keeps developer profit due separate from owner-capital profit due. The owner-capital closeout payment ledger supports idempotency and reversals.
 - Four Development-only manual SQL tests passed inside rollback transactions:
   - `project_owner_capital_ledger_manual.sql`
   - `owner_capital_settlement_distribution_manual.sql`
@@ -194,3 +194,8 @@ This section records the latest Development-only validation of the owner partici
 - Settlement preparation supports fully owner-funded projects (100% owner participation) when owner capital is positive and investor capital is zero. It rejects projects with no actual capital, negative investor balances, or positive investor capital without an agreement covering the settlement period.
 - The settlement distribution regression now also covers owner-only projects and distinguishes contractual agreement capital from actual posted investor contributions.
 - Latest verified code/test head: `014b0de21939a153b2412cf74abeb216f5d453a1` — Build Khaled Finance and Commercial v2 checks both passed (frontend build, dependency audit, Mizan Doc metadata, and migration safety). The current follow-up is documentation-only.
+
+
+## Terminology update — 2026-11-24
+
+The former parent/family profit entitlement is now named the **developer profit share** throughout the product. Its calculation and closeout timing are unchanged: it is agreed per investor, applies only to that investor's profit after prior-loss recovery, is not calculated on project-wide profit or capital, and remains accrued until project closeout. The developer share is separate from the project owner's actual capital participation and profit/loss allocation.

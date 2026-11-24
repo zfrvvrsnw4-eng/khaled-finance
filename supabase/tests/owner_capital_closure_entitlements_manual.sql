@@ -10,6 +10,7 @@ declare
   v_project uuid := gen_random_uuid();
   v_person uuid := gen_random_uuid();
   v_funds uuid;
+  v_investor_funds uuid;
   v_cash uuid;
   v_revenue uuid;
   v_entry uuid;
@@ -65,6 +66,14 @@ begin
     current_date-2,current_date,true,v_org
   );
 
+  insert into public.accounts(account_name,account_type,owner_person_id,currency,opening_balance,is_active,organization_id)
+  values('QA investor funds closure','investor_funds',v_person,'EGP',0,true,v_org)
+  returning id into v_investor_funds;
+  perform public.record_and_post_transaction(
+    'investment',23,((current_date-2)::timestamp at time zone 'Africa/Cairo'),
+    'QA actual investor contribution',v_project,v_person,v_investor_funds,v_funds,gen_random_uuid()
+  );
+
   insert into public.journal_entries(entry_date,description,status,transaction_id,organization_id)
   values(current_date,'QA project revenue','draft',null,v_org) returning id into v_entry;
   insert into public.journal_lines(journal_entry_id,account_id,debit,credit,description,organization_id)
@@ -81,6 +90,10 @@ begin
   perform public.record_investor_settlement_payment(
     v_investor_allocation,v_cash,20.7,current_date::timestamptz,
     'QA-INV-1','QA investor profit payout',gen_random_uuid()
+  );
+  perform public.record_and_post_transaction(
+    'withdrawal',23,current_date::timestamptz,
+    'QA return investor principal',v_project,v_person,v_funds,v_investor_funds,gen_random_uuid()
   );
   perform public.record_project_owner_capital_movement(
     v_project,'withdrawal',1,current_date,'Return owner principal',gen_random_uuid()

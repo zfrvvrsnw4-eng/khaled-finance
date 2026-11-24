@@ -7,7 +7,7 @@ const DEVELOPMENT_SUPABASE_URL = "https://buvaukrdvsxvfynwyoku.supabase.co";
 const DEVELOPMENT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1dmF1a3JkdnN4dmZ5bnd5b2t1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NDIzMDEsImV4cCI6MjExMTAxODMwMX0._Pt3amQ-okrYzwQTTY-57qREb0quN6IsxNeYjroq2_A";
 
 // Commercial v2 is intentionally pinned to the isolated development project.
- // Ignore host-provided VITE_* overrides: a stale Pages/Vercel variable must never
+// Ignore host-provided VITE_* overrides: a stale Pages/Vercel variable must never
  // redirect this preview to another Supabase project or disable its safe client.
 const supabaseUrl = DEVELOPMENT_SUPABASE_URL;
 const supabaseKey = DEVELOPMENT_SUPABASE_ANON_KEY;
@@ -36,7 +36,7 @@ const organizationScopedFetch: typeof fetch = async (input, init) => {
   else headers.delete("x-organization-id");
   return fetch(input, { ...init, headers });
 };
-// Never even create a client when an environment override points to production.
+// Defense in depth: fail closed if the pinned URL ever changes unexpectedly.
 export const supabase = isSupabaseConfigured && isCommercialDevProject
   ? createClient<Database>(supabaseUrl, supabaseKey, { global: { fetch: organizationScopedFetch } })
   : null;

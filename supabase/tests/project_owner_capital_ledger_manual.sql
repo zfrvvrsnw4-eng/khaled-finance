@@ -52,6 +52,23 @@ begin
 
   set local role authenticated;
 
+  begin
+    insert into public.projects(project_name,organization_id,owner_capital_basis_confirmed)
+    values('QA direct basis insert must fail',v_org,true);
+    raise exception 'Expected direct owner-basis insert to be denied';
+  exception when others then
+    if sqlerrm = 'Expected direct owner-basis insert to be denied' then raise; end if;
+  end;
+
+  begin
+    update public.projects
+    set owner_capital_basis_confirmed = true
+    where id = v_project;
+    raise exception 'Expected direct owner-basis update to be denied';
+  exception when others then
+    if sqlerrm = 'Expected direct owner-basis update to be denied' then raise; end if;
+  end;
+
   perform public.confirm_project_owner_capital_basis(
     v_project, 0, current_date, 'QA zero opening balance', v_zero_request
   );

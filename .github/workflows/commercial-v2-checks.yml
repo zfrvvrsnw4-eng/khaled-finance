@@ -49,6 +49,7 @@ jobs:
           }
           console.log("Mizan Doc title, PWA manifest, and app icons verified.");
           NODE
+          node --check public/sw.js
 
   migration-safety:
     runs-on: ubuntu-latest

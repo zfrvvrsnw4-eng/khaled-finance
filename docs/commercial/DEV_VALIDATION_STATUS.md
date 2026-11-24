@@ -1,7 +1,7 @@
 # Mizan Doc commercial v2 — development validation status
 
 Last verified: 2026-11-24  
-Latest verified code commit: `de3edc6014676ea56637761cfddafe7871068128`  
+Latest verified code commit: `fe3b02ccae55091783d4d27a61ac351d967ca020`  
 Latest validation: 2026-11-24  
 Branch: `commercial-v2`  
 Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-eng/khaled-finance/pull/1) (**draft; not merged**)

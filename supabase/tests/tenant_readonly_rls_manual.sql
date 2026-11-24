@@ -10,7 +10,7 @@ values
 ('31000000-0000-4000-8000-000000000002','authenticated','authenticated','qa-tenant-b-operator@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000003','authenticated','authenticated','qa-tenant-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-tenant-support@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
-('31000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-tenant-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
+('31000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-tenant-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000006','authenticated','authenticated','qa-tenant-b-accountant@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
 
 insert into public.organizations(id,legal_name,display_name) values

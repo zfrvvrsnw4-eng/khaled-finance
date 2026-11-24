@@ -122,6 +122,30 @@ begin
     'Investor losses must recover before any family profit cut';
   assert not exists(select 1 from public.settlement_allocations where settlement_id=v_s3 and party_type='owner'),
     'Family entitlement must remain zero until investor loss recovery is complete';
+
+  begin
+    update public.settlement_owner_capital_snapshots
+    set owner_participation_pct=0
+    where settlement_id=v_s2;
+    raise exception 'Expected approved owner capital snapshot to be immutable';
+  exception when others then
+    if sqlerrm='Expected approved owner capital snapshot to be immutable' then raise; end if;
+  end;
+
+  set local role authenticated;
+  select count(*) into v_agreement_count
+  from public.settlement_owner_capital_snapshots
+  where project_id=v_project;
+  assert v_agreement_count=3, 'Tenant owner must be able to read all settlement capital snapshots';
+
+  begin
+    update public.settlement_owner_capital_snapshots
+    set owner_capital_amount=999
+    where settlement_id=v_s3;
+    raise exception 'Expected direct snapshot update to be denied';
+  exception when insufficient_privilege then
+    null;
+  end;
 end
 $test$;
 rollback;

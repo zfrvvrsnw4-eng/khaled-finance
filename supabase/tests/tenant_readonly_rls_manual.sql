@@ -74,6 +74,10 @@ values('62000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000
 insert into public.unit_sales(id,unit_id,buyer_name,sale_price)
 values('63000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001','QA Buyer B',1000);
 insert into qa_tenant_results select 'accountant_creates_unit_and_sale',count(*)::int from public.unit_sales where id='63000000-0000-4000-8000-000000000001';
+insert into qa_tenant_results
+select 'sale_insert_marks_unit_sold',
+       case when status='sold' then 1 else 0 end
+from public.project_units where id='62000000-0000-4000-8000-000000000001';
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
 select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000001"}',true);
@@ -180,6 +184,7 @@ begin
    when 'scoped_write_rpc_configuration' then 3
    when 'internal_rpc_not_exposed' then 2
    when 'accountant_creates_unit_and_sale' then 1
+   when 'sale_insert_marks_unit_sold' then 1
    when 'cross_tenant_installment_rpc_blocked' then 1
    when 'cross_tenant_project_cost_rpc_blocked' then 1
    when 'cross_tenant_sale_receipt_rpc_blocked' then 1

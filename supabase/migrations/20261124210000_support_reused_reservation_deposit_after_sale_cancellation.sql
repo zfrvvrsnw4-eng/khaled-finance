@@ -324,7 +324,16 @@ JOIN public.unit_reservation_deposit_applications ap ON ap.id=x.application_id
 JOIN public.unit_sales s ON s.id=ap.sale_id
 JOIN public.project_units u ON u.id=s.unit_id
 JOIN public.unit_reservation_deposits d ON d.id=ap.deposit_id
-JOIN public.unit_reservations r ON r.id=d.reservation_id;
+JOIN public.unit_reservations r ON r.id=d.reservation_id
+UNION ALL
+SELECT
+  'sale_cancel:'||c.id::text,'sale_cancellation',c.id,u.project_id,u.id,s.id,NULL::uuid,
+  c.cancelled_at,'إلغاء عقد بيع وحدة','memo',0::numeric(18,2),
+  0::numeric(18,2),0::numeric(18,2),c.reason,NULL::text,'cancelled',
+  s.buyer_name,s.buyer_phone,u.unit_code,NULL::integer,NULL::date
+FROM public.unit_sale_cancellations c
+JOIN public.unit_sales s ON s.id=c.sale_id
+JOIN public.project_units u ON u.id=s.unit_id;
 
 REVOKE ALL ON FUNCTION private.cancel_unit_sale(uuid,text,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION private.cancel_unit_sale(uuid,text,uuid) TO authenticated;

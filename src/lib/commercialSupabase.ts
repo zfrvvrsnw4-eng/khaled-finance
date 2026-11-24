@@ -6,8 +6,11 @@ const DEVELOPMENT_SUPABASE_URL = "https://buvaukrdvsxvfynwyoku.supabase.co";
 // This is the public anon browser key. Database RLS—not key secrecy—is the security boundary.
 const DEVELOPMENT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1dmF1a3JkdnN4dmZ5bnd5b2t1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NDIzMDEsImV4cCI6MjExMTAxODMwMX0._Pt3amQ-okrYzwQTTY-57qREb0quN6IsxNeYjroq2_A";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || DEVELOPMENT_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEVELOPMENT_SUPABASE_ANON_KEY;
+// Commercial v2 is intentionally pinned to the isolated development project.
+ // Ignore host-provided VITE_* overrides: a stale Pages/Vercel variable must never
+ // redirect this preview to another Supabase project or disable its safe client.
+const supabaseUrl = DEVELOPMENT_SUPABASE_URL;
+const supabaseKey = DEVELOPMENT_SUPABASE_ANON_KEY;
 
 function resolveProjectRef(url: string) {
   try {

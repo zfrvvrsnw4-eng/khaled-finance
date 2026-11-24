@@ -164,3 +164,24 @@ This section records the latest Development-only validation of the owner partici
 - Supabase Health Advisor: **0 findings**. Security Advisor: **1 warning**, leaked-password protection remains disabled and requires owner action in Development Auth settings. Performance Advisor's unused-index notices remain informational and are not grounds for index removal without workload evidence.
 - These are database-level tests. No live browser E2E or fresh Cloudflare Pages deployment verification has been completed for this latest UI/database integration. Do not start the user's real accounting trial yet.
 - PR #1 remains **draft and unmerged**. Production Supabase and `main` remain untouched.
+
+
+## Owner capital workstream update — 2026-11-24 (supersedes earlier 51-migration snapshot)
+
+- Development project only: 64 applied migrations, latest `20261124150455`; all applied versions have matching SQL files in `commercial-v2`.
+- The owner-capital ledger and project UI are implemented with guarded opening-balance confirmation, dated contributions/withdrawals, idempotent RPCs, balanced journal posting, immutable movement history, and reversals.
+- Settlement calculations now use actual net posted owner capital and actual investor investment transactions less withdrawals at the settlement cutoff. Contractual agreement capital is retained separately from actual capital in snapshots.
+- Owner participation percentage is applied identically to project profit and loss. Investor distribution methods remain separately configurable for the remaining investor pool.
+- Owner-capital losses carry forward independently and are recovered from later owner-capital profit. The family/parent cut remains a separate entitlement based only on investor profit after investor loss recovery.
+- Project closure requires owner principal to be returned and keeps family/parent profit due separate from owner-capital profit due. The owner-capital closeout payment ledger supports idempotency and reversals.
+- Three Development-only manual SQL tests passed inside rollback transactions:
+  - `project_owner_capital_ledger_manual.sql`
+  - `owner_capital_settlement_distribution_manual.sql`
+  - `owner_capital_closure_entitlements_manual.sql`
+- QA fixture inventory returned to zero after tests.
+- CI head `5a3400908372771062ac088f8a3fd0beb035bb49`: Build Khaled Finance success; Commercial v2 checks success (frontend build, dependency audit, product metadata, migration safety).
+- Health Advisor: 0 findings. Performance Advisor: 0 unindexed foreign keys; unused-index findings remain informational and no indexes were removed based on the low-workload development profile.
+- Security Advisor: one outstanding warning, leaked-password protection disabled. Enable in Development before public onboarding.
+- Direct client writes to owner-capital basis fields, movements, snapshots, and closeout payment history are blocked; approved snapshots are immutable.
+- No browser/API end-to-end acceptance test or fresh Cloudflare Pages deployment verification has been completed. Do not invite real users or declare the product ready for live financial operations yet.
+- PR #1 remains open and Draft. Production and `main` remain untouched.

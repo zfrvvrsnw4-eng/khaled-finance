@@ -1536,7 +1536,7 @@ export default function App({ organizationId, organizationRole, organizationName
     return <div className="setup-screen" dir="rtl">
       <div className="setup-card">
         <div className="brand-mark">MD</div>
-        <p className="eyebrow">KHALED FINANCE</p>
+        <p className="eyebrow">MIZAN DOC</p>
         <h1>نظامك المالي.. تحت سيطرتك</h1>
         <p className="muted">تم تجهيز أساس التطبيق. يتبقى ربط بيانات مشروع Supabase من خلال إعدادات النشر الآمنة.</p>
         <div className="setup-note"><ShieldCheck size={20}/><span>لن نضع كلمة مرور أو مفتاح Service Role داخل التطبيق.</span></div>
@@ -1546,8 +1546,8 @@ export default function App({ organizationId, organizationRole, organizationName
 
   if (!session) return <main className="login-page" dir={language === "ar" ? "rtl" : "ltr"}>
     <section className="login-brand">
-      <div className="brand-mark large">KF</div>
-      <p className="eyebrow">KHALED FINANCE</p>
+      <div className="brand-mark large">MD</div>
+      <p className="eyebrow">MIZAN DOC</p>
       <h1>{language === "ar" ? <>إدارة مالية أوضح.<br/>وقرارات أذكى.</> : <>Clearer financial management.<br/>Smarter decisions.</>}</h1>
       <p>{language === "ar" ? "منصة واحدة لمتابعة المشروعات، المستثمرين، والحسابات." : "One platform for projects, investors, and accounts."}</p>
       <div className="login-decoration"><div/><div/><div/></div>
@@ -1569,9 +1569,9 @@ export default function App({ organizationId, organizationRole, organizationName
     </section>
   </main>;
 
-  if (profileLoading) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">KF</div><p className="eyebrow">KHALED FINANCE</p><h1>جارٍ التحقق من صلاحيات الحساب</h1><p className="muted">لن يتم فتح بيانات النظام قبل التأكد من صلاحية المستخدم.</p></div></div>;
+  if (profileLoading) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">MD</div><p className="eyebrow">MIZAN DOC</p><h1>جارٍ التحقق من صلاحيات الحساب</h1><p className="muted">لن يتم فتح بيانات النظام قبل التأكد من صلاحية المستخدم.</p></div></div>;
 
-  if (profileError || !profile) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">KF</div><p className="eyebrow">KHALED FINANCE</p><h1>تعذر التحقق من الحساب</h1><p className="muted">{profileError || "لم يتم تحميل صلاحيات المستخدم."}</p><button className="primary full" onClick={()=>void signOut()}>تسجيل الخروج والعودة للدخول</button></div></div>;
+  if (profileError || !profile) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">MD</div><p className="eyebrow">MIZAN DOC</p><h1>تعذر التحقق من الحساب</h1><p className="muted">{profileError || "لم يتم تحميل صلاحيات المستخدم."}</p><button className="primary full" onClick={()=>void signOut()}>تسجيل الخروج والعودة للدخول</button></div></div>;
 
   const labels = language === "en" ? {home:"Dashboard",projects:"Projects",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",settings:"الإعدادات"};
   const title = labels[section];
@@ -1580,7 +1580,7 @@ export default function App({ organizationId, organizationRole, organizationName
   return <div className={"app-shell" + (compactMode ? " compact-mode" : "") + (profile.role === "viewer" ? " read-only-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
-      <div className="sidebar-brand"><div className="brand-mark">KF</div><div><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
+      <div className="sidebar-brand"><div className="brand-mark">MD</div><div><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
       <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
       <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{roleLabel}</small></div><button className="icon-btn" onClick={signOut} title="العودة لمساحات العمل"><LogOut size={17}/></button></div></div>

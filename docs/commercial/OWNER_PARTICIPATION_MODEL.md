@@ -109,3 +109,32 @@ Do not ask the user to perform a real financial acceptance test until the schema
 - Run the complete settlement regression suite, frontend build, migration-safety checks, and browser/API acceptance tests.
 
 Do not use the owner-capital ledger as a settlement allocation source until the pending settlement integration and closure reconciliation are complete. Production and `main` remain untouched.
+
+
+### Settlement and closeout integration (Development, 2026-11-24)
+
+- `prepare_project_settlement_v2` now requires an explicitly confirmed owner-capital basis and calculates the owner percentage from net posted owner capital at the settlement cutoff divided by owner capital plus active investor agreement capital.
+- The same owner percentage is applied to project profit and project loss. The remaining percentage is the investor pool.
+- Investor profit and loss distribution methods remain separately configurable; each method's investor weights are normalized to the investor pool.
+- Rounding occurs at the amount allocation step, with the final investor receiving the deterministic remainder so the allocated pools reconcile exactly.
+- Owner capital profit and loss are stored as `party_type='owner_capital'`; owner capital losses have their own carry-forward and recovery path.
+- The existing `party_type='owner'` allocation remains the separate family/parent profit entitlement. It is calculated from each investor's profit only after that investor's prior losses are recovered. It receives no new project-loss allocation.
+- `settlement_owner_capital_snapshots` records the owner and investor capital bases, cutoff date, participation percentage, investor-pool percentage, and both investor distribution methods. Approved snapshots are immutable.
+- Project closure now requires the owner's capital principal to have been returned, reconciles cash against the separate family entitlement plus owner-capital profit entitlement, and accrues the two liabilities to separate accounts.
+- Family/parent closeout payments continue through the existing family entitlement workflow. Owner-capital profit payments use the separate `project_owner_capital_closure_payments` ledger and can be reversed with an auditable journal reversal.
+
+### Settlement/closure regression verification
+
+- Verified a 1 EGP owner contribution against 23 EGP investor capital: owner participation is 1/24 (approximately 4.1667%).
+- On 24 EGP profit, owner capital profit is 1 EGP; investor pool is 23 EGP; a 10% family cut on the investor's post-loss-recovery profit is 2.30 EGP.
+- On 24 EGP loss, owner capital loss is 1 EGP and investor loss is 23 EGP. The family entitlement receives no loss allocation.
+- After approving the loss period, the next 24 EGP profit period first recovers the owner's 1 EGP loss and the investor's 23 EGP loss; no family cut is accrued until the investor's loss is recovered.
+- Verified closeout with 20.70 EGP investor profit paid, 1 EGP owner principal returned, 2.30 EGP family entitlement and 1 EGP owner-capital profit accrued separately, both payouts posted, owner-capital payout reversed and re-paid, and cash reconciled to zero.
+- All QA fixtures were executed inside rollback transactions. No test financial records remain in Development.
+
+### Remaining release gates
+
+- Complete live browser/API acceptance testing of the project owner-capital panel, settlement preparation/approval, closure, and both payout workflows.
+- Verify deployed Cloudflare Pages build and preview behavior after the current branch changes.
+- Review the new migrations and manual SQL tests as a single release candidate; Production and `main` remain untouched.
+- Do not invite real users or treat the product as ready for real financial operations until these gates pass.

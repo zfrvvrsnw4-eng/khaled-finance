@@ -52,3 +52,28 @@ The owner's capital participation is not the same thing as `baba_profit_cut_pct`
 ## Release gate
 
 Do not ask the user to perform a real financial acceptance test until the schema, UI, settlement RPCs, snapshots, migration safety, and regression checks are implemented and verified on Development; then provide a controlled test script using a clearly labeled test project and test accounts. Production and `main` remain untouched until separately approved.
+
+
+## Detailed calculation contract (implementation target)
+
+### Capital basis at a settlement cutoff
+
+- Treat each owner's capital contribution as a signed, auditable movement with an effective date, posting timestamp, status, and reversal link. A reversal is a new compensating movement; posted history is never edited or deleted.
+- Calculate owner capital and each investor's capital as the net posted capital movements effective on the settlement cutoff. Exclude draft, rejected, and reversed source movements; include posted reversals as compensating movements.
+- Let `C_owner` be the owner's net contributed capital and `C_investors` be the sum of active investors' net contributed capital for the same cutoff. Require both to be non-negative and `C_owner + C_investors > 0`.
+- The owner's capital participation is `C_owner / (C_owner + C_investors)`. The investor pool is the exact remainder, `1 - owner_participation`. Do not round percentages before calculating money; round currency allocations only at the final currency precision and assign any rounding remainder deterministically so allocations reconcile exactly.
+
+### Project result allocation
+
+- Allocate the project's positive or negative net result using the same capital participation weights. Owner gross profit is `max(net_result, 0) * owner_participation`; owner current loss is `max(-net_result, 0) * owner_participation`.
+- The investors collectively receive/bear the remaining project result. Within that investor pool, retain the project's selected investor allocation method (capital or agreement percentages), normalize investor weights to 100% of the investor pool, and reject zero or invalid denominators. Investor weights must not cause owner plus investor allocations to exceed the project's result.
+- Example: if owner capital is EGP 2, investor capital is EGP 2, and project net profit is EGP 2, owner gross profit is EGP 1 and the investor pool receives EGP 1 before investor-specific recoveries and family profit cuts. If the net result is a loss of EGP 2, owner current loss is EGP 1 and investors collectively bear EGP 1.
+- The owner's capital return is a separate principal/liability reconciliation at withdrawal or project closure; it is not profit and must never be included in `net_profit_entitlement`.
+- The family profit cut remains calculated investor-by-investor only after that investor's prior-loss recovery. It is not part of the owner's capital participation and does not increase or reduce the owner's capital percentage.
+
+### Historical snapshots and safe rollout
+
+- Every prepared settlement must snapshot the cutoff date, owner capital, total investor capital, owner participation percentage, and the resulting per-party allocation percentages. Approval freezes these values.
+- A later owner contribution, investor contribution, withdrawal, or reversal affects only settlements whose cutoff includes its effective date. It cannot rewrite an already approved settlement.
+- Existing `baba_loss_share_pct` values are legacy data, not evidence of owner capital. Keep them read-only during transition, mark existing projects as requiring owner-capital opening-balance confirmation, and block new settlement preparation for a project until its owner-capital basis is explicitly established. Never silently convert the legacy percentage into a capital amount.
+- Roll out in stages: schema + RLS/tenant constraints; audited movement RPCs; settlement snapshots and allocation RPC; UI; regression suite; then controlled acceptance testing. Each stage must be deployed and verified on Development before the next stage.

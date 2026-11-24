@@ -303,7 +303,7 @@ export default function CommercialPortal() {
   return (
     <main className="kf-portal" dir="rtl">
       <header className="kf-topbar">
-        <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan Doc</b></span></a>
+        <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></span></a>
         <div className="kf-top-actions"><span className="kf-secure"><ShieldCheck size={16}/> اتصال آمن</span>{session && <button className="kf-ghost" onClick={signOut} disabled={busy}>تسجيل الخروج</button>}</div>
       </header>
       <section className="kf-hero">

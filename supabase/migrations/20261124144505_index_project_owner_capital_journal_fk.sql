@@ -1,0 +1,2 @@
+create index if not exists project_owner_capital_movements_journal_fk_idx
+on public.project_owner_capital_movements (organization_id, journal_entry_id);

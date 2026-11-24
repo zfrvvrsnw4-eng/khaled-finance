@@ -10,6 +10,11 @@ values
 insert into public.organizations(id,legal_name,display_name) values
 ('64000000-0000-4000-8000-000000000021','RPC Org A','RPC A'),
 ('64000000-0000-4000-8000-000000000022','RPC Org B','RPC B');
+insert into public.subscriptions(organization_id,plan_id,status,trial_started_at,trial_ends_at)
+select o.id,sp.id,'trialing',now(),now()+interval '14 days'
+from public.organizations o cross join public.subscription_plans sp
+where o.id in ('64000000-0000-4000-8000-000000000021','64000000-0000-4000-8000-000000000022')
+  and sp.code='trial';
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('64000000-0000-4000-8000-000000000021','54000000-0000-4000-8000-000000000001','organization_owner','active'),
 ('64000000-0000-4000-8000-000000000022','54000000-0000-4000-8000-000000000002','organization_owner','active');
@@ -34,7 +39,13 @@ do $$ begin
     insert into rpc_results values('cross_tenant_financial_rpc_rejected',true);
   end;
 end $$;
-insert into rpc_qa values('valid_transfer',public.record_and_post_transaction('transfer',100,now(),'Valid tenant transfer',null,null,(select id from rpc_qa where key='a_cash'),(select id from rpc_qa where key='a_bank'),gen_random_uuid()));
+insert into rpc_qa values('valid_transfer',public.record_and_post_transaction('transfer',100,now(),'Valid tenant transfer',null,null,(select id from rpc_qa where key='a_cash'),(select id from rpc_qa where key='a_bank'),'74000000-0000-4000-8000-000000000001'));
+insert into rpc_qa values('valid_transfer_retry',public.record_and_post_transaction('transfer',100,now(),'Valid tenant transfer',null,null,(select id from rpc_qa where key='a_cash'),(select id from rpc_qa where key='a_bank'),'74000000-0000-4000-8000-000000000001'));
+insert into rpc_results select 'duplicate_request_reuses_transaction',
+ (select id from rpc_qa where key='valid_transfer')=(select id from rpc_qa where key='valid_transfer_retry');
+insert into rpc_results select 'duplicate_request_posts_once',
+ (select count(*) from public.transactions where id=(select id from rpc_qa where key='valid_transfer'))=1
+ and (select count(*) from public.journal_entries where transaction_id=(select id from rpc_qa where key='valid_transfer') and status='posted')=1;
 insert into rpc_results
 select 'valid_transfer_posted_balanced',
        (select count(*) from public.transactions t join public.journal_entries je on je.transaction_id=t.id

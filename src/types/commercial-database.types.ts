@@ -3069,6 +3069,10 @@ export type Database = {
         Args: { p_reason: string; p_transaction_id: string }
         Returns: string
       }
+      cancel_unit_sale: {
+        Args: { p_reason: string; p_request_id: string; p_sale_id: string }
+        Returns: string
+      }
       close_project_after_reconciliation: {
         Args: {
           p_closing_date: string
@@ -3307,6 +3311,10 @@ export type Database = {
           p_request_id: string
           p_sale_id: string
         }
+        Returns: string
+      }
+      record_unit_sale_refund: {
+        Args: { p_notes: string | null; p_receipt_id: string; p_refund_date: string; p_request_id: string }
         Returns: string
       }
       reverse_investor_settlement_payment: {

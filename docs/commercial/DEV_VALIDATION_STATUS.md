@@ -1,7 +1,7 @@
 # Khaled Finance commercial v2 — development validation status
 
 Last verified: 2026-11-24  
-Latest verified code commit: `c83bbbf`  
+Latest verified code commit: `34a28e24489a2ab9b5acd5d091cb2c7cbbd3497f`  
 Branch: `commercial-v2`  
 Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-eng/khaled-finance/pull/1) (**draft; not merged**)
 
@@ -16,13 +16,16 @@ Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-en
 
 ## Latest build and deployment
 
-- Commit: `c83bbfdad081f672e330fd74b7d81f532e96aa3`.
-- GitHub Actions — `Build Khaled Finance`: **success**.
-- GitHub Actions — `Commercial v2 checks`: **success**; frontend TypeScript/build and migration-safety jobs passed.
-- Cloudflare Pages branch preview: **deployment succeeded** at https://commercial-v2.khaled-finance.pages.dev.
-- Immutable preview for this deployment: https://19ca9447.khaled-finance.pages.dev.
-- These are development previews, not production releases. A green build and successful Pages deployment do not prove browser end-to-end behavior or commercial readiness.
-- A separate Cloudflare Workers build check for the `khaled-finance` Worker reported **failure**. The Pages deployment above succeeded independently; the Worker build failure still needs its Cloudflare build log reviewed before relying on that Worker.
+- Commit: `34a28e24489a2ab9b5acd5d091cb2c7cbbd3497f`.
+- GitHub Actions — `build`: **success**.
+- GitHub Actions — `frontend-build`: **success**; TypeScript and Vite production build passed.
+- GitHub Actions — `migration-safety`: **success**.
+- Cloudflare Pages: **deployment succeeded** at https://commercial-v2.khaled-finance.pages.dev.
+- Immutable preview for this deployment: https://881a0f5f.khaled-finance.pages.dev.
+- The deployment is a development preview, not a production release. A green build and successful Pages deployment do not prove browser end-to-end behavior or commercial readiness.
+- Separate Cloudflare Workers build for Worker `khaled-finance`: **failure** (build ID `043070a6-844c-4c45-8517-1001f30b4d87`). This is a separate check from Pages. Its detailed build log is available only in the Cloudflare dashboard; it has not been inspected here, so the cause and whether the Worker is required remain unresolved.
+- Baseline response headers were added in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and restrictive `Permissions-Policy`. This is baseline hardening, not a complete security review.
+- No live browser-based end-to-end test was performed against the preview in this verification pass.
 
 ## Database posture verified on development
 

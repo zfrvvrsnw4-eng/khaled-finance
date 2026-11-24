@@ -1,0 +1,8 @@
+create index if not exists project_owner_capital_closure_payments_account_fk_idx
+  on public.project_owner_capital_closure_payments(organization_id,account_id);
+create index if not exists project_owner_capital_closure_payments_transaction_fk_idx
+  on public.project_owner_capital_closure_payments(organization_id,transaction_id);
+create index if not exists project_owner_capital_closure_payments_journal_fk_idx
+  on public.project_owner_capital_closure_payments(organization_id,journal_entry_id);
+create index if not exists project_owner_capital_closure_payments_reversal_fk_idx
+  on public.project_owner_capital_closure_payments(organization_id,reversal_journal_entry_id);

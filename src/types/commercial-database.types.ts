@@ -2828,6 +2828,87 @@ export type Database = {
           },
         ]
       }
+      unit_sale_refunds: {
+        Row: {
+          account_id: string
+          amount: number
+          created_at: string
+          created_by: string
+          id: string
+          notes: string | null
+          organization_id: string
+          receipt_id: string
+          refund_date: string
+          request_id: string
+          reversal_journal_entry_id: string
+          sale_id: string
+          transaction_id: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string | null
+          organization_id: string
+          receipt_id: string
+          refund_date?: string
+          request_id: string
+          reversal_journal_entry_id: string
+          sale_id: string
+          transaction_id: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          receipt_id?: string
+          refund_date?: string
+          request_id?: string
+          reversal_journal_entry_id?: string
+          sale_id?: string
+          transaction_id?: string
+        }
+        Relationships: []
+      }
+      unit_sale_cancellations: {
+        Row: {
+          cancelled_at: string
+          created_at: string
+          created_by: string
+          id: string
+          organization_id: string
+          reason: string
+          request_id: string
+          sale_id: string
+        }
+        Insert: {
+          cancelled_at?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id: string
+          reason: string
+          request_id: string
+          sale_id: string
+        }
+        Update: {
+          cancelled_at?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id?: string
+          reason?: string
+          request_id?: string
+          sale_id?: string
+        }
+        Relationships: []
+      }
       unit_sales: {
         Row: {
           buyer_name: string

@@ -1115,9 +1115,9 @@ export default function App({ organizationId, organizationRole, organizationName
     if (cancelError) {
       setTransactionActionError("تعذر إلغاء الحركة: " + cancelError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
       if (refreshError) setTransactionActionError("تم تنفيذ الإلغاء، لكن تعذر تحديث القائمة: " + refreshError.message);
-      else setTransactions(data ?? []);
+      else setTransactions((data ?? []).filter(row => !isTestLabel(row.description)));
     }
     setTransactionActionBusy(false);
   }

@@ -1580,7 +1580,7 @@ export default function App({ organizationId, organizationRole, organizationName
   return <div className={"app-shell" + (compactMode ? " compact-mode" : "") + (profile.role === "viewer" ? " read-only-mode" : "")} dir={language === "ar" ? "rtl" : "ltr"}>
     {mobileMenu && <button className="scrim" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)} />}
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
-      <div className="sidebar-brand"><div className="brand-mark">MD</div><div><b>Mizan doc</b><small>ACCOUNTING MADE EASY</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
+      <div className="sidebar-brand"><div className="brand-mark">MD</div><div><b>Mizan doc</b></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
       <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
       <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{roleLabel}</small></div><button className="icon-btn" onClick={signOut} title="العودة لمساحات العمل"><LogOut size={17}/></button></div></div>

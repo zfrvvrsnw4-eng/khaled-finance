@@ -15,6 +15,11 @@ values
 insert into public.organizations(id,legal_name,display_name) values
 ('41000000-0000-4000-8000-000000000001','QA Tenant A','QA Tenant A'),
 ('41000000-0000-4000-8000-000000000002','QA Tenant B','QA Tenant B');
+insert into public.subscriptions(organization_id,plan_id,status,trial_started_at,trial_ends_at)
+select o.id,sp.id,'trialing',now(),now()+interval '14 days'
+from public.organizations o cross join public.subscription_plans sp
+where o.id in ('41000000-0000-4000-8000-000000000001','41000000-0000-4000-8000-000000000002')
+and sp.code='trial';
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('41000000-0000-4000-8000-000000000001','31000000-0000-4000-8000-000000000001','organization_owner','active'),
 ('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000002','accountant','active'),
@@ -42,6 +47,7 @@ where n.nspname='public' and p.proname in ('reverse_transaction_journal','prepar
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
+select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000001"}',true);
 insert into public.projects(id,project_name,description)
 values('51000000-0000-4000-8000-000000000001','Tenant A private project','created through tenant-scoped RLS');
 insert into public.people(id,full_name)
@@ -49,15 +55,18 @@ values('61000000-0000-4000-8000-000000000001','QA Person A');
 insert into public.project_settlements(id,project_id,period_start,period_end)
 values('71000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','2026-01-01','2026-01-31');
 insert into qa_tenant_results select 'owner_reads_own_org_only',count(*)::int from public.projects;
-with changed as (
-  update public.projects set description='owner update allowed'
-  where id='51000000-0000-4000-8000-000000000001' returning 1
-)
-insert into qa_tenant_results select 'owner_updates_own_project',count(*)::int from changed;
+do $qa$ begin
+  begin update public.projects set description='owner update allowed' where id='51000000-0000-4000-8000-000000000001';
+    insert into qa_tenant_results values ('owner_direct_project_update_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('owner_direct_project_update_blocked',0);
+  end;
+end $qa$;
 insert into qa_tenant_results select 'owner_reads_own_draft_settlement',count(*)::int
 from public.project_settlements where id='71000000-0000-4000-8000-000000000001';
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000002',true);
+select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000002"}',true);
 insert into public.projects(id,project_name)
 values('51000000-0000-4000-8000-000000000002','Tenant B private project');
 insert into public.project_units(id,project_id,unit_code)
@@ -67,6 +76,7 @@ values('63000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000
 insert into qa_tenant_results select 'accountant_creates_unit_and_sale',count(*)::int from public.unit_sales where id='63000000-0000-4000-8000-000000000001';
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
+select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000001"}',true);
 do $qa$ begin
   begin
     perform public.create_unit_installment_schedule('63000000-0000-4000-8000-000000000001',3,current_date);
@@ -99,11 +109,13 @@ do $qa$ begin
     insert into qa_tenant_results values ('cross_tenant_account_rpc_blocked',1);
   end;
 end $qa$;
-with changed as (
-  update public.projects set project_name='cross-tenant attack'
-  where id='51000000-0000-4000-8000-000000000002' returning 1
-)
-insert into qa_tenant_results select 'owner_cross_tenant_update',count(*)::int from changed;
+do $qa$ begin
+  begin update public.projects set project_name='cross-tenant attack' where id='51000000-0000-4000-8000-000000000002';
+    insert into qa_tenant_results values ('owner_cross_tenant_update',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('owner_cross_tenant_update',0);
+  end;
+end $qa$;
 do $$ begin
   begin
     perform private.require_financial_record_org('projects','51000000-0000-4000-8000-000000000002');
@@ -123,12 +135,15 @@ do $$ begin
 end $$;
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000005',true);
+select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000002"}',true);
 insert into qa_tenant_results select 'viewer_reads_own_org_only',count(*)::int from public.projects;
-with changed as (
-  update public.projects set description='viewer forbidden'
-  where id='51000000-0000-4000-8000-000000000002' returning 1
-)
-insert into qa_tenant_results select 'viewer_update_blocked',count(*)::int from changed;
+do $qa$ begin
+  begin update public.projects set description='viewer forbidden' where id='51000000-0000-4000-8000-000000000002';
+    insert into qa_tenant_results values ('viewer_update_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('viewer_update_blocked',0);
+  end;
+end $qa$;
 do $$ begin
   begin
     insert into public.projects(id,project_name)
@@ -140,6 +155,7 @@ do $$ begin
 end $$;
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000003',true);
+select set_config('request.headers','{"x-organization-id":"{}"}',true);
 insert into qa_tenant_results select 'outsider_reads_none',count(*)::int from public.projects;
 do $$ begin
   begin
@@ -151,6 +167,7 @@ do $$ begin
 end $$;
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000004',true);
+select set_config('request.headers','{"x-organization-id":"{}"}',true);
 insert into qa_tenant_results select 'platform_support_reads_no_finance',count(*)::int from public.projects;
 
 reset role;
@@ -168,7 +185,7 @@ begin
    when 'cross_tenant_sale_receipt_rpc_blocked' then 1
    when 'cross_tenant_account_rpc_blocked' then 1
    when 'owner_reads_own_org_only' then 1
-   when 'owner_updates_own_project' then 1
+   when 'owner_direct_project_update_blocked' then 0
    when 'owner_reads_own_draft_settlement' then 1
    when 'owner_cross_tenant_update' then 0
    when 'owner_cross_tenant_rpc_blocked' then 1

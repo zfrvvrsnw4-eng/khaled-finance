@@ -271,7 +271,7 @@ export default function CommercialPortal() {
     return (
       <main className="kf-portal" dir="rtl">
         <header className="kf-topbar">
-          <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan doc</b><small>ACCOUNTING MADE EASY</small></span></a>
+          <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan doc</b></span></a>
           <button className="kf-ghost" onClick={signOut} disabled={busy}>تسجيل الخروج</button>
         </header>
         <section className="kf-content kf-billing-content">
@@ -356,7 +356,7 @@ export default function CommercialPortal() {
           <div className="kf-panel-foot"><ShieldCheck size={15}/> بياناتك محمية بسياسات صلاحيات على مستوى قاعدة البيانات.</div>
         </section>
       </section>
-      <footer className="kf-footer"><span>© {new Date().getFullYear()} Mizan doc</span><span>ACCOUNTING MADE EASY</span></footer>
+      <footer className="kf-footer"><span>© {new Date().getFullYear()} Mizan doc</span></footer>
     </main>
   );
 }

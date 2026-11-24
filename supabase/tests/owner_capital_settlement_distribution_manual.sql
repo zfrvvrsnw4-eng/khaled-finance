@@ -60,7 +60,7 @@ begin
     project_id,person_id,capital_amount,investor_profit_allocation_pct,
     investor_loss_allocation_pct,baba_profit_cut_pct,agreement_date,
     valid_from,valid_to,organization_id
-  ) values(v_project,v_person,23,100,100,10,v_day1,v_day1,null,v_org);
+  ) values(v_project,v_person,230,100,100,10,v_day1,v_day1,null,v_org);
 
   insert into public.accounts(account_name,account_type,owner_person_id,currency,opening_balance,is_active,organization_id)
   values('QA investor funds','investor_funds',v_person,'EGP',0,true,v_org)
@@ -88,8 +88,9 @@ begin
   assert v_owner.profit_base_share=1 and v_owner.current_loss_share=0,
     'Owner profit share must be EGP 1';
   select * into v_investor from public.settlement_allocations where settlement_id=v_s1 and party_type='investor';
-  assert (select actual_capital_amount from public.settlement_agreement_snapshots where settlement_id=v_s1)=23,
-    'Agreement snapshot must preserve actual contributed capital separately from contractual capital';
+  assert (select capital_amount from public.settlement_agreement_snapshots where settlement_id=v_s1)=230
+    and (select actual_capital_amount from public.settlement_agreement_snapshots where settlement_id=v_s1)=23,
+    'Agreement snapshot must preserve contractual capital separately from actual contributed capital';
   assert v_investor.profit_base_share=23 and v_investor.baba_profit_cut=2.3,
     'Investor pool must receive EGP 23 and family cut must be calculated after loss recovery';
   select * into v_family from public.settlement_allocations where settlement_id=v_s1 and party_type='owner';

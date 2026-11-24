@@ -838,7 +838,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setAccountsLoading(true);
     setAccountsError("");
     Promise.all([
-      supabase.from("accounts").select("*, projects(project_name), people(full_name)").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
+      supabase.from("accounts").select("*, projects!tenant_accounts_project_id_fkey(project_name), people!tenant_accounts_owner_person_id_fkey(full_name)").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
       supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)").eq("journal_entries.status", "posted"),
@@ -1105,7 +1105,7 @@ export default function App({ organizationId, organizationRole, organizationName
     let saveError: {message:string;code?:string} | null = null;
     if (editingAccountId) {
       const result = await supabase.from("accounts").update({ account_name: accountValues.account_name, account_category: accountValues.account_category }).eq("id", editingAccountId)
-        .select("*, projects(project_name), people(full_name)").single();
+        .select("*, projects!tenant_accounts_project_id_fkey(project_name), people!tenant_accounts_owner_person_id_fkey(full_name)").single();
       savedAccount = result.data;
       saveError = result.error;
     } else {
@@ -1121,7 +1121,7 @@ export default function App({ organizationId, organizationRole, organizationName
       if (created.error) {
         saveError = created.error;
       } else {
-        const fetched = await supabase.from("accounts").select("*, projects(project_name), people(full_name)").eq("id", created.data).single();
+        const fetched = await supabase.from("accounts").select("*, projects!tenant_accounts_project_id_fkey(project_name), people!tenant_accounts_owner_person_id_fkey(full_name)").eq("id", created.data).single();
         savedAccount = fetched.data;
         saveError = fetched.error;
       }

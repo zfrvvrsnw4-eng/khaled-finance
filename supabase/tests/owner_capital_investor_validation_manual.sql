@@ -73,7 +73,7 @@ begin
   insert into public.accounts(account_name,account_type,owner_person_id,currency,opening_balance,is_active,organization_id)
   values('QA negative investor funds','investor_funds',v_person,'EGP',0,true,v_org) returning id into v_investor_funds;
   perform public.confirm_project_owner_capital_basis(v_project,1,current_date,'QA owner capital',gen_random_uuid());
-  insert into public.agreements(project_id,person_id,capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,baba_profit_cut_pct,agreement_date,valid_from,valid_to,organization_id)
+  insert into public.agreements(project_id,person_id,capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,developer_profit_share_pct,agreement_date,valid_from,valid_to,organization_id)
   values(v_project,v_person,10,100,100,0,current_date,current_date,null,v_org);
 
   v_transaction := gen_random_uuid();

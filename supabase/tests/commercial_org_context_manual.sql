@@ -30,7 +30,7 @@ insert into context_qa select 'owner_role_mapping',public.current_user_role(),'o
 
 select set_config('request.headers','{"x-organization-id":"81000000-0000-4000-8000-000000000002"}',true);
 insert into context_qa select 'valid_header_org_b',private.current_organization_id()::text,'81000000-0000-4000-8000-000000000002';
-insert into context_qa select 'accountant_role_mapping',public.current_user_role(),'operator';
+insert into context_qa select 'accountant_role_mapping',public.current_user_role(),'accountant';
 
 select set_config('request.headers','{"x-organization-id":"81000000-0000-4000-8000-000000000003"}',true);
 insert into context_qa select 'unauthorized_header_rejected',coalesce(private.current_organization_id()::text,'NULL'),'NULL';

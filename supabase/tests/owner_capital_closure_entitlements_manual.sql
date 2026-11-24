@@ -1,4 +1,4 @@
--- Owner capital and family closure entitlements remain separate.
+-- Owner capital and developer closure entitlements remain separate.
 -- Exercises closure, independent payouts, reversal, and cash reconciliation.
 -- Development only: all fixtures are rolled back.
 
@@ -21,7 +21,7 @@ declare
   v_owner_payment_retry uuid;
   v_owner_request_id uuid := gen_random_uuid();
   v_owner_payment_date timestamptz := now();
-  v_family_payment uuid;
+  v_developer_payment uuid;
   v_due numeric;
   v_cash_balance numeric;
   v_owner_balance numeric;
@@ -59,7 +59,7 @@ begin
 
   insert into public.agreements(
     project_id,person_id,capital_amount,investor_profit_allocation_pct,
-    investor_loss_allocation_pct,baba_profit_cut_pct,agreement_date,
+    investor_loss_allocation_pct,developer_profit_share_pct,agreement_date,
     valid_from,valid_to,is_terminated,organization_id
   ) values(
     v_project,v_person,23,100,100,10,current_date-2,
@@ -101,12 +101,12 @@ begin
 
   v_closure := public.close_project_after_reconciliation(v_project,v_settlement,current_date,'QA closure');
 
-  select owner_profit_due+owner_capital_profit_due into v_due
+  select developer_profit_due+owner_capital_profit_due into v_due
   from public.project_closures where id=v_closure;
-  assert v_due=3.3, 'Closure must preserve family 2.3 and owner capital profit 1.0 as separate due amounts';
+  assert v_due=3.3, 'Closure must preserve developer 2.3 and owner capital profit 1.0 as separate due amounts';
 
-  v_family_payment := public.record_project_owner_closure_payment(
-    v_closure,v_cash,2.3,now(),'QA-FAM-1','QA family profit',gen_random_uuid()
+  v_developer_payment := public.record_project_owner_closure_payment(
+    v_closure,v_cash,2.3,now(),'QA-FAM-1','QA developer profit',gen_random_uuid()
   );
   v_owner_payment := public.record_project_owner_capital_closure_payment(
     v_closure,v_cash,1,v_owner_payment_date,'QA-OWN-1','QA owner capital profit',v_owner_request_id

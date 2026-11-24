@@ -24,3 +24,54 @@
 .statement-details{margin-top:14px;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px}.statement-details summary{cursor:pointer;font-weight:700}.statement-list{display:grid;gap:8px;margin-top:12px}.statement-list .status-row{align-items:flex-start;gap:12px}.statement-list .status-row>div:first-child{display:grid;gap:4px;min-width:0}.statement-list .status-row small{display:block;overflow-wrap:anywhere}.statement-amount{text-align:left;white-space:nowrap;display:grid;gap:3px}
 
 .read-only-banner{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:12px 14px;border:1px solid #dce7ed;border-radius:12px;background:#f5f9fb;color:#36596c;font-size:13px}.read-only-mode .page-content form{pointer-events:none;opacity:.58}.read-only-mode .page-content button.primary,.read-only-mode .page-content button.secondary{pointer-events:none;opacity:.45}
+
+
+/* Consistent data-entry layout across the application */
+.project-form{grid-template-columns:minmax(145px,.34fr) minmax(0,1fr);align-items:center;gap:12px 16px;padding:20px}
+.project-form>label{grid-column:1;align-self:center;margin:0}
+.project-form>input,.project-form>select,.project-form>textarea{grid-column:2;min-width:0;min-height:42px}
+.project-form>textarea{resize:vertical;line-height:1.8}
+.project-form>.muted,.project-form>.error,.project-form>p,.project-form>.form-actions,.project-form>h3,.project-form>small,.project-form>div{grid-column:1/-1}
+.project-form .form-actions{display:flex;flex-wrap:wrap;gap:9px}
+.project-form input:focus,.project-form select:focus,.project-form textarea:focus{border-color:#3982b9;box-shadow:0 0 0 3px #3982b91a}
+.project-list{gap:12px}
+.project-row{align-items:flex-start;flex-wrap:wrap;padding:16px;gap:12px}
+.project-row .person-details{flex:1 1 260px;min-width:0}
+.project-row .person-details p{line-height:1.9;overflow-wrap:anywhere}
+.project-row>button,.project-row>.form-actions{flex:0 0 auto}
+.project-count{padding:8px 0;border-bottom:1px solid var(--line);font-weight:700}
+.closure-help{display:block;margin:12px 0 6px;line-height:1.9}
+
+/* Settlement allocation: compact, readable, horizontally scrollable table */
+.settlement-details-panel{margin-top:16px;padding:18px;border:1px solid #dce6ef;border-radius:14px;background:#f8fafc;min-width:0}
+.settlement-details-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.settlement-details-heading b{font-size:14px;color:#173b5b}
+.settlement-details-heading span{font-size:11px;color:#8191a1}
+.settlement-table-wrap{width:100%;overflow-x:auto;border:1px solid #e2e9f0;border-radius:11px;background:#fff}
+.settlement-table{width:100%;min-width:1120px;border-collapse:separate;border-spacing:0;text-align:right;font-size:11px}
+.settlement-table th{position:sticky;top:0;background:#edf3f8;color:#496176;font-weight:800;white-space:nowrap;padding:12px 10px;border-bottom:1px solid #dce5ed}
+.settlement-table td{padding:12px 10px;border-bottom:1px solid #edf1f5;vertical-align:top;line-height:1.8;color:#34495d}
+.settlement-table tbody tr:last-child td{border-bottom:0}
+.settlement-table tbody tr:hover{background:#fbfdff}
+.settlement-table td:first-child{min-width:155px}
+.settlement-table td:first-child b,.settlement-table td:first-child small{display:block}
+.settlement-table td:first-child b{color:#173b5b}
+.settlement-table td:first-child small{font-size:10px;color:#8b99a7}
+.settlement-actions-cell{min-width:230px;max-width:320px}
+.settlement-actions-cell>.secondary{white-space:nowrap}
+.settlement-payment-details{margin:0 0 10px;padding:8px;border:1px solid #e6edf3;border-radius:8px;background:#fbfcfe}
+.settlement-payment-details summary{cursor:pointer;color:#45627b;font-weight:700;font-size:10px}
+.settlement-payment-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #edf1f5;font-size:10px}
+.settlement-payment-row:last-child{border-bottom:0}
+.settlement-payment-row span{overflow-wrap:anywhere}
+.settlement-payout-form{margin:10px 0 0;padding:12px;grid-template-columns:1fr;gap:8px}
+.settlement-payout-form>label,.settlement-payout-form>input,.settlement-payout-form>select,.settlement-payout-form>.form-actions,.settlement-payout-form>small{grid-column:1}
+@media(max-width:700px){
+  .project-form{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px}
+  .project-form>label,.project-form>input,.project-form>select,.project-form>textarea,.project-form>.muted,.project-form>.error,.project-form>p,.project-form>.form-actions,.project-form>h3,.project-form>small,.project-form>div{grid-column:1}
+  .project-form>label{margin-top:5px}
+  .project-form .form-actions>*{flex:1 1 auto}
+  .project-row{padding:13px}
+  .settlement-details-panel{padding:12px;margin-inline:-2px}
+  .settlement-table{min-width:1050px}
+}

@@ -41,14 +41,14 @@ SET LOCAL ROLE authenticated;
 UPDATE public.accounts SET account_name='Owner Updated Cash',account_category='updated' WHERE id='66000000-0000-4000-8000-000000000044';
 UPDATE public.agreements SET capital_amount=2000,notes='Owner updated' WHERE id='66000000-0000-4000-8000-000000000045';
 UPDATE public.projects SET status='suspended' WHERE id='66000000-0000-4000-8000-000000000042';
-UPDATE public.people SET is_active=false WHERE id='66000000-0000-4000-8000-000000000043';
+UPDATE public.people SET full_name='Updated QA Person',phone='01000000000',notes='Profile updated',is_active=false WHERE id='66000000-0000-4000-8000-000000000043';
 UPDATE public.unit_reservations SET status='cancelled',updated_at=now() WHERE id='66000000-0000-4000-8000-000000000047';
 INSERT INTO update_qa SELECT 'owner_can_update_scoped_ui_fields',
  (SELECT account_name='Owner Updated Cash' FROM public.accounts WHERE id='66000000-0000-4000-8000-000000000044')
  AND (SELECT capital_amount=2000 FROM public.agreements WHERE id='66000000-0000-4000-8000-000000000045')
  AND (SELECT valid_to IS NULL AND NOT is_terminated FROM public.agreements WHERE id='66000000-0000-4000-8000-000000000045')
  AND (SELECT status='suspended' FROM public.projects WHERE id='66000000-0000-4000-8000-000000000042')
- AND (SELECT is_active=false FROM public.people WHERE id='66000000-0000-4000-8000-000000000043')
+ AND (SELECT is_active=false AND full_name='Updated QA Person' AND phone='01000000000' AND notes='Profile updated' FROM public.people WHERE id='66000000-0000-4000-8000-000000000043')
  AND (SELECT status='cancelled' FROM public.unit_reservations WHERE id='66000000-0000-4000-8000-000000000047')
  AND (SELECT status='available' FROM public.project_units WHERE id='66000000-0000-4000-8000-000000000046');
 DO $qa$ BEGIN

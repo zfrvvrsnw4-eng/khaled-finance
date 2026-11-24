@@ -766,7 +766,7 @@ export default function App({ organizationId, organizationRole, organizationName
         ).map(a => a.person_id));
         const investorCapital = (transactionResult.data ?? []).filter(t => {
           const transactionDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t.transaction_date));
-          return activeInvestorIds.has(t.person_id) && transactionDay <= today;
+          return t.person_id !== null && activeInvestorIds.has(t.person_id) && transactionDay <= today;
         }).reduce((sum, t) => sum + (t.transaction_type === "investment" ? Number(t.amount) : -Number(t.amount)), 0);
         setOwnerCapitalInvestorCapital(investorCapital);
         setOwnerCapitalHasFundsAccount((accountResult.data ?? []).length > 0);

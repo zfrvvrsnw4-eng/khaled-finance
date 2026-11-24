@@ -22,6 +22,19 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','54000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"54000000-0000-4000-8000-000000000001","email":"rpc-a@kfinvalid.test"}',true);
 select set_config('request.headers','{"x-organization-id":"64000000-0000-4000-8000-000000000021"}',true);
+do $qa$ begin
+  begin
+    perform public.record_and_post_transaction('transfer',100,now(),'Legacy overload must be denied',null,null,null,null);
+    insert into rpc_results values('legacy_non_idempotent_overload_denied',false);
+  exception when insufficient_privilege then
+    insert into rpc_results values('legacy_non_idempotent_overload_denied',true);
+  end;
+end $qa$;
+insert into rpc_results
+select 'idempotent_overload_available',
+       has_function_privilege('authenticated',
+         'public.record_and_post_transaction(text,numeric,timestamptz,text,uuid,uuid,uuid,uuid,uuid)'::regprocedure,
+         'EXECUTE');
 insert into rpc_qa values('a_cash',public.create_account_with_opening_balance('RPC A Cash','cash',null,null,'EGP',1000,null));
 insert into rpc_qa values('a_bank',public.create_account_with_opening_balance('RPC A Bank','bank',null,null,'EGP',0,null));
 select set_config('request.jwt.claim.sub','54000000-0000-4000-8000-000000000002',true);

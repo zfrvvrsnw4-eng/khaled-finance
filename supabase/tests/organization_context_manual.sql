@@ -17,7 +17,7 @@ select set_config('request.jwt.claims','{"sub":"51000000-0000-4000-8000-00000000
 select set_config('request.headers','{"x-organization-id":"61000000-0000-4000-8000-000000000011"}',true);
 insert into org_context_qa values('owner_role_in_selected_org',public.current_user_role()='owner');
 select set_config('request.headers','{"x-organization-id":"61000000-0000-4000-8000-000000000012"}',true);
-insert into org_context_qa values('accountant_role_in_selected_org',public.current_user_role()='operator');
+insert into org_context_qa values('accountant_role_in_selected_org',public.current_user_role()='accountant');
 select set_config('request.headers','{"x-organization-id":"61000000-0000-4000-8000-000000000099"}',true);
 insert into org_context_qa values('non_member_org_context_rejected',private.current_organization_id() is null and public.current_user_role()='');
 select set_config('request.headers','{}',true);

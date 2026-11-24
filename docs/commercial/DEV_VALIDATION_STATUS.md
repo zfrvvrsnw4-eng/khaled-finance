@@ -1,4 +1,4 @@
-# Khaled Finance commercial v2 — development validation status
+# Mizan Doc commercial v2 — development validation status
 
 Last verified: 2026-11-24  
 Latest verified code commit: `de3edc6014676ea56637761cfddafe7871068128`  

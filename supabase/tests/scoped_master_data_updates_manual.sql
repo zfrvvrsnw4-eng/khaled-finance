@@ -51,11 +51,14 @@ INSERT INTO update_qa SELECT 'owner_can_update_scoped_ui_fields',
  AND (SELECT is_active=false FROM public.people WHERE id='66000000-0000-4000-8000-000000000043')
  AND (SELECT status='cancelled' FROM public.unit_reservations WHERE id='66000000-0000-4000-8000-000000000047')
  AND (SELECT status='available' FROM public.project_units WHERE id='66000000-0000-4000-8000-000000000046');
-DO $qa$ DECLARE n integer; BEGIN
- UPDATE public.agreements SET valid_to=current_date
- WHERE id='66000000-0000-4000-8000-000000000045' AND is_terminated=false;
- GET DIAGNOSTICS n = ROW_COUNT;
- INSERT INTO update_qa VALUES('active_agreement_cannot_get_end_date',n=0);
+DO $qa$ BEGIN
+ BEGIN
+  UPDATE public.agreements SET valid_to=current_date
+  WHERE id='66000000-0000-4000-8000-000000000045' AND is_terminated=false;
+  INSERT INTO update_qa VALUES('active_agreement_cannot_get_end_date',false);
+ EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO update_qa VALUES('active_agreement_cannot_get_end_date',true);
+ END;
 END $qa$;
 UPDATE public.agreements SET is_terminated=true,valid_to=current_date
 WHERE id='66000000-0000-4000-8000-000000000045';

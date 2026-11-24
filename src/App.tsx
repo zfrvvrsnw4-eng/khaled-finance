@@ -944,7 +944,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setJournalLoading(true);
     setJournalError("");
     supabase.from("journal_entries")
-      .select("*, journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts(account_name,account_type))")
+      .select("*, journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts!tenant_journal_lines_account_id_fkey(account_name,account_type))")
       .not("description","ilike","%test%")
       .not("description","ilike","%تجريب%")
       .order("entry_date", { ascending: false })

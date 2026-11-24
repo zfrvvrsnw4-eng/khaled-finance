@@ -1,3 +1,4 @@
+BEGIN;
 -- Keep organization roles distinct in legacy guards.
 -- Older operational RPCs intentionally allow owner/operator, not accountant.
 create or replace function private.current_user_role()
@@ -31,3 +32,4 @@ begin
   return coalesce(v_role, '');
 end;
 $function$;
+COMMIT;

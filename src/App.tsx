@@ -816,7 +816,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setAgreementsLoading(true);
     setAgreementsError("");
     Promise.all([
-      supabase.from("agreements").select("*, projects(project_name), people(full_name)").order("created_at", { ascending: false }),
+      supabase.from("agreements").select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, profit_distribution_method, loss_distribution_method").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
     ]).then(([ar, pr, pe]) => {
@@ -1175,7 +1175,7 @@ export default function App({ organizationId, organizationRole, organizationName
       valid_from: agreementValidFrom,
       valid_to: null,
       notes: agreementNotes.trim() || null,
-    }).select("*, projects(project_name), people(full_name)").single();
+    }).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
     if (insertError) {
       setAgreementSaveError("تعذر حفظ الاتفاقية: " + insertError.message + " (code: " + (insertError.code ?? "غير متاح") + ")");
     } else {
@@ -1206,7 +1206,7 @@ export default function App({ organizationId, organizationRole, organizationName
       valid_from: agreementValidFrom,
       valid_to: null,
       notes: agreementNotes.trim() || null,
-    }).eq("id", editingAgreementId).select("*, projects(project_name), people(full_name)").single();
+    }).eq("id", editingAgreementId).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
     if (updateError) {
       setAgreementSaveError("تعذر تعديل الاتفاقية: " + updateError.message + " (code: " + (updateError.code ?? "غير متاح") + ")");
     } else {
@@ -1228,7 +1228,7 @@ export default function App({ organizationId, organizationRole, organizationName
     const { data, error: terminateError } = await supabase.from("agreements").update({
       is_terminated: true,
       valid_to: terminationDate || formatLocalDateInput(),
-    }).eq("id", agreementId).select("*, projects(project_name), people(full_name)").single();
+    }).eq("id", agreementId).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
     if (terminateError) {
       setTerminationError("تعذر إنهاء الاتفاقية: " + terminateError.message + " (code: " + (terminateError.code ?? "غير متاح") + ")");
     } else {
@@ -1771,7 +1771,7 @@ export default function App({ organizationId, organizationRole, organizationName
     const { data, error: deleteError } = await supabase.from("agreements").update({
       is_terminated: true,
       valid_to: formatLocalDateInput(),
-    }).eq("id", agreementId).select("*, projects(project_name), people(full_name)").single();
+    }).eq("id", agreementId).select("*, projects!tenant_agreements_project_id_fkey(project_name), people!tenant_agreements_person_id_fkey(full_name)").single();
     if (deleteError) {
       setAgreementDeleteError(`تعذر إنهاء الاتفاقية: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {

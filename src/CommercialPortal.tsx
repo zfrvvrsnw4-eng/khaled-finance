@@ -51,6 +51,10 @@ export default function CommercialPortal() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [showResetRequest, setShowResetRequest] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -134,7 +138,9 @@ export default function CommercialPortal() {
     }).finally(() => {
       if (alive) setLoading(false);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+      if (event === "SIGNED_OUT") setPasswordRecovery(false);
       setSession(nextSession);
       if (!nextSession) {
         setActiveOrganizationId(null); setActiveWorkspace(null); setBillingWorkspace(null);
@@ -169,6 +175,54 @@ export default function CommercialPortal() {
       }
     } catch (e: any) { setError(friendlyError(e.message || "تعذر إتمام العملية.")); }
     finally { setBusy(false); }
+  }
+
+  async function requestPasswordReset(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      });
+      if (resetError) throw resetError;
+      setNotice("إذا كان البريد مسجلًا، ستصلك رسالة تحتوي على رابط آمن لإعادة تعيين كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوب فيها.");
+      setShowResetRequest(false);
+      setMode("login");
+    } catch (e: any) {
+      setError(friendlyError(e.message || "تعذر إرسال رابط استعادة كلمة المرور."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveNewPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setError(""); setNotice("");
+    if (newPassword.length < 8) {
+      setError("كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError("تأكيد كلمة المرور غير مطابق.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (updateError) throw updateError;
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) throw signOutError;
+      setPasswordRecovery(false);
+      setNewPassword(""); setConfirmNewPassword(""); setPassword("");
+      setMode("login"); setShowResetRequest(false);
+      setNotice("تم تحديث كلمة المرور بنجاح. سجّل الدخول باستخدام كلمة المرور الجديدة.");
+    } catch (e: any) {
+      setError(friendlyError(e.message || "تعذر تحديث كلمة المرور. اطلب رابط استعادة جديدًا وحاول مرة أخرى."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function createOrganization(event: FormEvent) {
@@ -264,6 +318,28 @@ export default function CommercialPortal() {
     return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Mizan Doc</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
   }
 
+  if (passwordRecovery && session?.user) {
+    return (
+      <main className="kf-portal" dir="rtl">
+        <header className="kf-topbar">
+          <a className="kf-brand" href="/"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></span></a>
+        </header>
+        <section className="kf-content kf-billing-content">
+          <section className="kf-panel">
+            <div className="kf-panel-heading"><span className="kf-eyebrow">أمان الحساب</span><h2>تعيين كلمة مرور جديدة</h2><p>اختر كلمة مرور قوية لا تقل عن 8 أحرف.</p></div>
+            <form className="kf-form" onSubmit={saveNewPassword}>
+              <label>كلمة المرور الجديدة<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="8 أحرف على الأقل"/></label>
+              <label>تأكيد كلمة المرور<input type="password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="أعد كتابة كلمة المرور"/></label>
+              <button className="kf-primary" disabled={busy}>{busy ? "جارٍ تحديث كلمة المرور…" : "حفظ كلمة المرور الجديدة"}</button>
+            </form>
+            {error && <div className="kf-alert kf-error" role="alert">{error}</div>}
+            {notice && <div className="kf-alert kf-success" role="status">{notice}</div>}
+          </section>
+        </section>
+      </main>
+    );
+  }
+
   if (billingWorkspace && session?.user) {
     const subscription = billingWorkspace.subscription;
     const expiry = subscription?.status === "trialing" ? subscription.trial_ends_at : subscription?.current_period_end;
@@ -314,15 +390,25 @@ export default function CommercialPortal() {
         <div className="kf-benefits"><article><span className="kf-benefit-icon"><Building2/></span><h3>مساحة عمل مستقلة</h3><p>بيانات كل مؤسسة معزولة عن المؤسسات الأخرى.</p></article><article><span className="kf-benefit-icon"><ShieldCheck/></span><h3>تحكم في الصلاحيات</h3><p>مالك ومحاسب ومشغّل ومشاهد، لكل منهم صلاحياته.</p></article><article><span className="kf-benefit-icon"><Clock3/></span><h3>ابدأ بتجربة مجانية</h3><p>14 يومًا لتجربة المنصة قبل اختيار الاشتراك.</p></article></div>
         <section className="kf-panel">
           {loading ? <div className="kf-loading">جارٍ تجهيز مساحة العمل…</div> : !session ? (
-            <><div className="kf-panel-heading"><span className="kf-eyebrow">ابدأ الآن</span><h2>{mode === "signup" ? "أنشئ حسابك" : "مرحبًا بعودتك"}</h2><p>{mode === "signup" ? "خطوة أولى نحو إدارة مالية أكثر تنظيمًا." : "سجّل الدخول للمتابعة إلى مساحة عملك."}</p></div>
+            showResetRequest ? (
+              <><div className="kf-panel-heading"><span className="kf-eyebrow">استعادة الحساب</span><h2>نسيت كلمة المرور؟</h2><p>اكتب بريدك الإلكتروني وسنرسل لك رابطًا آمنًا لإعادة تعيينها.</p></div>
+                <form className="kf-form" onSubmit={requestPasswordReset}>
+                  <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="name@example.com"/></label>
+                  <button className="kf-primary" disabled={busy}>{busy ? "جارٍ إرسال الرابط…" : "إرسال رابط الاستعادة"}<ArrowLeft size={18}/></button>
+                </form>
+                <p className="kf-switch"><button type="button" onClick={()=>{setShowResetRequest(false);setError("");setNotice("");}}>العودة لتسجيل الدخول</button></p>
+              </>
+            ) : <><div className="kf-panel-heading"><span className="kf-eyebrow">ابدأ الآن</span><h2>{mode === "signup" ? "أنشئ حسابك" : "مرحبًا بعودتك"}</h2><p>{mode === "signup" ? "خطوة أولى نحو إدارة مالية أكثر تنظيمًا." : "سجّل الدخول للمتابعة إلى مساحة عملك."}</p></div>
               <form className="kf-form" onSubmit={submitAuth}>
                 {mode === "signup" && <label>الاسم الكامل<input value={fullName} onChange={e=>setFullName(e.target.value)} required minLength={2} autoComplete="name" placeholder="الاسم كما تحب ظهوره"/></label>}
                 <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="name@example.com"/></label>
                 <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} placeholder="8 أحرف على الأقل"/></label>
                 <button className="kf-primary" disabled={busy}>{busy ? "جارٍ التنفيذ…" : mode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}<ArrowLeft size={18}/></button>
               </form>
-              <p className="kf-switch">{mode === "signup" ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟"} <button onClick={()=>{setMode(mode === "signup" ? "login" : "signup");setError("");setNotice("");}}>{mode === "signup" ? "سجّل الدخول" : "أنشئ حسابًا"}</button></p>
+              {mode === "login" && <p className="kf-switch"><button type="button" onClick={()=>{setShowResetRequest(true);setError("");setNotice("");}}>نسيت كلمة المرور؟</button></p>}
+              <p className="kf-switch">{mode === "signup" ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟"} <button type="button" onClick={()=>{setMode(mode === "signup" ? "login" : "signup");setError("");setNotice("");setShowResetRequest(false);}}>{mode === "signup" ? "سجّل الدخول" : "أنشئ حسابًا"}</button></p>
             </>
+            )
           ) : isPlatformAdmin ? (
             <><div className="kf-panel-heading"><span className="kf-eyebrow">لوحة إدارة المنصة</span><h2>نظرة عامة على العملاء</h2><p>عرض مركزي للمؤسسات والاشتراكات. صلاحيات الإدارة منفصلة عن بيانات العملاء المالية.</p></div>
               <div className="kf-admin-stats"><article><small>إجمالي المؤسسات</small><b>{organizations.length}</b></article><article><small>فترات تجريبية</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="trialing").length}</b></article><article><small>اشتراكات نشطة</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="active").length}</b></article></div>

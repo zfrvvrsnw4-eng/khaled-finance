@@ -1,7 +1,7 @@
 # Mizan Doc commercial v2 — development validation status
 
 Last verified: 2026-11-24  
-Latest verified code commit: `fe3b02ccae55091783d4d27a61ac351d967ca020`  
+Latest verified code commit: `551db923e595751f31b993419be515cbff64756e`  
 Latest validation: 2026-11-24  
 Branch: `commercial-v2`  
 Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-eng/khaled-finance/pull/1) (**draft; not merged**)
@@ -93,3 +93,21 @@ The following checks were repeated read-only against the isolated development pr
 - The separate Cloudflare Worker build failure is not part of the successful Pages/frontend GitHub Actions jobs. Its Cloudflare build logs and purpose have not yet been inspected; do not disable or modify it without confirming its dependency and ownership.
 - The preview's password-recovery and invitation-email flows still need a configured development Auth redirect allow-list, email template/provider, and dedicated test identity before end-to-end acceptance.
 - PR #1 remains draft. Production and main remain untouched.
+
+
+## Follow-up verification — 2026-11-24 (branch head 551db923)
+
+This section supersedes earlier inventory statements above where they differ.
+
+- GitHub Actions for branch head `551db923e595751f31b993419be515cbff64756e`: Build Khaled Finance **success**; Commercial v2 checks **success**. The latter includes frontend build, TypeScript/Vite production build, production dependency audit, Mizan Doc metadata validation, and migration-safety check.
+- Development migration inventory: **51 migrations applied**, latest `20261124025736`.
+- Current development identity/workspace inventory: **1 Auth user, 1 organization, 1 active membership, 1 subscription, 0 Platform Admin identities, and 0 user_profiles rows**. The organization is the real development workspace used for onboarding; it is not a QA fixture.
+- The active workspace role is stored in `organization_members` and is the authorization source used by the commercial portal. The global `user_profiles` table has no database functions or Auth-user triggers referencing it, and currently exposes only self-read. Its role constraint is limited to legacy values `owner` and `operator`. Do not create a profile row merely to mirror the organization membership; determine and implement any future profile lifecycle separately.
+- Read-only RLS inventory: all **37/37 public base tables** have RLS enabled; no public base table without RLS was found.
+- Read-only SECURITY DEFINER privilege inventory: no public SECURITY DEFINER function was found executable by `anon` or `authenticated`.
+- Supabase Health Advisor: **0 findings**.
+- Supabase Security Advisor: **1 warning** — leaked-password protection is disabled. Enable it in Development Auth settings before public launch; no Auth settings were changed in this pass. [Supabase guidance](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+- Supabase Performance Advisor: **112 informational unused-index findings**. This development database has very little workload; do not remove indexes on this evidence alone. Reassess after representative load testing.
+- Manual SQL regression checks rerun during this pass: **17 passed** across financial RPC authorization/idempotency, organization-scope propagation, and scoped master-data updates. The commercial control-plane RLS suite did not pass verification: its original baseline assumptions conflicted with the existing development workspace, and the adjusted retry was blocked by safety checks. It remains unverified and must not be counted as passed.
+- No SQL writes, migrations, Auth-user creation, schema changes, or production access occurred during this follow-up verification.
+- PR #1 remains open and draft, with no merge. The main branch and Production Supabase project remain untouched.

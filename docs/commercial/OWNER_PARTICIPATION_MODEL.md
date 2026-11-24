@@ -138,3 +138,9 @@ Do not use the owner-capital ledger as a settlement allocation source until the 
 - Verify deployed Cloudflare Pages build and preview behavior after the current branch changes.
 - Review the new migrations and manual SQL tests as a single release candidate; Production and `main` remain untouched.
 - Do not invite real users or treat the product as ready for real financial operations until these gates pass.
+
+
+- The project workspace now exposes owner-capital opening-balance confirmation, contribution/withdrawal entries, movement history, reversals, and a current participation preview. The preview is informational; settlement calculations use the capital balance at each settlement cutoff.
+- Direct client inserts/updates cannot set or alter the owner-capital basis fields. Those fields can only be established through the guarded confirmation RPC.
+- Direct writes to movement, snapshot, and owner-capital closeout-payment ledgers are revoked; changes flow through tenant-scoped, role-checked RPCs.
+- Development Health Advisor remains at zero findings; Performance Advisor reports zero unindexed foreign keys. The only Security Advisor finding remains the pre-existing disabled leaked-password protection setting.

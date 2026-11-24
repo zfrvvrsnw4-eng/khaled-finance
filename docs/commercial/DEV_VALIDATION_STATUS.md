@@ -290,3 +290,15 @@ This section supersedes the earlier “Latest validation snapshot” for current
 - The policy catalog scan found no write policy missing a `WITH CHECK` expression and no unconditional `WITH CHECK (true)`.
 - GitHub Actions for documentation/security-audit commit `3781a67e3ea8f607cce40493940c32da270b8ca1`: **Build Khaled Finance success** and **Commercial v2 checks success**. This commit changes validation documentation only; it does not alter application code or database schema.
 - The private-schema Data API exposure question remains a launch blocker pending confirmation in Supabase Dashboard. No privilege changes were made.
+
+## Frontend-to-database authorization audit — 2026-11-24
+
+- The owner confirmed in the Supabase **Development → Data API → Exposed schemas** settings that `public` and `graphql_public` are enabled while `private` is not exposed. This is a dashboard-confirmed configuration, not a setting changed by this audit. Keep `private` excluded.
+- A source-to-database inventory of the current `src/App.tsx` and `src/CommercialPortal.tsx` found 24 distinct frontend RPC names. All 24 have matching public-schema functions in Development; each matching public function grants `EXECUTE` to `authenticated`, denies it to `anon`, and is `SECURITY INVOKER` (the project financial result reader is also invoker with an explicit search path).
+- The internal `private` SECURITY DEFINER functions still have authenticated EXECUTE grants in PostgreSQL. Their non-exposure depends on the confirmed Data API allow-list. Do not add `private` to Exposed schemas. A future change to this setting requires a renewed function-privilege audit.
+- Reviewed frontend direct-write paths against Development column grants and RLS policies for accounts, agreements, people, projects, project settlements, project units, unit reservations, and unit sales. The inspected writes have corresponding column privileges and tenant/role-scoped policies; no mismatch was identified in these paths.
+- The project owner-capital basis trigger rejects client-supplied opening-basis values on INSERT and rejects direct changes to those fields on UPDATE. Approved RPC workflow remains the intended path.
+- Unit reservation transitions are guarded: cancellation requires full deposit refund; conversion requires all net deposits to be applied. Unit-sale lifecycle triggers restrict status transitions and prevent cancellation when receipts/installments/deposit applications remain unresolved.
+- This is a source/catalog/policy review only. It does not replace authenticated HTTP/API execution tests, two-tenant isolation testing, or full browser acceptance. No SQL writes, migrations, user creation, or Production operations were performed during this audit.
+- GitHub Actions for the branch head before this documentation update (`526d4ad3903ff1e2d75bffcd21ef58750bee92fe`): Build Khaled Finance **success**; Commercial v2 checks **success**.
+- PR #1 remains Draft and unmerged. Production and `main` remain untouched.

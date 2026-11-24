@@ -24,6 +24,13 @@ declare
   v_investor record;
   v_family record;
   v_snapshot_count integer;
+  v_owner_only_project uuid := gen_random_uuid();
+  v_owner_only_funds uuid;
+  v_owner_only_revenue uuid;
+  v_owner_only_entry uuid;
+  v_owner_only_settlement uuid := gen_random_uuid();
+  v_owner_only_snapshot record;
+  v_owner_only_allocation record;
 begin
   select om.user_id, om.organization_id into v_user, v_org
   from public.organization_members om
@@ -136,6 +143,34 @@ begin
     'Investor losses must recover before any family profit cut';
   assert not exists(select 1 from public.settlement_allocations where settlement_id=v_s3 and party_type='owner'),
     'Family entitlement must remain zero until investor loss recovery is complete';
+
+  insert into public.projects(project_name,organization_id,profit_distribution_method,loss_distribution_method)
+  values('QA owner-only settlement - rollback',v_org,'capital','capital')
+  returning id into v_owner_only_project;
+  insert into public.accounts(account_name,account_type,project_id,currency,opening_balance,is_active,account_category,organization_id)
+  values('QA owner-only funds','project_funds',v_owner_only_project,'EGP',0,true,'qa',v_org)
+  returning id into v_owner_only_funds;
+  insert into public.accounts(account_name,account_type,project_id,currency,opening_balance,is_active,organization_id)
+  values('QA owner-only revenue','revenue',v_owner_only_project,'EGP',0,true,v_org)
+  returning id into v_owner_only_revenue;
+  perform public.confirm_project_owner_capital_basis(v_owner_only_project,100,v_day3,'QA owner-only capital',gen_random_uuid());
+  insert into public.journal_entries(entry_date,description,status,transaction_id,organization_id)
+  values(v_day3,'QA owner-only profit 100','draft',null,v_org) returning id into v_owner_only_entry;
+  insert into public.journal_lines(journal_entry_id,account_id,debit,credit,description,organization_id)
+  values(v_owner_only_entry,v_owner_only_funds,100,0,'QA owner-only funds',v_org),
+        (v_owner_only_entry,v_owner_only_revenue,0,100,'QA owner-only revenue',v_org);
+  perform public.post_journal_entry(v_owner_only_entry);
+  insert into public.project_settlements(id,project_id,period_start,period_end,status,organization_id)
+  values(v_owner_only_settlement,v_owner_only_project,v_day3,v_day3,'draft',v_org);
+  perform public.prepare_project_settlement_v2(v_owner_only_settlement);
+  select * into v_owner_only_snapshot from public.settlement_owner_capital_snapshots where settlement_id=v_owner_only_settlement;
+  assert v_owner_only_snapshot.owner_participation_pct=100 and v_owner_only_snapshot.investor_capital_total=0,
+    'An owner-only project must allocate 100% participation to the owner';
+  select * into v_owner_only_allocation from public.settlement_allocations where settlement_id=v_owner_only_settlement and party_type='owner_capital';
+  assert v_owner_only_allocation.profit_base_share=100,
+    'An owner-only project must allocate all profit to owner capital';
+  assert not exists(select 1 from public.settlement_allocations where settlement_id=v_owner_only_settlement and party_type='investor'),
+    'An owner-only project must not create empty investor allocations';
 
   begin
     update public.settlement_owner_capital_snapshots

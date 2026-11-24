@@ -213,6 +213,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [terminationDate, setTerminationDate] = useState("");
   const [terminationError, setTerminationError] = useState("");
   const [accounts, setAccounts] = useState<Array<Record<string, any>>>([]);
+  const [showArchivedAccounts, setShowArchivedAccounts] = useState(false);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [accountsError, setAccountsError] = useState("");
   const [accountBalances, setAccountBalances] = useState<Record<string, number>>({});
@@ -228,6 +229,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
   const [accountDeleteError, setAccountDeleteError] = useState("");
+  const [accountDeleteMessage, setAccountDeleteMessage] = useState("");
   const [settlements, setSettlements] = useState<Array<Record<string, any>>>([]);
   const [settlementsLoading, setSettlementsLoading] = useState(false);
   const [settlementsError, setSettlementsError] = useState("");
@@ -1146,15 +1148,32 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function deleteAccount(accountId: string, accountName: string) {
     if (!supabase) return;
-    const confirmed = window.confirm(`هل أنت متأكد من حذف الحساب "${accountName}"؟ إذا كان مرتبطًا بحركات أو قيود مالية، سترفض قاعدة البيانات الحذف للحفاظ على السجلات.`);
+    const confirmed = window.confirm(`حذف الحساب "${accountName}"؟ سيتم إخفاؤه من الحسابات النشطة ومنع استخدامه في الحركات الجديدة، مع الاحتفاظ بكل القيود والحركات السابقة كما هي. لا يمكن حذف حساب له سجل مالي نهائيًا حفاظًا على سلامة الدفاتر.`);
     if (!confirmed) return;
     setDeletingAccountId(accountId);
     setAccountDeleteError("");
+    setAccountDeleteMessage("");
     const { error: deleteError } = await supabase.from("accounts").update({ is_active: false }).eq("id", accountId);
     if (deleteError) {
-      setAccountDeleteError(`تعذر تعطيل الحساب: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
+      setAccountDeleteError(`تعذر حذف الحساب: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {
       setAccounts(current => current.map(account => account.id === accountId ? { ...account, is_active: false } : account));
+      setAccountDeleteMessage(`تم حذف "${accountName}" من الحسابات النشطة مع الاحتفاظ بسجله المالي.`);
+    }
+    setDeletingAccountId(null);
+  }
+
+  async function restoreAccount(accountId: string, accountName: string) {
+    if (!supabase) return;
+    if (!window.confirm(`هل تريد استعادة الحساب "${accountName}" وإتاحته للاستخدام مرة أخرى؟`)) return;
+    setDeletingAccountId(accountId);
+    setAccountDeleteError("");
+    setAccountDeleteMessage("");
+    const { error } = await supabase.from("accounts").update({ is_active: true }).eq("id", accountId);
+    if (error) setAccountDeleteError(`تعذر استعادة الحساب: ${error.message} (code: ${error.code ?? "غير متاح"})`);
+    else {
+      setAccounts(current => current.map(account => account.id === accountId ? { ...account, is_active: true } : account));
+      setAccountDeleteMessage(`تمت استعادة "${accountName}" بنجاح.`);
     }
     setDeletingAccountId(null);
   }
@@ -2116,7 +2135,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
-            : <div className="project-list">{accounts.map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{projects.find(p=>p.id===account.project_id)?.project_name ? "المشروع: " + projects.find(p=>p.id===account.project_id)!.project_name : ""}{people.find(p=>String(p.id)===String(account.owner_person_id))?.full_name ? " · الشخص: " + String(people.find(p=>String(p.id)===String(account.owner_person_id))!.full_name) : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التعطيل..." : "تعطيل الحساب"}</button></>}</article>)}</div>}
+            : <div className="project-list">{accounts.filter(account=>showArchivedAccounts || account.is_active !== false).map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{projects.find(p=>p.id===account.project_id)?.project_name ? "المشروع: " + projects.find(p=>p.id===account.project_id)!.project_name : ""}{people.find(p=>String(p.id)===String(account.owner_person_id))?.full_name ? " · الشخص: " + String(people.find(p=>String(p.id)===String(account.owner_person_id))!.full_name) : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <><button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button>{account.is_active === false ? <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>restoreAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التنفيذ..." : "استعادة الحساب"}</button> : <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الحذف..." : "حذف الحساب"}</button>}</>}</article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
           <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الإيرادات والمصروفات والتحويلات والاستثمارات والسحوبات مع ترحيل القيد تلقائيًا</p></div><div className="form-actions">{canManageAccounting && <button className="secondary" type="button" onClick={()=>setShowTransactionAudit(v=>!v)}>{showTransactionAudit ? "إخفاء سجل التدقيق" : "سجل التدقيق"}</button>}{canManageOperations && <button className="primary" type="button" onClick={()=>{setEditingTransactionId(null);setTransactionReason("");setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button>}</div></div>
           {transactionActionError && <p className="error">{transactionActionError}</p>}

@@ -1932,6 +1932,36 @@ export default function App({ organizationId, organizationRole, organizationName
     setDeletingPersonId(null);
   }
 
+  async function permanentlyDeleteArchivedPerson(personId: string, personName: string) {
+    if (!supabase || profile?.role !== "owner") return;
+    if (!window.confirm(`حذف نهائي للشخص "${personName}"؟ لن يظهر هذا الخيار إلا إذا لم يكن للشخص أي اتفاقيات أو حركات أو حسابات أو تسويات مرتبطة.`)) return;
+    setDeletingPersonId(personId);
+    setPersonDeleteError("");
+    const checks = await Promise.all([
+      supabase.from("agreements").select("id").eq("person_id", personId).limit(1),
+      supabase.from("accounts").select("id").eq("owner_person_id", personId).limit(1),
+      supabase.from("transactions").select("id").eq("person_id", personId).limit(1),
+      supabase.from("settlement_allocations").select("id").eq("person_id", personId).limit(1),
+      supabase.from("settlement_agreement_snapshots").select("id").eq("person_id", personId).limit(1),
+      supabase.from("party_loss_ledger").select("id").eq("person_id", personId).limit(1),
+    ]);
+    const failed = checks.find(result => result.error);
+    if (failed?.error) {
+      setPersonDeleteError("تعذر التحقق من ارتباطات الشخص؛ لم يتم حذف أي بيانات: " + failed.error.message);
+      setDeletingPersonId(null);
+      return;
+    }
+    if (checks.some(result => (result.data ?? []).length > 0)) {
+      setPersonDeleteError("لا يمكن الحذف النهائي: يوجد سجل مالي أو اتفاقية أو تسوية مرتبطة بالشخص. استخدم الأرشفة بدلًا من ذلك.");
+      setDeletingPersonId(null);
+      return;
+    }
+    const { error } = await supabase.from("people").delete().eq("id", personId).eq("is_active", false);
+    if (error) setPersonDeleteError("تعذر الحذف النهائي: " + error.message);
+    else setPeople(current => current.filter(person => String(person.id) !== personId));
+    setDeletingPersonId(null);
+  }
+
   async function reactivatePerson(personId: string) {
     if (!supabase || !canManageOperationalRecords) return;
     setDeactivatingPersonId(personId);
@@ -1968,6 +1998,29 @@ export default function App({ organizationId, organizationRole, organizationName
       }
       if (terminatingAgreementId === agreementId) setTerminatingAgreementId(null);
     }
+    setDeletingAgreementId(null);
+  }
+
+  async function permanentlyDeleteTerminatedAgreement(agreementId: string, agreementName: string) {
+    if (!supabase || profile?.role !== "owner") return;
+    if (!window.confirm(`حذف الاتفاقية المنتهية "${agreementName}" نهائيًا؟ لن يتم الحذف إذا كانت مستخدمة في أي تسوية محفوظة.`)) return;
+    setDeletingAgreementId(agreementId);
+    setAgreementDeleteError("");
+    const { data: snapshots, error: snapshotError } = await supabase
+      .from("settlement_agreement_snapshots").select("id").eq("original_agreement_id", agreementId).limit(1);
+    if (snapshotError) {
+      setAgreementDeleteError("تعذر التحقق من التسويات المرتبطة؛ لم يتم حذف أي بيانات: " + snapshotError.message);
+      setDeletingAgreementId(null);
+      return;
+    }
+    if ((snapshots ?? []).length > 0) {
+      setAgreementDeleteError("لا يمكن حذف الاتفاقية نهائيًا لأنها محفوظة داخل تسوية سابقة. ستظل مؤرشفة كسجل تاريخي.");
+      setDeletingAgreementId(null);
+      return;
+    }
+    const { error } = await supabase.from("agreements").delete().eq("id", agreementId).eq("is_terminated", true);
+    if (error) setAgreementDeleteError("تعذر حذف الاتفاقية: " + error.message);
+    else setAgreements(current => current.filter(item => String(item.id) !== agreementId));
     setDeletingAgreementId(null);
   }
 
@@ -2228,7 +2281,7 @@ export default function App({ organizationId, organizationRole, organizationName
               const phone = person.phone ?? person.mobile ?? person.phone_number;
               const kind = person.person_type ?? person.party_type ?? person.type ?? person.role;
               const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
-              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{canManageOperationalRecords && (peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deletingPersonId === String(person.id)} onClick={()=>deletePerson(String(person.id), titleText)}>{deletingPersonId === String(person.id) ? "جارٍ الأرشفة..." : "أرشفة الشخص"}</button></> : <button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>)}</article>;
+              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{canManageOperationalRecords && (peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deletingPersonId === String(person.id)} onClick={()=>deletePerson(String(person.id), titleText)}>{deletingPersonId === String(person.id) ? "جارٍ الأرشفة..." : "أرشفة الشخص"}</button></> : <><button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>{profile?.role === "owner" && <button className="secondary" type="button" disabled={deletingPersonId === String(person.id)} onClick={()=>permanentlyDeleteArchivedPerson(String(person.id), titleText)}>{deletingPersonId === String(person.id) ? "جارٍ التحقق..." : "حذف نهائي إذا غير مرتبط"}</button>}</>)}</article>;
             })}</div>}
         </section> : section === "agreements" ? <section className="panel">
           <div className="panel-head"><div><h3>اتفاقيات الاستثمار</h3><p>ربط المستثمر بالمشروع وتسجيل رأس المال ونسب التوزيع</p></div>{canManageAccounting && <button className="primary" onClick={()=>{setEditingAgreementId(null);setShowAgreementForm(v=>!v);setAgreementSaveError("");}}><Plus size={17}/> اتفاقية جديدة</button>}</div>
@@ -2252,7 +2305,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {agreementsLoading ? <div className="empty-state"><p>جارٍ تحميل الاتفاقيات...</p></div>
             : agreementsError ? <div className="empty-state"><p className="error">{agreementsError}</p></div>
             : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
-            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{(people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "مستثمر غير معروف"} — {projects.find(p=>p.id===a.project_id)?.project_name || "مشروع غير معروف"}</b><p>رأس مال المستثمر: {Number(a.capital_amount).toLocaleString("ar-EG")} جنيه · نسبة المستثمر من أرباح المشروع: {a.investor_profit_allocation_pct ?? "حسب رأس المال"}% · نسبة تحمّل الخسارة: {a.investor_loss_allocation_pct ?? "حسب رأس المال"}% · حصة المطوّر من ربح هذا المستثمر: {a.developer_profit_share_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div>{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementDeveloperPct(String(a.developer_profit_share_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء / أرشفة الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">لو لم تحدد تاريخًا، سيتم إنهاء الاتفاقية اعتبارًا من اليوم.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
+            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{(people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "مستثمر غير معروف"} — {projects.find(p=>p.id===a.project_id)?.project_name || "مشروع غير معروف"}</b><p>رأس مال المستثمر: {Number(a.capital_amount).toLocaleString("ar-EG")} جنيه · نسبة المستثمر من أرباح المشروع: {a.investor_profit_allocation_pct ?? "حسب رأس المال"}% · نسبة تحمّل الخسارة: {a.investor_loss_allocation_pct ?? "حسب رأس المال"}% · حصة المطوّر من ربح هذا المستثمر: {a.developer_profit_share_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div>{a.is_terminated && profile?.role === "owner" && <button type="button" className="secondary" disabled={deletingAgreementId===a.id} onClick={()=>permanentlyDeleteTerminatedAgreement(a.id, (people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "الاتفاقية")}>{deletingAgreementId===a.id ? "جارٍ التحقق..." : "حذف نهائي إذا غير مستخدمة"}</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementDeveloperPct(String(a.developer_profit_share_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء / أرشفة الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">لو لم تحدد تاريخًا، سيتم إنهاء الاتفاقية اعتبارًا من اليوم.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
         </section> : section === "settlements" ? <section className="panel">
           <div className="panel-head"><div><h3>التسويات المالية</h3><p>إنشاء التسويات حسب الفترة المتفق عليها مع المستثمرين</p></div>{canManageAccounting && <button className="primary" type="button" onClick={()=>{setShowSettlementForm(v=>!v);setSettlementActionError("");}}><Plus size={17}/> تسوية جديدة</button>}</div>
           {canManageAccounting && showSettlementForm && <form className="project-form" onSubmit={createSettlement}>

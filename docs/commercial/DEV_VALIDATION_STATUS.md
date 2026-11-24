@@ -1,8 +1,8 @@
 # Khaled Finance commercial v2 — development validation status
 
 Last verified: 2026-11-24  
-Latest verified code commit: `34a28e24489a2ab9b5acd5d091cb2c7cbbd3497f`  
-Latest documentation/deployment commit: `214b2a456d40ad7a237ad7fffbe91338ecbb7c84`  
+Latest verified code commit: `07abebeedd0df6ae51f29017739cebeae097c095`  
+Latest validation: 2026-11-24  
 Branch: `commercial-v2`  
 Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-eng/khaled-finance/pull/1) (**draft; not merged**)
 
@@ -17,16 +17,16 @@ Pull request: [#1 — Commercial v2 foundation](https://github.com/zfrvvrsnw4-en
 
 ## Latest build and deployment
 
-- Code commit: `34a28e24489a2ab9b5acd5d091cb2c7cbbd3497f`.
-- Latest docs-only commit: `214b2a456d40ad7a237ad7fffbe91338ecbb7c84`.
+- Code commit: `07abebeedd0df6ae51f29017739cebeae097c095`.
 - GitHub Actions — `build`: **success**.
-- GitHub Actions — `frontend-build`: **success**; TypeScript and Vite production build passed.
+- GitHub Actions — `frontend-build`: **success**, including `npm audit --omit=dev --audit-level=high`; no high-severity production dependency finding blocked the run. TypeScript and Vite production build passed.
 - GitHub Actions — `migration-safety`: **success**.
-- Cloudflare Pages: **deployment succeeded** at https://commercial-v2.khaled-finance.pages.dev.
+- Cloudflare Pages: **deployment succeeded** for the latest code commit. Development preview: https://commercial-v2.khaled-finance.pages.dev.
 - The deployment is a development preview, not a production release. A green build and successful Pages deployment do not prove browser end-to-end behavior or commercial readiness.
-- Separate Cloudflare Workers build for Worker `khaled-finance`: **failure** on both the code commit and latest docs-only commit (latest build ID `00013daf-fae4-47c4-a781-2e62279aa0db`). This is a separate check from Pages. Its detailed build log is available only in the Cloudflare dashboard; it has not been inspected here, so the cause and whether the Worker is required remain unresolved.
+- Separate Cloudflare Workers build for Worker `khaled-finance`: **failure** on the latest code commit (build ID `0308a2b9-556e-41c7-9ea0-3eae61430a1e`). The repository contains no Worker entry point, Wrangler config, or Worker build workflow; Pages is the intended static frontend deployment in this branch. The Worker appears to be a separately configured Cloudflare service. Its dashboard build logs have not been inspected, so its owner and dependencies must be confirmed before changing or disabling it.
 - Baseline response headers were added in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and restrictive `Permissions-Policy`. This is baseline hardening, not a complete security review.
 - No live browser-based end-to-end test was performed against the preview in this verification pass.
+- Portal backend error messages are now mapped to safe Arabic user-facing messages instead of returning raw backend error text.
 
 ## Database posture verified on development
 

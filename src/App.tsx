@@ -1257,6 +1257,48 @@ export default function App({ organizationId, organizationRole, organizationName
     setDeletingAccountId(null);
   }
 
+  async function permanentlyDeleteUnusedArchivedAccount(accountId: string, accountName: string, openingBalance: number) {
+    if (!supabase || profile?.role !== "owner") return;
+    if (Math.abs(Number(openingBalance || 0)) > 0.001) {
+      setAccountDeleteError("لا يمكن الحذف النهائي: الحساب له رصيد افتتاحي. احتفظ به مؤرشفًا.");
+      return;
+    }
+    if (!window.confirm(`حذف الحساب "${accountName}" نهائيًا؟ لن يتم الحذف إذا استُخدم في أي قيد أو حركة أو إيصال أو صرف.`)) return;
+    setDeletingAccountId(accountId);
+    setAccountDeleteError("");
+    setAccountDeleteMessage("");
+    const checks = await Promise.all([
+      supabase.from("journal_lines").select("id").eq("account_id", accountId).limit(1),
+      supabase.from("unit_sale_refunds").select("id").eq("account_id", accountId).limit(1),
+      supabase.from("project_owner_capital_closure_payments").select("id").eq("account_id", accountId).limit(1),
+      supabase.from("unit_sale_receipts").select("id").eq("account_id", accountId).limit(1),
+      supabase.from("unit_reservation_deposits").select("id").or(`account_id.eq.${accountId},liability_account_id.eq.${accountId}`).limit(1),
+      supabase.from("unit_reservation_deposit_refunds").select("id").eq("account_id", accountId).limit(1),
+      supabase.from("transactions").select("id").or(`from_account_id.eq.${accountId},to_account_id.eq.${accountId}`).limit(1),
+      supabase.from("settlement_payments").select("id").eq("account_id", accountId).limit(1),
+      supabase.from("project_cost_entries").select("id").eq("account_id", accountId).limit(1),
+      supabase.from("project_closure_payments").select("id").eq("account_id", accountId).limit(1),
+    ]);
+    const failed = checks.find(result => result.error);
+    if (failed?.error) {
+      setAccountDeleteError("تعذر التحقق من استخدامات الحساب؛ لم يتم حذف أي بيانات: " + failed.error.message);
+      setDeletingAccountId(null);
+      return;
+    }
+    if (checks.some(result => (result.data ?? []).length > 0)) {
+      setAccountDeleteError("لا يمكن الحذف النهائي: الحساب مرتبط بقيود أو حركات أو إيصالات أو صرف. يمكنك إبقاؤه مؤرشفًا.");
+      setDeletingAccountId(null);
+      return;
+    }
+    const { error } = await supabase.from("accounts").delete().eq("id", accountId).eq("is_active", false);
+    if (error) setAccountDeleteError("تعذر حذف الحساب: " + error.message);
+    else {
+      setAccounts(current => current.filter(account => account.id !== accountId));
+      setAccountDeleteMessage(`تم حذف الحساب غير المستخدم "${accountName}" نهائيًا.`);
+    }
+    setDeletingAccountId(null);
+  }
+
   async function restoreAccount(accountId: string, accountName: string) {
     if (!supabase) return;
     if (!window.confirm(`هل تريد استعادة الحساب "${accountName}" وإتاحته للاستخدام مرة أخرى؟`)) return;
@@ -1843,6 +1885,40 @@ export default function App({ organizationId, organizationRole, organizationName
     setDeletingProjectId(null);
   }
 
+  async function permanentlyDeleteEmptySuspendedProject(projectId: string, projectName: string) {
+    if (!supabase || profile?.role !== "owner") return;
+    if (!window.confirm(`حذف المشروع "${projectName}" نهائيًا؟ لا يمكن الحذف إلا إذا كان متوقفًا ولا يحتوي على أي حركة أو حساب أو وحدة أو اتفاقية أو تسوية أو قيد مرتبط.`)) return;
+    setDeletingProjectId(projectId);
+    setProjectDeleteError("");
+    const checks = await Promise.all([
+      supabase.from("transactions").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("project_units").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("project_settlements").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("project_cost_entries").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("project_closures").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("party_loss_ledger").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("agreements").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("accounts").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("project_owner_capital_movements").select("id").eq("project_id", projectId).limit(1),
+      supabase.from("settlement_owner_capital_snapshots").select("id").eq("project_id", projectId).limit(1),
+    ]);
+    const failed = checks.find(result => result.error);
+    if (failed?.error) {
+      setProjectDeleteError("تعذر التحقق من سجلات المشروع؛ لم يتم حذف أي بيانات: " + failed.error.message);
+      setDeletingProjectId(null);
+      return;
+    }
+    if (checks.some(result => (result.data ?? []).length > 0)) {
+      setProjectDeleteError("لا يمكن حذف المشروع نهائيًا لأنه يحتوي على سجلات مرتبطة. سيظل متوقفًا ومحفوظًا.");
+      setDeletingProjectId(null);
+      return;
+    }
+    const { error } = await supabase.from("projects").delete().eq("id", projectId).eq("status", "suspended");
+    if (error) setProjectDeleteError("تعذر حذف المشروع: " + error.message);
+    else setProjects(current => current.filter(project => project.id !== projectId));
+    setDeletingProjectId(null);
+  }
+
   async function addPerson(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !canManageOperationalRecords) return;
@@ -2128,7 +2204,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {projectsLoading ? <div className="empty-state"><p>جارٍ تحميل المشروعات...</p></div>
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
-            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المطوّر: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"} · ربح هذا الرأس مال مستقل عن حصة المطوّر من أرباح المستثمرين</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button>{canManageOperationalRecords && project.status !== "completed" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>deleteProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ الإيقاف...":"إيقاف المشروع"}</button>}</div>{ownerCapitalProjectId === project.id && <div className="project-form">
+            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المطوّر: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"} · ربح هذا الرأس مال مستقل عن حصة المطوّر من أرباح المستثمرين</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button>{canManageOperationalRecords && project.status === "active" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>deleteProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ الإيقاف...":"إيقاف المشروع"}</button>}{profile?.role === "owner" && project.status === "suspended" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>permanentlyDeleteEmptySuspendedProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التحقق...":"حذف نهائي إذا المشروع فارغ"}</button>}</div>{ownerCapitalProjectId === project.id && <div className="project-form">
   <div className="status-row"><span>رصيد رأس مال المالك</span><b>{ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0).toLocaleString("ar-EG")} جنيه</b></div>
   <div className="status-row"><span>صافي مساهمات المستثمرين الفعلية حتى اليوم</span><b>{ownerCapitalInvestorCapital.toLocaleString("ar-EG")} جنيه</b></div>
   <div className="status-row"><span>نسبة ربح المطوّر من رأس ماله (حسب رأس المال)</span><b>{(() => { const ownerCapital = ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0); const total = ownerCapital + ownerCapitalInvestorCapital; return total > 0 ? (ownerCapital / total * 100).toLocaleString("ar-EG", { maximumFractionDigits: 4 }) : "—"; })()}%</b></div>
@@ -2401,7 +2477,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
-            : <div className="project-list">{accounts.filter(account=>showArchivedAccounts || account.is_active !== false).map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{projects.find(p=>p.id===account.project_id)?.project_name ? "المشروع: " + projects.find(p=>p.id===account.project_id)!.project_name : ""}{people.find(p=>String(p.id)===String(account.owner_person_id))?.full_name ? " · الشخص: " + String(people.find(p=>String(p.id)===String(account.owner_person_id))!.full_name) : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <>{account.is_active !== false && <button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button>}{account.is_active === false ? <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>restoreAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التنفيذ..." : "استعادة الحساب"}</button> : <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الأرشفة..." : "أرشفة الحساب"}</button>}</>}</article>)}</div>}
+            : <div className="project-list">{accounts.filter(account=>showArchivedAccounts || account.is_active !== false).map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{projects.find(p=>p.id===account.project_id)?.project_name ? "المشروع: " + projects.find(p=>p.id===account.project_id)!.project_name : ""}{people.find(p=>String(p.id)===String(account.owner_person_id))?.full_name ? " · الشخص: " + String(people.find(p=>String(p.id)===String(account.owner_person_id))!.full_name) : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <>{account.is_active !== false && <button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button>}{account.is_active === false ? <><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>restoreAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التنفيذ..." : "استعادة الحساب"}</button>{profile?.role === "owner" && <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>permanentlyDeleteUnusedArchivedAccount(account.id,account.account_name,Number(account.opening_balance||0))}>{deletingAccountId === account.id ? "جارٍ التحقق..." : "حذف نهائي إذا غير مستخدم"}</button>}</> : <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الأرشفة..." : "أرشفة الحساب"}</button>}</>}</article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
           <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الإيرادات والمصروفات والتحويلات والاستثمارات والسحوبات مع ترحيل القيد تلقائيًا</p></div><div className="form-actions">{canManageAccounting && <button className="secondary" type="button" onClick={()=>setShowTransactionAudit(v=>!v)}>{showTransactionAudit ? "إخفاء سجل التدقيق" : "سجل التدقيق"}</button>}{canManageOperations && <button className="primary" type="button" onClick={()=>{setEditingTransactionId(null);setTransactionReason("");setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button>}</div></div>
           {transactionActionError && <p className="error">{transactionActionError}</p>}

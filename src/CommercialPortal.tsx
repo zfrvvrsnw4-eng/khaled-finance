@@ -318,6 +318,22 @@ export default function CommercialPortal() {
     return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Mizan Doc</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
   }
 
+  if (passwordRecovery && !session?.user && !loading) {
+    return (
+      <main className="kf-portal" dir="rtl">
+        <header className="kf-topbar">
+          <a className="kf-brand" href="/"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></span></a>
+        </header>
+        <section className="kf-content kf-billing-content">
+          <section className="kf-panel">
+            <div className="kf-panel-heading"><span className="kf-eyebrow">استعادة الحساب</span><h2>رابط الاستعادة غير صالح</h2><p>قد يكون الرابط منتهي الصلاحية أو مستخدمًا من قبل. اطلب رسالة استعادة جديدة ثم افتح أحدث رابط يصلك على بريدك.</p></div>
+            <button className="kf-primary" type="button" onClick={() => { setPasswordRecovery(false); setShowResetRequest(true); setError(""); setNotice(""); }}>طلب رابط جديد</button>
+          </section>
+        </section>
+      </main>
+    );
+  }
+
   if (passwordRecovery && session?.user) {
     return (
       <main className="kf-portal" dir="rtl">

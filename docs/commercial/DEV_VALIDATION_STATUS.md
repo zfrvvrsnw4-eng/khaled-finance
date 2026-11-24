@@ -74,3 +74,22 @@ Keep PR #1 in draft. Do not merge it, deploy the commercial portal to production
 - The implementation is present on `commercial-v2`; frontend build and migration-safety checks passed for the preceding code commit before the setup documentation was added.
 - This is not yet a verified end-to-end feature: the development Auth redirect allow-list, reset-email template, and SMTP delivery have not been confirmed, and no dedicated test identity exists.
 - No Supabase Auth settings or user records were changed through this work. Production remains untouched.
+
+## Independent verification — 2026-11-24 (branch head ff0b098)
+
+The following checks were repeated read-only against the isolated development project and GitHub branch:
+
+- GitHub Actions run Build Khaled Finance #372: success.
+- GitHub Actions run Commercial v2 checks #334: success. The frontend job completed the production dependency audit, TypeScript/Vite build, and Mizan Doc PWA metadata checks; the migration-safety job passed.
+- Development database inventory: 37 public base tables; all 37 have RLS enabled; zero public tables without RLS; 43 applied migrations.
+- Development test-identity inventory: zero Auth users, organizations, organization memberships, platform admins, and subscriptions. This means account-based browser acceptance tests still cannot be run until a dedicated test identity and organization are provisioned.
+- Supabase Security Advisor: zero findings. Supabase Health Advisor: zero findings.
+- Read-only policy review confirmed: organization invitation reads are limited to organization owners, platform admins, or the invited email while the invitation is pending and unexpired; organization membership reads are limited to the member, organization owner, or platform admin; organization/subscription reads require active membership or platform-admin status; subscription writes are Platform Owner-only; user profile reads are self-only.
+- Read-only function privilege review found no public SECURITY DEFINER function executable by anon or authenticated. The internal private SECURITY DEFINER functions are not executable by anon; authenticated execution remains granted for the internal application RPC/helper set and must continue to be protected by their function-level authorization checks and non-exposed API schema configuration.
+- No SQL writes, schema changes, migrations, user creation, or production access were performed during this verification.
+
+### Still requiring external access or owner action
+
+- The separate Cloudflare Worker build failure is not part of the successful Pages/frontend GitHub Actions jobs. Its Cloudflare build logs and purpose have not yet been inspected; do not disable or modify it without confirming its dependency and ownership.
+- The preview's password-recovery and invitation-email flows still need a configured development Auth redirect allow-list, email template/provider, and dedicated test identity before end-to-end acceptance.
+- PR #1 remains draft. Production and main remain untouched.

@@ -1,0 +1,4 @@
+CREATE INDEX IF NOT EXISTS unit_reservation_deposit_applications_receipt_id_idx
+  ON public.unit_reservation_deposit_applications(receipt_id);
+CREATE INDEX IF NOT EXISTS unit_reservation_deposit_applications_transaction_id_idx
+  ON public.unit_reservation_deposit_applications(transaction_id);

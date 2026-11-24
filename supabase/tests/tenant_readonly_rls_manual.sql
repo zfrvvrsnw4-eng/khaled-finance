@@ -11,6 +11,7 @@ values
 ('31000000-0000-4000-8000-000000000003','authenticated','authenticated','qa-tenant-outsider@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000004','authenticated','authenticated','qa-tenant-support@kfinvalid.test',now(),'{}','{}',now(),now(),false,false),
 ('31000000-0000-4000-8000-000000000005','authenticated','authenticated','qa-tenant-viewer@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
+('31000000-0000-4000-8000-000000000006','authenticated','authenticated','qa-tenant-b-accountant@kfinvalid.test',now(),'{}','{}',now(),now(),false,false);
 
 insert into public.organizations(id,legal_name,display_name) values
 ('41000000-0000-4000-8000-000000000001','QA Tenant A','QA Tenant A'),
@@ -24,6 +25,7 @@ insert into public.organization_members(organization_id,user_id,role,status) val
 ('41000000-0000-4000-8000-000000000001','31000000-0000-4000-8000-000000000001','organization_owner','active'),
 ('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000002','operator','active'),
 ('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000005','viewer','active');
+('41000000-0000-4000-8000-000000000002','31000000-0000-4000-8000-000000000006','accountant','active');
 insert into public.platform_admins(user_id,role) values ('31000000-0000-4000-8000-000000000004','support');
 
 insert into qa_tenant_results
@@ -46,6 +48,20 @@ where n.nspname='public' and p.proname in ('reverse_transaction_journal','prepar
   and not has_function_privilege('anon',p.oid,'EXECUTE');
 
 set local role authenticated;
+select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000006',true);
+select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000002"}',true);
+insert into public.project_units(id,project_id,unit_code)
+values('62000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000002','QA-B-02');
+do $qa$ begin
+  begin
+    insert into public.unit_sales(id,unit_id,buyer_name,sale_price)
+    values('63000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','Accountant Buyer',1000);
+    insert into qa_tenant_results values ('accountant_unit_sale_insert_blocked',0);
+  exception when insufficient_privilege then
+    insert into qa_tenant_results values ('accountant_unit_sale_insert_blocked',1);
+  end;
+end $qa$;
+
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
 select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000001"}',true);
 insert into public.projects(id,project_name,description)
@@ -185,6 +201,7 @@ begin
    when 'internal_rpc_not_exposed' then 2
    when 'operator_creates_unit_and_sale' then 1
    when 'sale_insert_marks_unit_sold' then 1
+   when 'accountant_unit_sale_insert_blocked' then 1
    when 'cross_tenant_installment_rpc_blocked' then 1
    when 'cross_tenant_project_cost_rpc_blocked' then 1
    when 'cross_tenant_sale_receipt_rpc_blocked' then 1

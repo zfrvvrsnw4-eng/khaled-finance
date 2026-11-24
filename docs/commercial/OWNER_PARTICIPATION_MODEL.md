@@ -77,3 +77,35 @@ Do not ask the user to perform a real financial acceptance test until the schema
 - A later owner contribution, investor contribution, withdrawal, or reversal affects only settlements whose cutoff includes its effective date. It cannot rewrite an already approved settlement.
 - Existing `baba_loss_share_pct` values are legacy data, not evidence of owner capital. Keep them read-only during transition, mark existing projects as requiring owner-capital opening-balance confirmation, and block new settlement preparation for a project until its owner-capital basis is explicitly established. Never silently convert the legacy percentage into a capital amount.
 - Roll out in stages: schema + RLS/tenant constraints; audited movement RPCs; settlement snapshots and allocation RPC; UI; regression suite; then controlled acceptance testing. Each stage must be deployed and verified on Development before the next stage.
+
+
+## Development implementation status (2026-11-24)
+
+### Completed database foundation
+
+- Applied Development migration `20261124144209_create_project_owner_capital_ledger`.
+- Applied Development migration `20261124144317_harden_project_owner_capital_idempotency`.
+- Added `project_owner_capital_movements` as an immutable, tenant-scoped, effective-dated ledger.
+- Contributions, withdrawals, and reversals create balanced posted journal entries against the project's funds account and a dedicated owner-capital equity account.
+- Reversal rows compensate for source movements; posted rows cannot be edited or deleted.
+- Requests are idempotent and reject reuse of a request key with a different payload.
+- Projects require an explicit owner-capital opening-basis confirmation, including an explicit zero balance. Positive opening balances are posted through the same double-entry ledger.
+- Direct table writes are revoked; authenticated users have tenant-scoped read access and use guarded RPCs for writes.
+
+### Verification completed
+
+- Development-only rollback test exercised zero opening confirmation, contribution, withdrawal, reversal, full reversal, insufficient-capital rejection, idempotent retry, mismatched idempotency payload rejection, tenant read access, immutable direct-write restriction, and balanced journal entries.
+- Test fixtures were rolled back; no test financial records remain.
+- Development Health Advisor: zero findings.
+- Development Security Advisor still reports the pre-existing leaked-password-protection warning. No new finding was reported in the Health Advisor.
+
+### Still pending before owner participation is active in settlements
+
+- Integrate the owner's capital percentage into `prepare_project_settlement_v2`, using the same owner percentage for profit and loss and scaling the investor pool to the remainder.
+- Keep investor-specific `baba_profit_cut_pct` separate and payable only through the post-closure family entitlement workflow.
+- Add immutable owner-capital settlement snapshots and owner-capital loss carry-forward/recovery.
+- Update project closure reconciliation so the owner's capital principal, owner's capital profit, and the separate family profit cut are not conflated.
+- Add the project UI for opening-balance confirmation, owner-capital movements, current balance, and calculated participation percentage.
+- Run the complete settlement regression suite, frontend build, migration-safety checks, and browser/API acceptance tests.
+
+Do not use the owner-capital ledger as a settlement allocation source until the pending settlement integration and closure reconciliation are complete. Production and `main` remain untouched.

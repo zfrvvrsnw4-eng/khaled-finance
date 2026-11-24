@@ -776,7 +776,8 @@ export default function App({ organizationId, organizationRole, organizationName
           const signedAmount = t.transaction_type === "investment" ? Number(t.amount) : -Number(t.amount);
           investorBalances.set(t.person_id, (investorBalances.get(t.person_id) || 0) + signedAmount);
         });
-        const investorCapital = Array.from(investorBalances.values()).reduce((sum, amount) => sum + amount, 0);
+        const investorCapital = Array.from(investorBalances.entries()).reduce((sum, [personId, amount]) =>
+          sum + (activeInvestorIds.has(personId) && amount > 0 ? amount : 0), 0);
         const unassignedCapital = Array.from(investorBalances.entries())
           .filter(([personId, amount]) => amount > 0 && !activeInvestorIds.has(personId))
           .reduce((sum, [, amount]) => sum + amount, 0);

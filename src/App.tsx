@@ -44,6 +44,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const canManageOperations = profile?.role === "owner" || profile?.role === "operator";
+  const canManageOperationalRecords = profile?.role === "owner" || profile?.role === "accountant" || profile?.role === "operator";
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [section, setSection] = useState<Section>("home");
@@ -846,7 +847,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function saveTransaction(event: FormEvent) {
     event.preventDefault();
-    if (!supabase) return;
+    if (!supabase || (!editingTransactionId && !canManageOperations) || (editingTransactionId && profile?.role !== "owner" && profile?.role !== "accountant")) return;
     setSavingTransaction(true);
     setTransactionSaveError("");
     const rpcName = editingTransactionId ? "edit_transaction" : "record_and_post_transaction";
@@ -1142,7 +1143,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function addRealEstateUnit(event: FormEvent) {
     event.preventDefault();
-    if(!supabase||!realEstateProjectId)return;
+    if(!supabase||!canManageOperationalRecords||!realEstateProjectId)return;
     setSavingUnit(true);setRealEstateError("");
     const {data,error:insertError}=await supabase.from("project_units").insert({
       project_id:realEstateProjectId,unit_code:unitCode.trim(),floor_label:unitFloor.trim()||null,
@@ -1156,7 +1157,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function addUnitReservation(event: FormEvent) {
     event.preventDefault();
-    if(!supabase||!reservationUnitId)return;
+    if(!supabase||!canManageOperationalRecords||!reservationUnitId)return;
     setReservationBusy(true);setRealEstateError("");
     const {data,error:reservationError}=await supabase.from("unit_reservations").insert({
       unit_id:reservationUnitId,customer_name:reservationCustomer.trim(),
@@ -1175,7 +1176,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function recordUnitReservationDeposit(event: FormEvent) {
     event.preventDefault();
-    if(!supabase||!reservationDepositId||!reservationDepositAccountId||!reservationDepositRequestId)return;
+    if(!supabase||!canManageOperations||!reservationDepositId||!reservationDepositAccountId||!reservationDepositRequestId)return;
     setReservationDepositBusy(true);setRealEstateError("");
     const {error:depositError}=await supabase.rpc("record_unit_reservation_deposit",{
       p_reservation_id:reservationDepositId,p_account_id:reservationDepositAccountId,
@@ -1208,7 +1209,7 @@ export default function App({ organizationId, organizationRole, organizationName
   }
 
   async function cancelUnitReservation(reservationId:string) {
-    if(!supabase)return;
+    if(!supabase||!canManageOperationalRecords)return;
     setRealEstateError("");
     const {error:cancelError}=await supabase.from("unit_reservations").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",reservationId).eq("status","active");
     if(cancelError)setRealEstateError("تعذر إلغاء الحجز: "+cancelError.message);
@@ -1256,7 +1257,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function recordUnitReceipt(event: FormEvent) {
     event.preventDefault();
-    if(!supabase||!receiptSaleId||!receiptAccountId||!receiptRequestId)return;
+    if(!supabase||!canManageOperations||!receiptSaleId||!receiptAccountId||!receiptRequestId)return;
     setReceiptBusy(true);setRealEstateError("");
     const {error:receiptError}=await supabase.rpc("record_unit_sale_receipt",{
       p_sale_id:receiptSaleId,p_account_id:receiptAccountId,p_amount:Number(receiptAmount),
@@ -1269,7 +1270,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function recordRealEstateCost(event: FormEvent) {
     event.preventDefault();
-    if(!supabase||!realEstateProjectId||!costAccountId)return;
+    if(!supabase||!canManageOperations||!realEstateProjectId||!costAccountId)return;
     setCostBusy(true);setRealEstateError("");
     const {error:costError}=await supabase.rpc("record_project_cost",{
       p_project_id:realEstateProjectId,p_cost_type:costType,p_amount:Number(costAmount),
@@ -1283,7 +1284,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function addProject(event: FormEvent) {
     event.preventDefault();
-    if (!supabase) return;
+    if (!supabase || !canManageOperationalRecords) return;
     setSavingProject(true);
     setProjectSaveError("");
     const { data, error: insertError } = await supabase

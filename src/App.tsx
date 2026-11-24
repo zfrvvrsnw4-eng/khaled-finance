@@ -1393,7 +1393,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function addPerson(event: FormEvent) {
     event.preventDefault();
-    if (!supabase) return;
+    if (!supabase || !canManageOperationalRecords) return;
     setSavingPerson(true);
     setPersonSaveError("");
     const { data, error: insertError } = await supabase
@@ -1420,7 +1420,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function updatePerson(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !editingPersonId) return;
+    if (!supabase || !canManageOperationalRecords || !editingPersonId) return;
     setSavingPersonEdit(true);
     setPersonEditError("");
     const { data, error: updateError } = await supabase
@@ -1446,7 +1446,7 @@ export default function App({ organizationId, organizationRole, organizationName
   }
 
   async function deactivatePerson(personId: string, personName: string) {
-    if (!supabase) return;
+    if (!supabase || !canManageOperationalRecords) return;
     const confirmed = window.confirm(`هل أنت متأكد من تعطيل الشخص "${personName}"؟ ستظل حركاته المالية القديمة محفوظة.`);
     if (!confirmed) return;
     setDeactivatingPersonId(personId);
@@ -1465,7 +1465,7 @@ export default function App({ organizationId, organizationRole, organizationName
   }
 
   async function deletePerson(personId: string, personName: string) {
-    if (!supabase) return;
+    if (!supabase || !canManageOperationalRecords) return;
     const confirmed = window.confirm(`هل أنت متأكد من حذف الشخص "${personName}" نهائيًا؟ لا يمكن حذف الشخص إذا كان مرتبطًا بحساب أو اتفاقية أو حركة أو سجل تسوية.`);
     if (!confirmed) return;
     setDeletingPersonId(personId);
@@ -1481,7 +1481,7 @@ export default function App({ organizationId, organizationRole, organizationName
   }
 
   async function reactivatePerson(personId: string) {
-    if (!supabase) return;
+    if (!supabase || !canManageOperationalRecords) return;
     setDeactivatingPersonId(personId);
     setPersonDeactivateError("");
     const { error: reactivateError } = await supabase
@@ -1706,8 +1706,8 @@ export default function App({ organizationId, organizationRole, organizationName
             </section>
           </>}
         </section> : section === "people" ? <section className="panel">
-          <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>{peopleView === "active" ? "الأشخاص النشطون" : "الأشخاص غير النشطين"}</p></div><div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button><button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button></div></div>
-          {showPersonForm && <form className="project-form" onSubmit={addPerson}>
+          <div className="panel-head"><div><h3>الأشخاص والمستثمرون</h3><p>{peopleView === "active" ? "الأشخاص النشطون" : "الأشخاص غير النشطين"}</p></div><div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button>{canManageOperationalRecords && <button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button>}</div></div>
+          {canManageOperationalRecords && showPersonForm && <form className="project-form" onSubmit={addPerson}>
             <label>الاسم بالكامل</label>
             <input value={personName} onChange={e=>setPersonName(e.target.value)} placeholder="اكتب اسم الشخص" required maxLength={150}/>
             <label>رقم الهاتف (اختياري)</label>
@@ -1717,7 +1717,7 @@ export default function App({ organizationId, organizationRole, organizationName
             {personSaveError && <p className="error">{personSaveError}</p>}
             <div className="form-actions"><button className="primary" disabled={savingPerson || !personName.trim()}>{savingPerson ? "جارٍ الحفظ..." : "حفظ الشخص"}</button><button type="button" className="secondary" onClick={()=>setShowPersonForm(false)}>إلغاء</button></div>
           </form>}
-          {peopleView === "active" && editingPersonId && <form className="project-form" onSubmit={updatePerson}>
+          {canManageOperationalRecords && peopleView === "active" && editingPersonId && <form className="project-form" onSubmit={updatePerson}>
             <h3>تعديل بيانات الشخص</h3>
             <label>الاسم بالكامل</label>
             <input value={editPersonName} onChange={e=>setEditPersonName(e.target.value)} required maxLength={150}/>
@@ -1739,7 +1739,7 @@ export default function App({ organizationId, organizationRole, organizationName
               const phone = person.phone ?? person.mobile ?? person.phone_number;
               const kind = person.person_type ?? person.party_type ?? person.type ?? person.role;
               const titleText = typeof name === "string" && name.trim() ? name : "سجل شخص رقم " + (index + 1);
-              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></> : <button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>}</article>;
+              return <article className="project-row" key={String(person.id ?? index)}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{canManageOperationalRecords && (peopleView === "active" ? <><button className="secondary" type="button" onClick={()=>{setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>deactivatePerson(String(person.id), titleText)}>{deactivatingPersonId === String(person.id) ? "جارٍ التعطيل..." : "تعطيل"}</button></> : <button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>)}</article>;
             })}</div>}
         </section> : section === "agreements" ? <section className="panel">
           <div className="panel-head"><div><h3>اتفاقيات الاستثمار</h3><p>ربط المستثمر بالمشروع وتسجيل رأس المال ونسب التوزيع</p></div>{canManageAccounting && <button className="primary" onClick={()=>{setEditingAgreementId(null);setShowAgreementForm(v=>!v);setAgreementSaveError("");}}><Plus size={17}/> اتفاقية جديدة</button>}</div>

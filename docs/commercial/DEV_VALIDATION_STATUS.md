@@ -225,13 +225,25 @@ The separate profit entitlement is named the **developer profit share** througho
 This section supersedes the earlier “Latest validation snapshot” for current branch/CI/advisor status. Earlier dated sections are retained as historical records.
 
 - Current branch head at verification: `6c8d07cafb8835670ffc9bd6e8dfc834349aaa1e`.
-- GitHub Actions run 45429158625 — Build Khaled Finance: **success** (build job completed).
-- GitHub Actions run 45429158404 — Commercial v2 checks: **success** (migration-safety and frontend-build jobs completed).
+- GitHub Actions run 45450264720 — Build Khaled Finance: **success** (build job completed).
+- GitHub Actions run 45450264576 — Commercial v2 checks: **success** (migration-safety and frontend-build jobs completed).
 - Development Supabase advisors, freshly queried read-only:
   - Health Advisor: **0 findings**.
   - Performance Advisor: **0 unindexed foreign-key findings**. It reports **114 informational unused-index findings** in this low-workload development environment; no indexes were removed.
   - Security Advisor: **1 warning** — leaked-password protection is disabled. Enable it in Development Auth settings before public onboarding.
-- Latest Cloudflare Pages deployment for this exact branch head was **not independently verified**. The previously used preview URL is not proof that this commit is deployed. The preview could not be fetched through the available verification path in this pass.
+- Cloudflare Pages deployment for this exact branch head **succeeded** (deployment `176d1169-d17c-4bff-aa74-bf68adee224f`). Preview URL: https://176d1169.khaled-finance.pages.dev ; branch alias: https://commercial-v2.khaled-finance.pages.dev. This confirms deployment status, not browser end-to-end behavior.
 - Live browser/API end-to-end acceptance remains unverified. Green CI confirms the build and static/migration checks only; it does not certify runtime financial workflows.
 - PR #1 description was refreshed with the current validation state and remains **Draft, open, and unmerged**.
 - No Production Supabase writes, migrations, schema changes, deployments, or `main` changes were made during this verification.
+
+
+## Deployment and CI completion — 2026-11-24 (branch head d25667530967305cff6ccba8f3c3f927887dbb1a)
+
+- Cloudflare Pages deployment for this exact commit succeeded: deployment `176d1169-d17c-4bff-aa74-bf68adee224f`.
+- Immutable preview: https://176d1169.khaled-finance.pages.dev
+- Branch preview alias: https://commercial-v2.khaled-finance.pages.dev
+- GitHub Actions run 45450264720 (Build Khaled Finance): **success**.
+- GitHub Actions run 45450264576 (Commercial v2 checks): **success** — frontend-build and migration-safety both completed successfully.
+- The separate Cloudflare Workers build failures visible in earlier PR deployment comments are distinct from this successful Cloudflare Pages deployment. Their logs/purpose remain uninvestigated; do not modify or disable that Worker without confirming ownership and dependencies.
+- Live browser interaction and real auth/email/accounting acceptance are still not verified. Pages deployment plus CI success is not a release certification.
+- PR #1 remains Draft and unmerged. Production Supabase and `main` remain untouched.

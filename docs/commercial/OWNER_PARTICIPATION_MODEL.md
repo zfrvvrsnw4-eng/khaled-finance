@@ -113,13 +113,13 @@ Do not use the owner-capital ledger as a settlement allocation source until the 
 
 ### Settlement and closeout integration (Development, 2026-11-24)
 
-- `prepare_project_settlement_v2` now requires an explicitly confirmed owner-capital basis and calculates the owner percentage from net posted owner capital at the settlement cutoff divided by owner capital plus active investor agreement capital.
+- `prepare_project_settlement_v2` now requires an explicitly confirmed owner-capital basis and calculates the owner percentage from net posted owner capital at the settlement cutoff divided by owner capital plus investors' net posted contributions (investment transactions less withdrawals) at the same cutoff. Investors with positive contributed capital must have an agreement covering the settlement period; otherwise preparation is rejected.
 - The same owner percentage is applied to project profit and project loss. The remaining percentage is the investor pool.
-- Investor profit and loss distribution methods remain separately configurable; each method's investor weights are normalized to the investor pool.
+- Investor profit and loss distribution methods remain separately configurable; each method's investor weights are normalized to the investor pool. The capital method uses each investor's actual net contribution; the agreement method normalizes the agreed weights across investors with positive actual capital. The contractual agreement amount is retained separately from `actual_capital_amount` in each agreement snapshot.
 - Rounding occurs at the amount allocation step, with the final investor receiving the deterministic remainder so the allocated pools reconcile exactly.
 - Owner capital profit and loss are stored as `party_type='owner_capital'`; owner capital losses have their own carry-forward and recovery path.
 - The existing `party_type='owner'` allocation remains the separate family/parent profit entitlement. It is calculated from each investor's profit only after that investor's prior losses are recovered. It receives no new project-loss allocation.
-- `settlement_owner_capital_snapshots` records the owner and investor capital bases, cutoff date, participation percentage, investor-pool percentage, and both investor distribution methods. Approved snapshots are immutable.
+- `settlement_owner_capital_snapshots` records the owner and investor actual capital bases, cutoff date, participation percentage, investor-pool percentage, and both investor distribution methods. `settlement_agreement_snapshots.actual_capital_amount` preserves each investor's net posted contribution separately from the contractual amount. Approved snapshots are immutable.
 - Project closure now requires the owner's capital principal to have been returned, reconciles cash against the separate family entitlement plus owner-capital profit entitlement, and accrues the two liabilities to separate accounts.
 - Family/parent closeout payments continue through the existing family entitlement workflow. Owner-capital profit payments use the separate `project_owner_capital_closure_payments` ledger and can be reversed with an auditable journal reversal.
 

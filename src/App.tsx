@@ -348,7 +348,7 @@ export default function App({ organizationId, organizationRole, organizationName
         supabase!.from("project_units").select("*").eq("project_id",realEstateProjectId).order("unit_code"),
         supabase!.from("accounts").select("id,account_name,account_type,project_id,currency").eq("is_active",true).in("account_type",["cash","bank"]).eq("currency","EGP").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
         supabase!.from("project_real_estate_financial_summary").select("*").eq("project_id",realEstateProjectId).maybeSingle(),
-        supabase!.from("project_cost_entries").select("*,accounts(account_name)").eq("project_id",realEstateProjectId).order("cost_date",{ascending:false}),
+        supabase!.from("project_cost_entries").select("*").eq("project_id",realEstateProjectId).order("cost_date",{ascending:false}),
       ]);
       if(!active)return;
       if(unitResult.error||accountResult.error||summaryResult.error||costResult.error){
@@ -361,7 +361,7 @@ export default function App({ organizationId, organizationRole, organizationName
       const unitRows=unitResult.data??[];setRealEstateUnits(unitRows);
       setRealEstateAccounts(accountResult.data??[]);
       setRealEstateSummary(summaryResult.data??null);
-      setRealEstateCosts(costResult.data??[]);
+      setRealEstateCosts((costResult.data??[]).map(cost=>({...cost,accounts:{account_name:accountResult.data?.find(account=>account.id===cost.account_id)?.account_name??null}})));
       const unitIds=unitRows.map(u=>u.id);
       if(unitIds.length){
         const {data:salesData,error:salesError}=await supabase!.from("unit_sales").select("*").in("unit_id",unitIds).eq("status","active").order("contract_date",{ascending:false});

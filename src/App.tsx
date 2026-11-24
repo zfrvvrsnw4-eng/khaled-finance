@@ -623,7 +623,7 @@ export default function App({ organizationId, organizationRole, organizationName
     endExclusive.setDate(endExclusive.getDate() + 1);
     const [accountResult, lineResult] = await Promise.all([
       supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(entry_date,status)")
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(entry_date,status)")
         .eq("journal_entries.status","posted")
         .lt("journal_entries.entry_date",endExclusive.toISOString()),
     ]);
@@ -744,7 +744,7 @@ export default function App({ organizationId, organizationRole, organizationName
       supabase.from("accounts").select("*, projects(project_name), people(full_name)").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status", "posted"),
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)").eq("journal_entries.status", "posted"),
     ]).then(([ar, pr, pe, jr]) => {
       if (!active) return;
       if (ar.error) setAccountsError("تعذر تحميل الحسابات: " + ar.error.message);
@@ -779,7 +779,7 @@ export default function App({ organizationId, organizationRole, organizationName
     let active = true;
     Promise.all([
       supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").in("account_type", ["cash","bank"]).order("account_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!inner(status)").eq("journal_entries.status","posted"),
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)").eq("journal_entries.status","posted"),
     ]).then(([ar,jr]) => {
       if (!active) return;
       if (ar.error || jr.error) {
@@ -809,7 +809,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setJournalLoading(true);
     setJournalError("");
     supabase.from("journal_entries")
-      .select("*, journal_lines(*, accounts(account_name,account_type))")
+      .select("*, journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts(account_name,account_type))")
       .not("description","ilike","%test%")
       .not("description","ilike","%تجريب%")
       .order("entry_date", { ascending: false })

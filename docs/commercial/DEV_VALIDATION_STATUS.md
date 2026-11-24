@@ -119,3 +119,18 @@ This section supersedes earlier inventory statements above where they differ.
 - GitHub Actions for commit `c53333646a1f0f53308ca145fef16fdaf3db7a04`: **Build Khaled Finance success**, **Commercial v2 checks (push) success**, and **Commercial v2 checks (pull request) success**. Migration-safety and frontend-build jobs completed successfully.
 - PR #1 description now links to the exact migration reconciliation inventory. It remains open, draft, and unmerged.
 - The Production comparison was read-only. No Production SQL writes, migrations, schema changes, data updates, or deployments were performed.
+
+
+## Product-surface review — 2026-11-24 (read-only source review)
+
+A source-level review of the current commercial portal navigation and section rendering identified these release-scope facts:
+
+- The visible organization workspace currently exposes 11 sections: dashboard, projects, real-estate units, people/investors, investment agreements, settlements, accounts, financial transactions, journal entries, reports, and settings.
+- Unknown/unimplemented section routes fall back to an explicit “not activated yet” placeholder rather than showing fabricated financial data.
+- The settings screen currently stores language and display-density preferences on the current device. It explicitly notes that some financial-screen text remains Arabic, so English localization is not complete.
+- The workspace UI includes project and real-estate operations, people, agreements, settlements, accounts, transactions, journal entries, reports, and trial balance. This source review is not an end-to-end verification of each financial workflow.
+- A complete SaaS billing/plan management surface, payment provider and webhook lifecycle, and platform-owner administration console are not part of the 11-section organization workspace navigation and remain separate release gaps.
+- The Cloudflare Worker build failure remains uninvestigated because no Cloudflare connector/API is available in this session. No Vercel tooling or deployment was used.
+- Live browser E2E, password-recovery, invitation-delivery, and cross-role acceptance remain unverified. The commercial control-plane manual RLS SQL test remains unverified because running it requires temporary Auth-user writes and was previously blocked by safety checks. It was not retried.
+
+No application code or database schema was changed in this source review. No production writes, migrations, deployments, or PR merge were performed.

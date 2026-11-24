@@ -374,21 +374,39 @@ export default function App({ organizationId, organizationRole, organizationName
         setRealEstateReservations(reservationData??[]);
         const reservationIds=(reservationData??[]).map(r=>r.id);
         if(reservationIds.length){
-          const {data:depositData,error:depositError}=await supabase!.from("unit_reservation_deposits").select("*,accounts(account_name)").in("reservation_id",reservationIds).order("receipt_date",{ascending:false});
+          const {data:depositData,error:depositError}=await supabase!.from("unit_reservation_deposits").select("*").in("reservation_id",reservationIds).order("receipt_date",{ascending:false});
           if(depositError)throw depositError;
-          setRealEstateReservationDeposits(depositData??[]);
+          const depositRows=depositData??[];
+          const depositAccountIds=[...new Set(depositRows.map(d=>d.account_id).filter(Boolean))];
+          const {data:depositAccounts,error:depositAccountsError}=depositAccountIds.length
+            ? await supabase!.from("accounts").select("id,account_name").in("id",depositAccountIds)
+            : {data:[],error:null};
+          if(depositAccountsError)throw depositAccountsError;
+          setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:depositAccounts?.find(a=>a.id===d.account_id)?.account_name??null}})));
           const depositIds=(depositData??[]).map(d=>d.id);
           if(depositIds.length){
-            const {data:refundData,error:refundError}=await supabase!.from("unit_reservation_deposit_refunds").select("*,accounts(account_name)").in("deposit_id",depositIds).order("refund_date",{ascending:false});
+            const {data:refundData,error:refundError}=await supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false});
             if(refundError)throw refundError;
-            setRealEstateReservationRefunds(refundData??[]);
+            const refundRows=refundData??[];
+            const refundAccountIds=[...new Set(refundRows.map(x=>x.account_id).filter(Boolean))];
+            const {data:refundAccounts,error:refundAccountsError}=refundAccountIds.length
+              ? await supabase!.from("accounts").select("id,account_name").in("id",refundAccountIds)
+              : {data:[],error:null};
+            if(refundAccountsError)throw refundAccountsError;
+            setRealEstateReservationRefunds(refundRows.map(x=>({...x,accounts:{account_name:refundAccounts?.find(a=>a.id===x.account_id)?.account_name??null}})));
           }else setRealEstateReservationRefunds([]);
         }else {setRealEstateReservationDeposits([]);setRealEstateReservationRefunds([]);}
         const saleIds=saleRows.map(s=>s.id);
         if(saleIds.length){
-          const {data:receiptData,error:receiptError}=await supabase!.from("unit_sale_receipts").select("*,accounts(account_name)").in("sale_id",saleIds).eq("status","completed").order("receipt_date",{ascending:false});
+          const {data:receiptData,error:receiptError}=await supabase!.from("unit_sale_receipts").select("*").in("sale_id",saleIds).eq("status","completed").order("receipt_date",{ascending:false});
           if(receiptError)throw receiptError;
-          setRealEstateReceipts(receiptData??[]);
+          const receiptRows=receiptData??[];
+          const receiptAccountIds=[...new Set(receiptRows.map(x=>x.account_id).filter(Boolean))];
+          const {data:receiptAccounts,error:receiptAccountsError}=receiptAccountIds.length
+            ? await supabase!.from("accounts").select("id,account_name").in("id",receiptAccountIds)
+            : {data:[],error:null};
+          if(receiptAccountsError)throw receiptAccountsError;
+          setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:receiptAccounts?.find(a=>a.id===x.account_id)?.account_name??null}})));
           const {data:installmentData,error:installmentError}=await supabase!.from("unit_installment_balances").select("*").in("sale_id",saleIds).order("due_date",{ascending:true});
           if(installmentError)throw installmentError;
           setRealEstateInstallments(installmentData??[]);

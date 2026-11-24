@@ -597,7 +597,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setSettlementDetailId(settlementId);
     setSettlementAllocationsLoading(true);
     const { data, error: queryError } = await supabase.from("settlement_allocations")
-      .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")
+      .select("*, people!tenant_settlement_allocations_person_id_fkey(full_name), settlement_payments!tenant_settlement_payments_allocation_id_fkey(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!tenant_settlement_payments_account_id_fkey(account_name))")
       .eq("settlement_id", settlementId)
       .order("party_type");
     if (queryError) setSettlementActionError("تعذر تحميل توزيع التسوية: " + queryError.message);
@@ -634,7 +634,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setPayoutAmount("");
       setPayoutRequestId(null);
       const { data, error: refreshError } = await supabase.from("settlement_allocations")
-        .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")
+        .select("*, people!tenant_settlement_allocations_person_id_fkey(full_name), settlement_payments!tenant_settlement_payments_allocation_id_fkey(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!tenant_settlement_payments_account_id_fkey(account_name))")
         .eq("settlement_id", settlementDetailId)
         .order("party_type");
       if (refreshError) setSettlementActionError("تم تسجيل الصرف لكن تعذر تحديث التفاصيل: " + refreshError.message);
@@ -662,7 +662,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setSettlementActionError("تعذر عكس الصرف: " + reverseError.message);
     } else {
       const { data, error: refreshError } = await supabase.from("settlement_allocations")
-        .select("*, people(full_name), settlement_payments(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts(account_name))")
+        .select("*, people!tenant_settlement_allocations_person_id_fkey(full_name), settlement_payments!tenant_settlement_payments_allocation_id_fkey(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!tenant_settlement_payments_account_id_fkey(account_name))")
         .eq("settlement_id", settlementDetailId)
         .order("party_type");
       if (refreshError) setSettlementActionError("تم عكس الصرف لكن تعذر تحديث التفاصيل: " + refreshError.message);

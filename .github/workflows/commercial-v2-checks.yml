@@ -71,7 +71,10 @@ jobs:
               -o -name '*move_tenant_financial_rpc_implementations_to_private.sql' \
               -o -name '*restrict_direct_financial_dml.sql' \
               -o -name '*enforce_subscription_access_on_financial_data.sql' \
-              -o -name '*separate_accountant_operator_permissions.sql' \) | sort
+              -o -name '*separate_accountant_operator_permissions.sql' \
+              -o -name '*grant_scoped_master_data_updates.sql' \
+              -o -name '*secure_unit_reservation_status_trigger.sql' \
+              -o -name '*keep_active_agreements_open_ended.sql' \) | sort
           )
           if [ "${#migrations[@]}" -lt 13 ]; then
             echo "Expected all control-plane and critical security migrations to be checked."

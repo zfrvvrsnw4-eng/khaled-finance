@@ -190,7 +190,7 @@ This section records the latest Development-only validation of the owner partici
 
 ## Final owner-capital validation update — 2026-11-24
 
-- Development now has **65 applied migrations**, latest `20261124150818`; every applied version has a matching migration SQL file on `commercial-v2`.
+- Development now has **67 applied migrations**, latest `20261124151804`; every applied version has a matching migration SQL file on `commercial-v2`.
 - Settlement preparation supports fully owner-funded projects (100% owner participation) when owner capital is positive and investor capital is zero. It rejects projects with no actual capital, negative investor balances, or positive investor capital without an agreement covering the settlement period.
 - The settlement distribution regression now also covers owner-only projects and distinguishes contractual agreement capital from actual posted investor contributions.
 - Latest verified code/test head: `014b0de21939a153b2412cf74abeb216f5d453a1` — Build Khaled Finance and Commercial v2 checks both passed (frontend build, dependency audit, Mizan Doc metadata, and migration safety). The current follow-up is documentation-only.
@@ -199,3 +199,13 @@ This section records the latest Development-only validation of the owner partici
 ## Terminology update — 2026-11-24
 
 The separate profit entitlement is named the **developer profit share** throughout the product. Its calculation and closeout timing are unchanged: it is agreed per investor, applies only to that investor's profit after prior-loss recovery, is not calculated on project-wide profit or capital, and remains accrued until project closeout. The developer share is separate from the project owner's actual capital participation and profit/loss allocation.
+
+
+## Developer-share terminology rollout — 2026-11-24
+
+- Renamed agreement and settlement fields from the old parent-specific identifiers to `developer_profit_share_pct` and `developer_profit_share`; project closeout now stores the entitlement in `developer_profit_due`.
+- The old loss-only project field is now explicitly marked `legacy_developer_loss_share_pct`; it is not used as owner capital or in the current v2 settlement calculation.
+- New settlement entitlement rows use `party_type='developer'`. Historical `party_type='owner'` rows remain supported for existing approved records and closeout calculations.
+- Updated Arabic portal labels, agreement forms, settlement details, closeout/payout messages, and current manual SQL regressions to use “المطوّر”.
+- The four Development-only manual SQL regressions were rerun after the schema rename and all passed in rollback transactions; QA fixtures returned to zero.
+- Development migration history is 67/67 represented by matching files on `commercial-v2`. The latest branch CI is pending for the newest documentation head; do not mark it green until both build and Commercial v2 checks complete.

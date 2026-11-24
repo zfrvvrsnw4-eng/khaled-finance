@@ -247,3 +247,18 @@ This section supersedes the earlier “Latest validation snapshot” for current
 - The separate Cloudflare Workers build failures visible in earlier PR deployment comments are distinct from this successful Cloudflare Pages deployment. Their logs/purpose remain uninvestigated; do not modify or disable that Worker without confirming ownership and dependencies.
 - Live browser interaction and real auth/email/accounting acceptance are still not verified. Pages deployment plus CI success is not a release certification.
 - PR #1 remains Draft and unmerged. Production Supabase and `main` remain untouched.
+
+
+## Tenant-isolation and view-security review — 2026-11-24 (Development read-only)
+
+- Development database inventory: **40/40 public base tables have RLS enabled**; no public base table without RLS was found.
+- All **5/5 public views** are configured with `security_invoker=true`; no public view without that option was found. This addresses the default view-owner RLS bypass concern for these views.
+- Read-only authenticated-role simulation using the existing development Organization Owner identity:
+  - With the member's own organization ID in the request header, the database resolved the active organization and `organization_owner` role. The member could see the single existing project in that organization.
+  - With a non-member organization ID in the request header, the organization resolver returned `NULL` and the simulated authenticated role saw **0 projects and 0 accounts**.
+  - The test was wrapped in a transaction and rolled back; no data was changed.
+- No public-schema SECURITY DEFINER function was found executable by `anon` or `authenticated`. Internal `private` schema SECURITY DEFINER functions are executable by `authenticated`, while `anon` has no schema usage. The live PostgREST exposed-schema configuration could not be read through the available project interface; verify that `private` is not included in exposed API schemas before public launch.
+- This project currently has only **one organization and one active membership**, so a true two-tenant cross-organization isolation test cannot yet be completed. The invalid-organization-header negative test is useful evidence but is not a substitute for two independently authenticated tenant users.
+- Latest Development advisors re-run: Health **0 findings**; Security **1 warning** (leaked-password protection disabled); Performance **0 unindexed foreign keys** and **114 informational unused-index notices**. No indexes were removed.
+- No schema changes, SQL writes, migrations, user creation, production access, or deployment were performed for this review.
+- PR #1 remains Draft and unmerged; Production and `main` remain untouched.

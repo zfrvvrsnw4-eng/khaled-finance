@@ -1535,7 +1535,7 @@ export default function App({ organizationId, organizationRole, organizationName
   if (!isSupabaseConfigured) {
     return <div className="setup-screen" dir="rtl">
       <div className="setup-card">
-        <div className="brand-mark">KF</div>
+        <div className="brand-mark">MD</div>
         <p className="eyebrow">KHALED FINANCE</p>
         <h1>نظامك المالي.. تحت سيطرتك</h1>
         <p className="muted">تم تجهيز أساس التطبيق. يتبقى ربط بيانات مشروع Supabase من خلال إعدادات النشر الآمنة.</p>

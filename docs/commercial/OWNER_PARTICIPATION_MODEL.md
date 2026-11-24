@@ -144,3 +144,7 @@ Do not use the owner-capital ledger as a settlement allocation source until the 
 - Direct client inserts/updates cannot set or alter the owner-capital basis fields. Those fields can only be established through the guarded confirmation RPC.
 - Direct writes to movement, snapshot, and owner-capital closeout-payment ledgers are revoked; changes flow through tenant-scoped, role-checked RPCs.
 - Development Health Advisor remains at zero findings; Performance Advisor reports zero unindexed foreign keys. The only Security Advisor finding remains the pre-existing disabled leaked-password protection setting.
+
+
+- A fully owner-funded project is valid: when owner capital is positive and investor capital is zero, the owner receives 100% of project profit/loss. A project with neither owner nor investor actual capital is rejected.
+- Any negative investor capital balance blocks settlement preparation. Positive investor capital without an agreement covering the settlement period also blocks preparation, rather than silently excluding that capital.

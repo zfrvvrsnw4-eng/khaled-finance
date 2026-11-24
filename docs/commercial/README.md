@@ -1,8 +1,8 @@
-# Khaled Finance Commercial v2
+# Mizan Doc Commercial v2
 
 ## Product decisions
 - Initial market: Egypt; architecture must allow later regional expansion.
-- Product name: Khaled Finance.
+- Product name: Mizan Doc.
 - Customer segments: investors/project operators and ordinary small/medium businesses.
 - Delivery: hosted SaaS plus an independently installable local desktop edition.
 - Trial: 14 calendar days, calculated and enforced server-side.
@@ -11,7 +11,7 @@
 ## Current baseline (verified 2026-11-23)
 - Repository: `zfrvvrsnw4-eng/khaled-finance`; production branch: `main`; commercial work remains isolated on `commercial-v2`.
 - Frontend: React 18, TypeScript, Vite 6. Backend: Supabase Auth and PostgreSQL.
-- Production project `Khaled Finance` (`vfjplrmaduoxhgpcwtsr`) remains unchanged. No production schema writes, production test rows, or customer-data exports were performed.
+- Production project `Mizan Doc` (`vfjplrmaduoxhgpcwtsr`) remains unchanged. No production schema writes, production test rows, or customer-data exports were performed.
 - Isolated development project: `khaled-finance-commercial-dev` (`buvaukrdvsxvfynwyoku`, eu-central-1), status verified healthy.
 - Commercial control plane contains nine RLS-protected tables: organizations, memberships, platform admins, plans, subscriptions, billing events, organization settings, platform audit logs, and organization invitations. Trial is 14 days and invitation expiry is seven days. Email delivery for invitations is still manual until a provider is configured.
 - The complete legacy financial schema has been reconstructed in development from schema metadata only: 28 financial tables, five reporting views, 20 original business triggers, 46 legacy financial function implementations, and the existing index/constraint definitions. No production row data was copied.

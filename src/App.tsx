@@ -452,7 +452,7 @@ export default function App({ organizationId, organizationRole, organizationName
       const [projectResult, peopleResult, transactionResult] = await Promise.all([
         supabase.from("projects").select("id,status").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%"),
         supabase.from("people").select("id", { count: "exact", head: true }).eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%"),
-        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false }).limit(6),
+        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").order("transaction_date", { ascending: false }).limit(30),
       ]);
       if (!active) return;
       if (projectResult.error || peopleResult.error || transactionResult.error) {
@@ -479,7 +479,7 @@ export default function App({ organizationId, organizationRole, organizationName
         expenses: totals.reduce((sum, item) => sum + item.expenses, 0),
         net: totals.reduce((sum, item) => sum + item.net, 0),
       });
-      setDashboardTransactions(transactionResult.data ?? []);
+      setDashboardTransactions((transactionResult.data ?? []).filter(row => !isTestLabel(row.description)).slice(0, 6));
       setDashboardLoading(false);
     })().catch(error => {
       if (active) {
@@ -1044,8 +1044,8 @@ export default function App({ organizationId, organizationRole, organizationName
     if (saveError) {
       setTransactionSaveError("تعذر تسجيل الحركة: " + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
     } else {
-      const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").not("description","ilike","%test%").not("description","ilike","%تجريب%").order("transaction_date", { ascending: false });
-      if (!refreshError) setTransactions(refreshed ?? []);
+      const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false });
+      if (!refreshError) setTransactions((refreshed ?? []).filter(row => !isTestLabel(row.description)));
       setShowTransactionForm(false);
       setTransactionAmount("");
       setTransactionDescription("");

@@ -262,3 +262,11 @@ This section supersedes the earlier “Latest validation snapshot” for current
 - Latest Development advisors re-run: Health **0 findings**; Security **1 warning** (leaked-password protection disabled); Performance **0 unindexed foreign keys** and **114 informational unused-index notices**. No indexes were removed.
 - No schema changes, SQL writes, migrations, user creation, production access, or deployment were performed for this review.
 - PR #1 remains Draft and unmerged; Production and `main` remain untouched.
+
+
+### Direct table-grant review — 2026-11-24
+
+- Read-only privilege inventory confirms the authenticated role has **no direct INSERT/UPDATE/DELETE grants** on core accounting ledgers and posted financial records, including accounts, transactions, journal entries/lines, settlement allocations/payments, owner-capital movements, project closure records/payments, and audit logs.
+- A small set of master-data tables has INSERT grants, paired with tenant/role-scoped RLS insert policies (projects, people, project units, agreements, unit reservations, unit sales, and draft settlements). Relevant update operations are exposed through scoped policies or controlled database functions.
+- `organization_members` and `organization_invitations` have table-level DML grants for the authenticated role, but their current RLS inventory contains read policies only and no INSERT/UPDATE/DELETE policies. Therefore those direct writes remain denied by RLS; membership and invitation mutations must go through their guarded SECURITY DEFINER workflows.
+- This was a privilege/policy catalog review, not a destructive DML attempt. No rows or schema objects were changed.

@@ -46,10 +46,23 @@ UPDATE public.unit_reservations SET status='cancelled',updated_at=now() WHERE id
 INSERT INTO update_qa SELECT 'owner_can_update_scoped_ui_fields',
  (SELECT account_name='Owner Updated Cash' FROM public.accounts WHERE id='66000000-0000-4000-8000-000000000044')
  AND (SELECT capital_amount=2000 FROM public.agreements WHERE id='66000000-0000-4000-8000-000000000045')
+ AND (SELECT valid_to IS NULL AND NOT is_terminated FROM public.agreements WHERE id='66000000-0000-4000-8000-000000000045')
  AND (SELECT status='suspended' FROM public.projects WHERE id='66000000-0000-4000-8000-000000000042')
  AND (SELECT is_active=false FROM public.people WHERE id='66000000-0000-4000-8000-000000000043')
  AND (SELECT status='cancelled' FROM public.unit_reservations WHERE id='66000000-0000-4000-8000-000000000047')
  AND (SELECT status='available' FROM public.project_units WHERE id='66000000-0000-4000-8000-000000000046');
+DO $qa$ DECLARE n integer; BEGIN
+ UPDATE public.agreements SET valid_to=current_date
+ WHERE id='66000000-0000-4000-8000-000000000045' AND is_terminated=false;
+ GET DIAGNOSTICS n = ROW_COUNT;
+ INSERT INTO update_qa VALUES('active_agreement_cannot_get_end_date',n=0);
+END $qa$;
+UPDATE public.agreements SET is_terminated=true,valid_to=current_date
+WHERE id='66000000-0000-4000-8000-000000000045';
+INSERT INTO update_qa
+SELECT 'explicit_termination_can_set_end_date',
+       is_terminated AND valid_to=current_date
+FROM public.agreements WHERE id='66000000-0000-4000-8000-000000000045';
 
 SELECT set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000002',true);
 SELECT set_config('request.jwt.claims','{"sub":"56000000-0000-4000-8000-000000000002","email":"update-operator@kfinvalid.test"}',true);

@@ -145,3 +145,22 @@ No application code or database schema was changed in this source review. No pro
 - Supabase Health Advisor: **0 findings**. Security Advisor: **1 warning**, leaked-password protection disabled. This Auth setting requires owner action in the Development dashboard; it was not changed here.
 - The source-level query fix has passed build/CI, but a live browser/API acceptance test of the four affected screens and a verified Pages deployment for this exact commit have not yet been performed. Do not call the user-reported issue closed until those checks pass.
 - PR #1 remains open, draft, and unmerged. Production and `main` remain untouched. No SQL writes, migrations, schema changes, financial data writes, or Production access were performed for this fix.
+
+## Owner-capital ledger and settlement regression — 2026-11-24
+
+This section records the latest Development-only validation of the owner participation implementation. It supersedes earlier statements that the owner-capital ledger and settlement integration were still pending.
+
+- Development migration inventory: **63 applied migrations**, latest version `20261124150216`.
+- Owner-capital movement ledger is present with tenant-scoped read access, no direct authenticated insert/update/delete grants, immutable posted rows, request idempotency, reversal linkage, and journal-entry linkage.
+- The project screen includes owner opening-balance confirmation, contribution/withdrawal entry, movement history, reversal actions, current owner-capital ratio review, and investor-capital comparison.
+- Settlement preparation requires confirmed owner-capital basis and active agreements backed by actual posted investor investment capital. It snapshots owner capital, investor capital, participation percentage, investor pool percentage, and distribution methods at the settlement cutoff.
+- The settlement routine uses the same owner participation percentage for profit and loss. The family cut remains a separate amount from each investor's profit after recovery of that investor's opening loss; it is not treated as owner capital.
+- Project closure stores owner-capital profit entitlement separately from the family/owner entitlement. The owner's capital principal must be returned before closure, while owner-capital profit and family entitlement remain accrued separately and are not paid automatically during periodic settlements.
+- Three Development SQL regression files were executed successfully, each using a single transaction and ending in `ROLLBACK`:
+  - `project_owner_capital_ledger_manual.sql`: **passed** — opening-basis confirmation, contribution, withdrawal, reversal, idempotent retry, insufficient-balance rejection, immutable ledger, and balanced journal posting.
+  - `owner_capital_settlement_distribution_manual.sql`: **passed** — owner/investor profit and loss allocation, separate family cut, historical loss recovery, cutoff snapshots, and rounding/remainder behavior.
+  - `owner_capital_closure_entitlements_manual.sql`: **passed** — closure eligibility, separate owner-capital/family entitlements, post-closure payout, idempotent payout retry, and reversal.
+- An additional isolated rollback simulation confirmed the 50/50 owner/investor split for a 2,000 EGP profit and a 2,000 EGP loss when each side contributes 1,000 EGP; the investor's 10% family cut remained separate from the investor's 900 EGP net profit.
+- Supabase Health Advisor: **0 findings**. Security Advisor: **1 warning**, leaked-password protection remains disabled and requires owner action in Development Auth settings. Performance Advisor's unused-index notices remain informational and are not grounds for index removal without workload evidence.
+- These are database-level tests. No live browser E2E or fresh Cloudflare Pages deployment verification has been completed for this latest UI/database integration. Do not start the user's real accounting trial yet.
+- PR #1 remains **draft and unmerged**. Production Supabase and `main` remain untouched.

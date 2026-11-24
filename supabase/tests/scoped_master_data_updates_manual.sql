@@ -80,10 +80,10 @@ DO $qa$ DECLARE n integer; BEGIN
  INSERT INTO update_qa VALUES('operator_agreement_update_blocked',n=0);
 END $qa$;
 UPDATE public.projects SET status='active' WHERE id='66000000-0000-4000-8000-000000000042';
-UPDATE public.people SET is_active=true WHERE id='66000000-0000-4000-8000-000000000043';
+UPDATE public.people SET full_name='Operator Updated Person',phone='01111111111',notes='Operator profile edit',is_active=true WHERE id='66000000-0000-4000-8000-000000000043';
 INSERT INTO update_qa SELECT 'operator_can_update_operational_fields',
  (SELECT status='active' FROM public.projects WHERE id='66000000-0000-4000-8000-000000000042')
- AND (SELECT is_active=true FROM public.people WHERE id='66000000-0000-4000-8000-000000000043');
+ AND (SELECT is_active=true AND full_name='Operator Updated Person' AND phone='01111111111' AND notes='Operator profile edit' FROM public.people WHERE id='66000000-0000-4000-8000-000000000043');
 
 SELECT set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000003',true);
 SELECT set_config('request.jwt.claims','{"sub":"56000000-0000-4000-8000-000000000003","email":"update-viewer@kfinvalid.test"}',true);

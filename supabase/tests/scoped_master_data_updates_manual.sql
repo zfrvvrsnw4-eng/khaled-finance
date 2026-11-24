@@ -90,6 +90,9 @@ SELECT set_config('request.jwt.claims','{"sub":"56000000-0000-4000-8000-00000000
 UPDATE public.projects SET status='suspended' WHERE id='66000000-0000-4000-8000-000000000042';
 INSERT INTO update_qa SELECT 'viewer_cannot_update_project',
  (SELECT status='active' FROM public.projects WHERE id='66000000-0000-4000-8000-000000000042');
+UPDATE public.people SET full_name='Viewer Forbidden' WHERE id='66000000-0000-4000-8000-000000000043';
+INSERT INTO update_qa SELECT 'viewer_cannot_update_people',
+ (SELECT full_name='Operator Updated Person' FROM public.people WHERE id='66000000-0000-4000-8000-000000000043');
 
 RESET ROLE;
 DO $qa$ DECLARE failed text; BEGIN

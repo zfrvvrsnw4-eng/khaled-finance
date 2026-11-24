@@ -261,7 +261,7 @@ export default function CommercialPortal() {
     : "—";
 
   if (!isSupabaseConfigured || !supabase || !isCommercialDevProject) {
-    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Mizan Doc</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
+    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Mizan doc</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
   }
 
   if (billingWorkspace && session?.user) {
@@ -271,7 +271,7 @@ export default function CommercialPortal() {
     return (
       <main className="kf-portal" dir="rtl">
         <header className="kf-topbar">
-          <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></span></a>
+          <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan doc</b><small>ACCOUNTING MADE EASY</small></span></a>
           <button className="kf-ghost" onClick={signOut} disabled={busy}>تسجيل الخروج</button>
         </header>
         <section className="kf-content kf-billing-content">
@@ -282,7 +282,7 @@ export default function CommercialPortal() {
             <div className="kf-org-meta"><span>المؤسسة</span><b>{billingWorkspace.organization.display_name}</b></div>
             <div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div>
             <div className="kf-org-meta"><span>نهاية الفترة الحالية</span><b>{dateLabel(expiry)}</b></div>
-            <p>{billingWorkspace.role === "organization_owner" ? "بصفتك مالك المؤسسة، يمكنك التواصل مع إدارة Mizan Doc لتفعيل الاشتراك أو تجديده." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
+            <p>{billingWorkspace.role === "organization_owner" ? "بصفتك مالك المؤسسة، يمكنك التواصل مع إدارة Mizan doc لتفعيل الاشتراك أو تجديده." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
             <button className="kf-primary kf-open-org" type="button" onClick={() => { setBillingWorkspace(null); setActiveOrganizationId(null); }}>العودة إلى المؤسسات</button>
           </section>
         </section>
@@ -303,7 +303,7 @@ export default function CommercialPortal() {
   return (
     <main className="kf-portal" dir="rtl">
       <header className="kf-topbar">
-        <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan Doc</b><small>الإدارة المالية باحتراف</small></span></a>
+        <a className="kf-brand" href="/saas"><span className="kf-brand-mark"><WalletCards /></span><span><b>Mizan doc</b><small>الإدارة المالية باحتراف</small></span></a>
         <div className="kf-top-actions"><span className="kf-secure"><ShieldCheck size={16}/> اتصال آمن</span>{session && <button className="kf-ghost" onClick={signOut} disabled={busy}>تسجيل الخروج</button>}</div>
       </header>
       <section className="kf-hero">
@@ -356,7 +356,7 @@ export default function CommercialPortal() {
           <div className="kf-panel-foot"><ShieldCheck size={15}/> بياناتك محمية بسياسات صلاحيات على مستوى قاعدة البيانات.</div>
         </section>
       </section>
-      <footer className="kf-footer"><span>© {new Date().getFullYear()} Mizan Doc</span><span>ACCOUNTING MADE EASY</span></footer>
+      <footer className="kf-footer"><span>© {new Date().getFullYear()} Mizan doc</span><span>ACCOUNTING MADE EASY</span></footer>
     </main>
   );
 }

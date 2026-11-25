@@ -2167,7 +2167,8 @@ export default function App({ organizationId, organizationRole, organizationName
       return;
     }
     if (!closurePreview || closurePreview.projectId !== projectId || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate ||
-        !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid) {
+        !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid ||
+        !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate) {
       setClosureError("أعد معاينة المستحقات؛ لا يمكن الإقفال قبل اكتمال كشف صالح ومطابق للأرصدة الحالية.");
       return;
     }
@@ -2742,6 +2743,10 @@ export default function App({ organizationId, organizationRole, organizationName
   {!closurePreview.cashSufficient && <p className="error">رصيد حساب الصرف المحدد لا يكفي لتغطية إجمالي الصرف المتوقع.</p>}
   {!closurePreview.projectCashReconciles && <p className="error">إجمالي أرصدة خزائن المشروع لا يطابق إجمالي الصرف المتوقع؛ راجع الأرصدة والحسابات قبل الإقفال.</p>}
   {!closurePreview.projectFundsNotOverfunded && <p className="error">رصيد أموال المشروع أكبر من رأس المال المطلوب رده؛ يلزم تسوية الفرق قبل الإقفال.</p>}
+  {!closurePreview.capitalBalancesValid && <p className="error">يوجد رصيد رأس مال سالب؛ راجع حركات المستثمرين والمالك.</p>}
+  {!closurePreview.noFutureCapitalTransactions && <p className="error">توجد حركات رأس مال بتاريخ بعد تاريخ الإقفال المحدد.</p>}
+  {!closurePreview.noDraftSettlements && <p className="error">توجد تسويات مسودة غير معتمدة؛ يجب تسويتها أو إلغاؤها قبل الإقفال.</p>}
+  {!closurePreview.noApprovedSettlementsAfterDate && <p className="error">توجد تسويات معتمدة بتاريخ نهاية بعد تاريخ الإقفال.</p>}
   <small className="muted">وقت إعداد المعاينة: {new Date(closurePreview.generatedAt).toLocaleString("ar-EG")} · المعاينة لا تنشئ معاملات أو قيودًا ولا تحجز رصيدًا.</small>
 </section>}
 <label>ملاحظات الإقفال (اختياري)</label><textarea rows={2} value={closureNotes} onChange={e=>setClosureNotes(e.target.value)}/>{closureError && <p className="error">{closureError}</p>}<div className="form-actions"><button className="primary" type="submit" disabled={closureBusy || !project.closure_cash_account_id || !closurePreview || closurePreview.projectId !== project.id || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate || !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid || !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate}>{closureBusy?"جارٍ تنفيذ الإقفال والصرف...":"تأكيد الصرف المحاسبي وإقفال المشروع"}</button><button type="button" className="secondary" onClick={()=>{setClosingProjectId(null);setClosureError("");setClosureRequestId(null);}}>إلغاء</button></div></form>}</div>{profile?.role==="owner" && project.status==="active" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" onClick={()=>{setClosingProjectId(closingProjectId===project.id?null:project.id);setClosureSettlementId("");setClosureDate(formatLocalDateInput());setClosureError("");setClosurePreview(null);setClosureRequestId(crypto.randomUUID());}}>بدء إجراءات الإقفال النهائي</button>}{profile?.role==="owner" && <button type="button" className="secondary" disabled={deletingProjectId === project.id || project.status==="completed"} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الإيقاف..." : "إيقاف المشروع"}</button>}</article>)}</div>}

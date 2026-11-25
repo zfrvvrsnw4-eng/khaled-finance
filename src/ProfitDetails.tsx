@@ -156,10 +156,10 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
 
   if (loading) return <section className="panel"><p>جارٍ تحميل تفاصيل الأرباح...</p></section>;
   return <section className="panel">
-    <div className="panel-head"><div><h3>تفاصيل الأرباح ورؤوس الأموال</h3><p>كشف موحد لكل مشروع منتهٍ، مع فصل أصل رأس المال عن الأرباح والمدفوعات المثبتة</p></div><span className="status-ok">{projects.length} مشروع</span></div>
+    <div className="panel-head"><div><h3>تفاصيل الأرباح ورؤوس الأموال</h3></div><span className="status-ok">{projects.length} مشروع</span></div>
     {error && <p className="error">{error}</p>}
     {!projects.length ? <p className="muted">لا توجد مشروعات مقفلة بعد. ستظهر تفاصيل كل مشروع هنا بعد إتمام الإقفال النهائي.</p> : <>
-      {!selectedId ? <div className="project-list">{projects.map(p => <button type="button" className="project-row workspace-project-card" key={p.id} onClick={() => setSelectedId(p.id)}><span className="empty-icon">↗</span><span className="person-details"><b>{p.project_name}</b><small className="muted">مشروع منتهٍ · فتح تفاصيل الأرباح</small></span><span>فتح التفاصيل ←</span></button>)}</div> : <><div className="form-actions"><button type="button" className="secondary" onClick={() => setSelectedId("")}>← رجوع لقائمة المشروعات</button><b>{project?.project_name || ""}</b></div>
+      {!selectedId ? <div className="project-list">{projects.map(p => <button type="button" className="project-row workspace-project-card" key={p.id} onClick={() => setSelectedId(p.id)}><span className="empty-icon">↗</span><span className="person-details"><b>{p.project_name}</b></span><span>فتح التفاصيل ←</span></button>)}</div> : <><div className="form-actions"><button type="button" className="secondary" onClick={() => setSelectedId("")}>← رجوع لقائمة المشروعات</button><b>{project?.project_name || ""}</b></div>
       {project && <div className="stats-grid" style={{ marginTop: 16 }}>
         <div className="stat-card"><span>رأس المال المسجل للمستثمرين</span><b>{money(totalCapital)}</b></div>
         <div className="stat-card"><span>رأس المال المعاد فعليًا للمستثمرين</span><b>{money(totalCapitalReturned)}</b></div>

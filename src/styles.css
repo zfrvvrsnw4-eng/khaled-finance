@@ -75,3 +75,68 @@
   .settlement-details-panel{padding:12px;margin-inline:-2px}
   .settlement-table{min-width:1050px}
 }
+
+
+/* Application-wide compact density: reduce vertical waste without hiding information. */
+.compact-mode .topbar{height:58px;padding-inline:22px}
+.compact-mode .page-content{padding:18px 22px}
+.compact-mode .page-heading{margin-bottom:14px;gap:10px}
+.compact-mode .page-heading h1{font-size:21px}
+.compact-mode .page-heading .muted{font-size:11px;line-height:1.55}
+.compact-mode .welcome-banner{padding:15px 20px;border-radius:12px}
+.compact-mode .welcome-banner h2{font-size:17px;margin:3px 0}
+.compact-mode .banner-icon{width:60px;height:60px;border-radius:16px}
+.compact-mode .banner-icon svg{width:34px;height:34px}
+.compact-mode .stats-grid{gap:9px;margin:12px 0}
+.compact-mode .stat-card{padding:11px;gap:9px;border-radius:10px}
+.compact-mode .stat-icon{width:34px;height:34px;border-radius:9px}
+.compact-mode .stat-card strong{font-size:18px;margin-top:1px}
+.compact-mode .content-grid{gap:11px}
+.compact-mode .panel{padding:14px;border-radius:11px}
+.compact-mode .panel-head{gap:8px}
+.compact-mode .panel-head h3{font-size:13px}
+.compact-mode .panel-head p{font-size:10px;line-height:1.5}
+.compact-mode .project-form{margin:10px 0;padding:12px;gap:7px 12px}
+.compact-mode .project-form>input,.compact-mode .project-form>select,.compact-mode .project-form>textarea{min-height:36px;padding:8px 10px}
+.compact-mode .project-form>textarea{min-height:64px}
+.compact-mode .primary,.compact-mode .secondary{padding:8px 12px;font-size:11px;border-radius:8px}
+.compact-mode .form-actions{gap:7px;margin-top:3px}
+.compact-mode .project-list{gap:7px;margin-top:10px}
+.compact-mode .project-row{padding:9px 11px;gap:9px;border-radius:9px}
+.compact-mode .project-row .empty-icon{width:34px;height:34px;flex-basis:34px;border-radius:9px}
+.compact-mode .project-row b{font-size:12px}
+.compact-mode .project-row p{font-size:10px;line-height:1.55;margin-top:2px}
+.compact-mode .project-count{font-size:10px;margin:10px 0 5px;padding:5px 0}
+.compact-mode .empty-state{padding:18px 8px}
+.compact-mode .empty-icon{width:38px;height:38px;margin-bottom:8px}
+.compact-mode .status-row{padding:8px 0;font-size:10px;gap:8px}
+.compact-mode .status-row .muted{font-size:10px;line-height:1.55}
+.compact-mode .read-only-banner{margin-bottom:10px;padding:9px 11px;font-size:11px}
+.compact-mode .settlement-details-panel{margin-top:10px;padding:12px}
+.compact-mode .settlement-table th,.compact-mode .settlement-table td{padding:8px 7px}
+.compact-mode .settlement-table{font-size:10px}
+.compact-mode .settlement-payout-form{padding:9px;gap:6px}
+.compact-mode footer{padding:16px 3px}
+.compact-mode .workflow-guide{gap:6px}
+.compact-mode .workflow-guide .status-row{padding:6px 0}
+.compact-mode details>summary{font-size:11px}
+.compact-mode .statement-details{margin-top:9px;padding:9px}
+.compact-mode .statement-list{gap:5px;margin-top:8px}
+.compact-mode .statement-list .status-row{padding:7px 0}
+
+@media(max-width:700px){
+  .compact-mode .topbar{height:54px;padding:0 10px}
+  .compact-mode .page-content{padding:14px 10px}
+  .compact-mode .page-heading{margin-bottom:10px}
+  .compact-mode .page-heading h1{font-size:18px}
+  .compact-mode .welcome-banner{padding:12px 14px}
+  .compact-mode .stats-grid{gap:7px;margin:9px 0}
+  .compact-mode .stat-card{padding:9px;gap:7px}
+  .compact-mode .stat-card strong{font-size:15px}
+  .compact-mode .panel{padding:11px}
+  .compact-mode .project-form{padding:10px;gap:6px}
+  .compact-mode .project-row{padding:8px}
+  .compact-mode .project-row .form-actions{width:100%}
+  .compact-mode .project-row .form-actions>*{flex:1 1 auto}
+  .compact-mode .form-actions>*{min-height:34px}
+}

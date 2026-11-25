@@ -2057,6 +2057,7 @@ export default function App({ organizationId, organizationRole, organizationName
       ]);
       const failed = transactionsResult.error || ownerMovementsResult.error || allocationsResult.error || settlementsResult.error;
       if (failed) throw failed;
+      const unassignedCapitalTransactions = (transactionsResult.data ?? []).filter(row => !row.person_id && Number(row.amount || 0) > 0.01).length;
       const capitalByPerson = new Map<string, number>();
       for (const row of transactionsResult.data ?? []) {
         if (!row.person_id) continue;
@@ -2142,6 +2143,7 @@ export default function App({ organizationId, organizationRole, organizationName
         noFutureCapitalTransactions: futureCapitalTransactions === 0,
         noDraftSettlements: !(settlementsResult.data ?? []).some(row => row.status === "draft"),
         noApprovedSettlementsAfterDate: !(settlementsResult.data ?? []).some(row => row.status === "approved" && String(row.period_end || "") > closureDate),
+        noUnassignedCapitalTransactions: unassignedCapitalTransactions === 0,
         generatedAt: new Date().toISOString(),
       });
       if (capitalLines.some(item => item.amount < -0.01) || ownerCapital < -0.01) {
@@ -2167,7 +2169,8 @@ export default function App({ organizationId, organizationRole, organizationName
     }
     if (!closurePreview || closurePreview.projectId !== projectId || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate ||
         !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.projectFundsNormalBalanceValid || !closurePreview.capitalBalancesValid ||
-        !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate) {
+        !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate ||
+        !closurePreview.noUnassignedCapitalTransactions || Date.now() - new Date(closurePreview.generatedAt).getTime() > 120000) {
       setClosureError("أعد معاينة المستحقات؛ لا يمكن الإقفال قبل اكتمال كشف صالح ومطابق للأرصدة الحالية.");
       return;
     }
@@ -2747,9 +2750,11 @@ export default function App({ organizationId, organizationRole, organizationName
   {!closurePreview.noFutureCapitalTransactions && <p className="error">توجد حركات رأس مال بتاريخ بعد تاريخ الإقفال المحدد.</p>}
   {!closurePreview.noDraftSettlements && <p className="error">توجد تسويات مسودة غير معتمدة؛ يجب تسويتها أو إلغاؤها قبل الإقفال.</p>}
   {!closurePreview.noApprovedSettlementsAfterDate && <p className="error">توجد تسويات معتمدة بتاريخ نهاية بعد تاريخ الإقفال.</p>}
+  {!closurePreview.noUnassignedCapitalTransactions && <p className="error">توجد حركات رأس مال دون ربطها بمستثمر؛ يلزم مراجعتها قبل الإقفال.</p>}
+  {Date.now() - new Date(closurePreview.generatedAt).getTime() > 120000 && <p className="error">انتهت صلاحية المعاينة؛ أعد تحميلها قبل التأكيد.</p>}
   <small className="muted">وقت إعداد المعاينة: {new Date(closurePreview.generatedAt).toLocaleString("ar-EG")} · المعاينة لا تنشئ معاملات أو قيودًا ولا تحجز رصيدًا.</small>
 </section>}
-<label>ملاحظات الإقفال (اختياري)</label><textarea rows={2} value={closureNotes} onChange={e=>setClosureNotes(e.target.value)}/>{closureError && <p className="error">{closureError}</p>}<div className="form-actions"><button className="primary" type="submit" disabled={closureBusy || !project.closure_cash_account_id || !closurePreview || closurePreview.projectId !== project.id || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate || !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid || !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate}>{closureBusy?"جارٍ تنفيذ الإقفال والصرف...":"تأكيد الصرف المحاسبي وإقفال المشروع"}</button><button type="button" className="secondary" onClick={()=>{setClosingProjectId(null);setClosureError("");setClosureRequestId(null);}}>إلغاء</button></div></form>}</div>{profile?.role==="owner" && project.status==="active" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" onClick={()=>{setClosingProjectId(closingProjectId===project.id?null:project.id);setClosureSettlementId("");setClosureDate(formatLocalDateInput());setClosureError("");setClosurePreview(null);setClosureRequestId(crypto.randomUUID());}}>بدء إجراءات الإقفال النهائي</button>}{profile?.role==="owner" && <button type="button" className="secondary" disabled={deletingProjectId === project.id || project.status==="completed"} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الإيقاف..." : "إيقاف المشروع"}</button>}</article>)}</div>}
+<label>ملاحظات الإقفال (اختياري)</label><textarea rows={2} value={closureNotes} onChange={e=>setClosureNotes(e.target.value)}/>{closureError && <p className="error">{closureError}</p>}<div className="form-actions"><button className="primary" type="submit" disabled={closureBusy || !project.closure_cash_account_id || !closurePreview || closurePreview.projectId !== project.id || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate || !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid || !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate || !closurePreview.noUnassignedCapitalTransactions || Date.now() - new Date(closurePreview.generatedAt).getTime() > 120000}>{closureBusy?"جارٍ تنفيذ الإقفال والصرف...":"تأكيد الصرف المحاسبي وإقفال المشروع"}</button><button type="button" className="secondary" onClick={()=>{setClosingProjectId(null);setClosureError("");setClosureRequestId(null);}}>إلغاء</button></div></form>}</div>{profile?.role==="owner" && project.status==="active" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" onClick={()=>{setClosingProjectId(closingProjectId===project.id?null:project.id);setClosureSettlementId("");setClosureDate(formatLocalDateInput());setClosureError("");setClosurePreview(null);setClosureRequestId(crypto.randomUUID());}}>بدء إجراءات الإقفال النهائي</button>}{profile?.role==="owner" && <button type="button" className="secondary" disabled={deletingProjectId === project.id || project.status==="completed"} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الإيقاف..." : "إيقاف المشروع"}</button>}</article>)}</div>}
         </section> : section === "realEstate" ? <section className="panel">
           <div className="panel-head"><div><h3>إدارة الوحدات والمبيعات العقارية</h3><p>سجل الأرض والبناء والمصروفات، وأضف كل شقة وتابع بيعها والتحصيلات حتى إقفال المشروع.</p></div></div>
           <div className="project-form">

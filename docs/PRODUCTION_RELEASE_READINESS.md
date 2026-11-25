@@ -154,6 +154,10 @@ Before designing the rename migration, the current Production rows were checked:
 
 Migration consequence: the rename must preserve all existing percentage values exactly. The existing `party_type='owner'` allocation must not be silently dropped or treated as an investor allocation; the release must provide an explicit compatibility mapping for the new developer-share model while preserving historical settlement interpretation. No value updates or renames have been applied.
 
+## Commercial acceptance test plan
+
+A dedicated test matrix is maintained at `docs/PRODUCTION_ACCEPTANCE_TEST_PLAN.md`. It covers authentication and tenant isolation, role enforcement, ledger integrity, partial transfers, idempotency, reversals, investor/owner settlement rules, atomic project closure, reporting, responsive UI, backup restore, and production sign-off. Execute it only against isolated Development fixtures or a restored Production clone; never against live Production financial records.
+
 ## Operator preflight artifact
 
 A read-only SQL preflight script is now maintained at `supabase/release/production_preflight_readonly.sql`. It inventories migrations, tenant-column coverage, RLS, profiles, core row counts, journal integrity, legacy settlement fields, posted-only account balances, SECURITY DEFINER grants, foreign keys, and RLS policies. It contains no DDL or DML and is intended to be run against a restored Production clone before and after each release phase.

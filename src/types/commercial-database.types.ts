@@ -3170,6 +3170,16 @@ export type Database = {
         }
         Returns: string
       }
+      close_project_with_automatic_payouts: {
+        Args: {
+          p_closing_date: string
+          p_final_settlement_id: string
+          p_notes: string | null
+          p_project_id: string
+          p_request_id: string
+        }
+        Returns: string
+      }
       create_account_with_opening_balance: {
         Args: {
           p_account_category: string | null

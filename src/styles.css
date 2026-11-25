@@ -260,3 +260,30 @@
 /* Focused record navigation */
 .project-list .project-row { cursor: pointer; }
 .project-list .project-row:hover { border-color: var(--primary, #397bb5); }
+
+
+/* Compact disclosure groups for archived and historical records */
+.archive-group > summary,
+.profit-detail-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  gap: 12px;
+}
+.archive-group > summary::-webkit-details-marker,
+.profit-detail-group > summary::-webkit-details-marker { display: none; }
+.archive-group > summary::after,
+.profit-detail-group > summary::after {
+  content: "＋";
+  flex: 0 0 auto;
+  color: var(--primary, #397bb5);
+  font-weight: 700;
+}
+.archive-group[open] > summary::after,
+.profit-detail-group[open] > summary::after { content: "−"; }
+.archive-group > summary h3,
+.profit-detail-group > summary h3 { margin: 0; }
+.archive-group[open],
+.profit-detail-group[open] { padding-bottom: 14px; }

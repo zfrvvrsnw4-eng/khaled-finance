@@ -101,6 +101,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [ownerCapitalMovementDate, setOwnerCapitalMovementDate] = useState(formatLocalDateInput());
   const [ownerCapitalMovementDescription, setOwnerCapitalMovementDescription] = useState("");
   const [ownerCapitalRequestId, setOwnerCapitalRequestId] = useState<string | null>(null);
+  const [ownerCapitalReturnRequest, setOwnerCapitalReturnRequest] = useState<{ projectId: string; requestId: string } | null>(null);
 
   const [realEstateProjects, setRealEstateProjects] = useState<Array<{id:string;project_name:string}>>([]);
   const [realEstateProjectId, setRealEstateProjectId] = useState("");
@@ -1788,6 +1789,10 @@ export default function App({ organizationId, organizationRole, organizationName
     const confirmed = window.confirm(`تأكيد رد كامل رأس مال المالك بقيمة ${availableOwnerCapital.toLocaleString("ar-EG")} جنيه؟ سيتم تسجيل حركة سحب وقيدها محاسبيًا.`);
     if (!confirmed) return;
 
+    const requestId = ownerCapitalReturnRequest?.projectId === projectId
+      ? ownerCapitalReturnRequest.requestId
+      : crypto.randomUUID();
+    setOwnerCapitalReturnRequest({ projectId, requestId });
     setOwnerCapitalActionBusy(true);
     setOwnerCapitalError("");
     try {
@@ -1797,7 +1802,7 @@ export default function App({ organizationId, organizationRole, organizationName
         p_amount: Number(availableOwnerCapital.toFixed(2)),
         p_effective_date: formatLocalDateInput(),
         p_description: "رد رأس مال المالك بالكامل",
-        p_request_id: crypto.randomUUID(),
+        p_request_id: requestId,
       });
       if (movementError) {
         setOwnerCapitalError("تعذر رد رأس مال المالك: " + movementError.message);
@@ -1806,9 +1811,10 @@ export default function App({ organizationId, organizationRole, organizationName
       setOwnerCapitalMovementAmount("");
       setOwnerCapitalMovementDescription("");
       setOwnerCapitalRequestId(crypto.randomUUID());
+      setOwnerCapitalReturnRequest(null);
       setOwnerCapitalRefresh(v => v + 1);
     } catch (error) {
-      setOwnerCapitalError("حدث خطأ غير متوقع أثناء رد رأس مال المالك: " + (error instanceof Error ? error.message : String(error)));
+      setOwnerCapitalError("تعذر تأكيد نتيجة العملية. أعد المحاولة من نفس الشاشة قبل بدء حركة أخرى؛ سيُعاد استخدام رقم الطلب لمنع تكرار السحب. " + (error instanceof Error ? error.message : String(error)));
     } finally {
       setOwnerCapitalActionBusy(false);
     }

@@ -2880,8 +2880,8 @@ export default function App({ organizationId, organizationRole, organizationName
               <Stat icon={<ChartNoAxesCombined/>} label="إجمالي المصروفات" value={Number(realEstateSummary?.total_expenses||0).toLocaleString("ar-EG")+" ج.م"} tone="blue"/>
             </div>
             <div className="content-grid">
-              <section className="panel">
-                <div className="panel-head"><div><h3>تكاليف المشروع</h3></div></div>
+              <details className="panel real-estate-costs">
+                <summary className="panel-head"><h3>تكاليف المشروع</h3></summary>
                 <div className="status-row"><span>شراء الأرض</span><b>{Number(realEstateSummary?.land_cost||0).toLocaleString("ar-EG")} ج.م</b></div>
                 <div className="status-row"><span>أعمال البناء</span><b>{Number(realEstateSummary?.construction_cost||0).toLocaleString("ar-EG")} ج.م</b></div>
                 <div className="status-row"><span>تكاليف أخرى مصنفة</span><b>{Number(realEstateSummary?.other_classified_cost||0).toLocaleString("ar-EG")} ج.م</b></div>

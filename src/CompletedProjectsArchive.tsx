@@ -45,13 +45,13 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
       setDetailLoading(true); setError("");
       const specs = [
         ["transactions", () => supabase!.from("transactions").select("id,transaction_type,amount,transaction_date,description,status,created_at,reversal_journal_entry_id,from_account_id,to_account_id").eq("project_id", selectedId).order("transaction_date", { ascending: false })],
-        ["agreements", () => supabase!.from("agreements").select("id,person_id,capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,developer_profit_share_pct,agreement_date,valid_from,valid_to,is_terminated,notes,people(full_name)").eq("project_id", selectedId).order("agreement_date", { ascending: false })],
+        ["agreements", () => supabase!.from("agreements").select("id,person_id,capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,developer_profit_share_pct,agreement_date,valid_from,valid_to,is_terminated,notes,people!agreements_person_id_fkey(full_name)").eq("project_id", selectedId).order("agreement_date", { ascending: false })],
         ["costs", () => supabase!.from("project_cost_entries").select("id,cost_type,amount,cost_date,description,created_at").eq("project_id", selectedId).order("cost_date", { ascending: false })],
         ["units", () => supabase!.from("project_units").select("id,unit_code,floor_label,area_m2,unit_type,status,notes").eq("project_id", selectedId).order("unit_code")],
         ["settlements", () => supabase!.from("project_settlements").select("id,period_start,period_end,status,total_project_profit,total_project_loss,notes,approved_at,created_at").eq("project_id", selectedId).order("period_end", { ascending: false })],
         ["closures", () => supabase!.from("project_closures").select("id,closing_date,capital_returned,developer_profit_due,owner_capital_profit_due,notes,final_settlement_id").eq("project_id", selectedId)],
         ["capital", () => supabase!.from("project_owner_capital_movements").select("id,movement_type,amount,signed_amount,effective_date,description,journal_entry_id,reversal_of_movement_id,created_at").eq("project_id", selectedId).order("effective_date", { ascending: false })],
-        ["losses", () => supabase!.from("party_loss_ledger").select("id,party_type,person_id,entry_type,amount,description,created_at,people(full_name)").eq("project_id", selectedId).order("created_at", { ascending: false })],
+        ["losses", () => supabase!.from("party_loss_ledger").select("id,party_type,person_id,entry_type,amount,description,created_at,people!party_loss_ledger_person_id_fkey(full_name)").eq("project_id", selectedId).order("created_at", { ascending: false })],
       ] as const;
       const results = await Promise.all(specs.map(async ([key, run]) => [key, await run()] as const));
       if (!active) return;
@@ -73,8 +73,8 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
       const settlementIds = (next.settlements || []).map((r: Row) => r.id);
       if (settlementIds.length) {
         const [allocations, snapshots] = await Promise.all([
-          supabase!.from("settlement_allocations").select("id,settlement_id,party_type,profit_base_share,developer_profit_share,net_profit_entitlement,opening_loss_balance,current_loss_share,loss_recovered_from_profit,closing_loss_balance,net_payable,people(full_name)").in("settlement_id", settlementIds),
-          supabase!.from("settlement_agreement_snapshots").select("id,settlement_id,capital_amount,actual_capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,developer_profit_share_pct,people(full_name)").in("settlement_id", settlementIds),
+          supabase!.from("settlement_allocations").select("id,settlement_id,party_type,profit_base_share,developer_profit_share,net_profit_entitlement,opening_loss_balance,current_loss_share,loss_recovered_from_profit,closing_loss_balance,net_payable,people!settlement_allocations_person_id_fkey(full_name)").in("settlement_id", settlementIds),
+          supabase!.from("settlement_agreement_snapshots").select("id,settlement_id,capital_amount,actual_capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,developer_profit_share_pct,people!settlement_agreement_snapshots_person_id_fkey(full_name)").in("settlement_id", settlementIds),
         ]);
         if (allocations.error) setError("تعذر تحميل توزيعات التسويات: " + allocations.error.message); else next.allocations = allocations.data || [];
         if (snapshots.error) setError("تعذر تحميل لقطات الاتفاقيات: " + snapshots.error.message); else next.snapshots = snapshots.data || [];
@@ -101,7 +101,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
         next.journalEntries = Array.from(new Map(entries.map((entry: Row) => [entry.id, entry])).values());
         const entryIds = next.journalEntries.map((entry: Row) => entry.id);
         if (entryIds.length) {
-          const lines = await supabase!.from("journal_lines").select("id,journal_entry_id,account_id,debit,credit,description,accounts(account_name,account_type)").in("journal_entry_id", entryIds).order("id");
+          const lines = await supabase!.from("journal_lines").select("id,journal_entry_id,account_id,debit,credit,description,accounts!journal_lines_account_id_fkey(account_name,account_type)").in("journal_entry_id", entryIds).order("id");
           if (lines.error) setError("تعذر تحميل تفاصيل قيود اليومية: " + lines.error.message);
           else next.journalLines = lines.data || [];
         }

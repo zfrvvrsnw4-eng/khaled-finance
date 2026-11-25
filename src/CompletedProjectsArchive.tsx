@@ -44,7 +44,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
     (async () => {
       setDetailLoading(true); setError("");
       const specs = [
-        ["transactions", () => supabase!.from("transactions").select("id,transaction_type,amount,transaction_date,description,status,created_at").eq("project_id", selectedId).order("transaction_date", { ascending: false })],
+        ["transactions", () => supabase!.from("transactions").select("id,transaction_type,amount,transaction_date,description,status,created_at,reversal_journal_entry_id,from_account_id,to_account_id").eq("project_id", selectedId).order("transaction_date", { ascending: false })],
         ["agreements", () => supabase!.from("agreements").select("id,person_id,capital_amount,investor_profit_allocation_pct,investor_loss_allocation_pct,developer_profit_share_pct,agreement_date,valid_from,valid_to,is_terminated,notes,people(full_name)").eq("project_id", selectedId).order("agreement_date", { ascending: false })],
         ["costs", () => supabase!.from("project_cost_entries").select("id,cost_type,amount,cost_date,description,created_at").eq("project_id", selectedId).order("cost_date", { ascending: false })],
         ["units", () => supabase!.from("project_units").select("id,unit_code,floor_label,area_m2,unit_type,status,notes").eq("project_id", selectedId).order("unit_code")],
@@ -74,6 +74,25 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
           if (payments.error) setError("تعذر تحميل مدفوعات التسويات: " + payments.error.message); else next.settlementPayments = payments.data || [];
         }
       }
+      const transactionIds = (next.transactions || []).map((r: Row) => r.id);
+      const reversalEntryIds = (next.transactions || []).map((r: Row) => r.reversal_journal_entry_id).filter(Boolean);
+      if (transactionIds.length || reversalEntryIds.length) {
+        const [linkedEntries, reversalEntries] = await Promise.all([
+          transactionIds.length ? supabase!.from("journal_entries").select("id,entry_number,entry_date,description,status,transaction_id").in("transaction_id", transactionIds).order("entry_date", { ascending: false }) : Promise.resolve({data:[],error:null}),
+          reversalEntryIds.length ? supabase!.from("journal_entries").select("id,entry_number,entry_date,description,status,transaction_id").in("id", reversalEntryIds).order("entry_date", { ascending: false }) : Promise.resolve({data:[],error:null}),
+        ]);
+        if (linkedEntries.error) setError("تعذر تحميل قيود اليومية: " + linkedEntries.error.message);
+        if (reversalEntries.error) setError("تعذر تحميل قيود العكس: " + reversalEntries.error.message);
+        const entries = [...(linkedEntries.data || []), ...(reversalEntries.data || [])];
+        next.journalEntries = Array.from(new Map(entries.map((entry: Row) => [entry.id, entry])).values());
+        const entryIds = next.journalEntries.map((entry: Row) => entry.id);
+        if (entryIds.length) {
+          const lines = await supabase!.from("journal_lines").select("id,journal_entry_id,account_id,debit,credit,description,accounts(account_name,account_type)").in("journal_entry_id", entryIds).order("id");
+          if (lines.error) setError("تعذر تحميل تفاصيل قيود اليومية: " + lines.error.message);
+          else next.journalLines = lines.data || [];
+        }
+      }
+
       const unitIds = (next.units || []).map((r: Row) => r.id);
       if (unitIds.length) {
         const [reservations, sales] = await Promise.all([
@@ -84,12 +103,34 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
         if (sales.error) setError("تعذر تحميل عقود البيع: " + sales.error.message); else next.sales = sales.data || [];
         const saleIds = (next.sales || []).map((r: Row) => r.id);
         if (saleIds.length) {
-          const [receipts, installments] = await Promise.all([
+          const [receipts, installments, saleRefunds] = await Promise.all([
             supabase!.from("unit_sale_receipts").select("id,sale_id,amount,receipt_date,status,reference_number,notes").in("sale_id", saleIds),
             supabase!.from("unit_installments").select("id,sale_id,installment_no,due_date,amount,description").in("sale_id", saleIds),
+            supabase!.from("unit_sale_refunds").select("id,sale_id,receipt_id,amount,refund_date,notes,transaction_id,reversal_journal_entry_id").in("sale_id", saleIds).order("refund_date", { ascending: false }),
           ]);
           if (receipts.error) setError("تعذر تحميل إيصالات البيع: " + receipts.error.message); else next.receipts = receipts.data || [];
           if (installments.error) setError("تعذر تحميل أقساط البيع: " + installments.error.message); else next.installments = installments.data || [];
+          if (saleRefunds.error) setError("تعذر تحميل مردودات عقود البيع: " + saleRefunds.error.message); else next.saleRefunds = saleRefunds.data || [];
+          const installmentIds = (next.installments || []).map((r: Row) => r.id);
+          if (installmentIds.length) {
+            const allocations = await supabase!.from("unit_installment_allocations").select("id,installment_id,receipt_id,amount,created_at").in("installment_id", installmentIds).order("created_at", { ascending: false });
+            if (allocations.error) setError("تعذر تحميل توزيع إيصالات الأقساط: " + allocations.error.message); else next.installmentAllocations = allocations.data || [];
+          }
+        }
+        const reservationIds = (next.reservations || []).map((r: Row) => r.id);
+        if (reservationIds.length) {
+          const deposits = await supabase!.from("unit_reservation_deposits").select("id,reservation_id,account_id,liability_account_id,amount,receipt_date,notes,transaction_id,created_at").in("reservation_id", reservationIds).order("receipt_date", { ascending: false });
+          if (deposits.error) setError("تعذر تحميل تفاصيل العربون: " + deposits.error.message);
+          else next.deposits = deposits.data || [];
+          const depositIds = (next.deposits || []).map((r: Row) => r.id);
+          if (depositIds.length) {
+            const [applications, refunds] = await Promise.all([
+              supabase!.from("unit_reservation_deposit_applications").select("id,deposit_id,sale_id,amount,receipt_id,transaction_id,created_at").in("deposit_id", depositIds).order("created_at", { ascending: false }),
+              supabase!.from("unit_reservation_deposit_refunds").select("id,deposit_id,account_id,amount,refund_date,notes,transaction_id,created_at").in("deposit_id", depositIds).order("refund_date", { ascending: false }),
+            ]);
+            if (applications.error) setError("تعذر تحميل استخدامات العربون: " + applications.error.message); else next.depositApplications = applications.data || [];
+            if (refunds.error) setError("تعذر تحميل مردودات العربون: " + refunds.error.message); else next.depositRefunds = refunds.data || [];
+          }
         }
       }
       if (next.closures?.length) {
@@ -125,7 +166,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
         {project?.description && <p className="muted">{project.description}</p>}
         {detailLoading ? <p>جارٍ تجميع تفاصيل المشروع...</p> : <>
           <Group title="التسويات المعتمدة وسجل الفترات" rows={data.settlements || []} render={r => "فترة " + date(r.period_start) + " إلى " + date(r.period_end) + " · " + r.status + (r.approved_at ? " · معتمدة" : "")} />
-          <Group title="توزيع الأرباح والخسائر لكل مستثمر والمطوّر" rows={data.allocations || []} render={r => (r.people?.full_name || (r.party_type === "developer" ? "المطوّر" : "طرف غير محدد")) + " · صافي الاستحقاق " + money(r.net_payable) + " · حصة المطوّر الإضافية " + money(r.developer_profit_share)} />
+          <Group title="توزيع الأرباح والخسائر لكل مستثمر والمطوّر" rows={data.allocations || []} render={r => (r.people?.full_name || (r.party_type === "developer" ? "المطوّر" : "طرف غير محدد")) + " · أساس الربح " + money(r.profit_base_share) + " · صافي الاستحقاق " + money(r.net_payable) + " · حصة المطوّر الإضافية " + money(r.developer_profit_share)} />
           <Group title="مدفوعات التسويات" rows={data.settlementPayments || []} render={r => "دفعة " + money(r.amount) + " · " + r.payment_type + " · " + r.status} />
           <Group title="إقفال المشروع ومستحقات المطوّر" rows={data.closures || []} render={r => "إقفال " + date(r.closing_date) + " · ربح المطوّر من المستثمرين " + money(r.developer_profit_due) + " · ربح رأس مال المطوّر " + money(r.owner_capital_profit_due) + " · رأس المال المعاد " + money(r.capital_returned)} />
           <Group title="صرف مستحقات المطوّر" rows={data.closurePayments || []} render={r => "صرف مستحقات المطوّر · " + r.status} />
@@ -138,7 +179,14 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
           <Group title="حجوزات الوحدات" rows={data.reservations || []} render={r => r.customer_name + " · عربون متفق عليه " + money(r.deposit_agreed) + " · " + r.status} />
           <Group title="عقود بيع الوحدات" rows={data.sales || []} render={r => r.buyer_name + " · سعر البيع " + money(r.sale_price) + " · " + r.status} />
           <Group title="إيصالات التحصيل" rows={data.receipts || []} render={r => "إيصال " + money(r.amount) + " · " + r.status} />
+          <Group title="تفاصيل العربون المستلم" rows={data.deposits || []} render={r => "عربون " + money(r.amount) + " · حساب التحصيل " + (r.account_id || "غير محدد")} />
+          <Group title="توزيع العربون على عقود البيع" rows={data.depositApplications || []} render={r => "استخدام عربون " + money(r.amount) + " · عقد البيع " + r.sale_id} />
+          <Group title="مردودات العربون" rows={data.depositRefunds || []} render={r => "رد عربون " + money(r.amount)} />
+          <Group title="مردودات عقود البيع" rows={data.saleRefunds || []} render={r => "رد من عقد البيع " + money(r.amount) + " · إيصال " + r.receipt_id} />
           <Group title="أقساط البيع" rows={data.installments || []} render={r => "قسط رقم " + r.installment_no + " · " + money(r.amount) + " · استحقاق " + date(r.due_date)} />
+          <Group title="توزيع التحصيل على الأقساط" rows={data.installmentAllocations || []} render={r => "تخصيص دفعة للقسط " + r.installment_id + " · " + money(r.amount) + " · الإيصال " + r.receipt_id} />
+          <Group title="قيود اليومية" rows={data.journalEntries || []} render={r => "قيد رقم " + r.entry_number + " · " + r.status + " · " + (r.description || "بدون وصف")} />
+          <Group title="تفاصيل أطراف قيود اليومية" rows={data.journalLines || []} render={r => (r.accounts?.account_name || "حساب") + " · مدين " + money(r.debit) + " · دائن " + money(r.credit) + " · " + (r.description || "")} />
           <Group title="أرصدة الخسائر المرحلة" rows={data.losses || []} render={r => (r.people?.full_name || r.party_type) + " · " + r.entry_type + " · " + money(r.amount)} />
           <Group title="لقطات الاتفاقيات المحفوظة مع التسويات" rows={data.snapshots || []} render={r => (r.people?.full_name || "مستثمر") + " · رأس المال الفعلي " + money(r.actual_capital_amount ?? r.capital_amount) + " · حصة المطوّر " + (r.developer_profit_share_pct ?? 0) + "%"} />
         </>}

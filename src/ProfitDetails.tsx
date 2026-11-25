@@ -32,7 +32,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
       if (e) setError("تعذر تحميل المشروعات المنتهية: " + e.message);
       else {
         setProjects(data || []);
-        setSelectedId(current => current && (data || []).some((p: Row) => p.id === current) ? current : (data?.[0]?.id || ""));
+        setSelectedId(current => current && (data || []).some((p: Row) => p.id === current) ? current : "");
       }
       setLoading(false);
     })();

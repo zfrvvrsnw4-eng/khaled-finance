@@ -87,6 +87,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [projectsError, setProjectsError] = useState("");
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [workflowProjectId, setWorkflowProjectId] = useState<string | null>(null);
+  const [setupWizardProjectId, setSetupWizardProjectId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [projectProfitMethod, setProjectProfitMethod] = useState<"capital" | "agreement">("capital");
@@ -1777,6 +1778,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setShowProjectForm(false);
       setSelectedProjectId(data.id);
       setWorkflowProjectId(data.id);
+      setSetupWizardProjectId(data.id);
       setOwnerCapitalProjectId(data.id);
       setOwnerCapitalError("");
       setOwnerCapitalRequestId(crypto.randomUUID());
@@ -1838,6 +1840,13 @@ export default function App({ organizationId, organizationRole, organizationName
       setOwnerCapitalOpeningDescription("");
       setOwnerCapitalRequestId(crypto.randomUUID());
       setOwnerCapitalRefresh(v => v + 1);
+      if (setupWizardProjectId === project.id) {
+        setOwnerCapitalProjectId(null);
+        setSection("people");
+        setPeopleView("active");
+        setSelectedRecordId("");
+        setShowPersonForm(true);
+      }
     }
     setOwnerCapitalActionBusy(false);
   }
@@ -2676,6 +2685,12 @@ export default function App({ organizationId, organizationRole, organizationName
     }
   }
 
+  function continueProjectSetup(step: string) {
+    const project = projects.find(item => item.id === setupWizardProjectId);
+    if (!project || !setupWizardProjectId) return;
+    openProjectWorkflowStep(project, step);
+  }
+
   function isProjectWorkflowStepDone(project: {id:string; status?:string; owner_capital_basis_confirmed?:boolean}, step: string) {
     if (step === "owner-capital") return project.owner_capital_basis_confirmed === true;
     if (step === "people") return people.length > 0;
@@ -2973,7 +2988,7 @@ export default function App({ organizationId, organizationRole, organizationName
             </section>}
           </>}
         </section> : section === "people" ? <section className={selectedRecordId ? "panel record-detail-panel" : "panel"}>
-          <div className="panel-head"><div><h3>{selectedRecordId ? "تفاصيل الشخص" : "الأشخاص والمستثمرون"}</h3></div>{!selectedRecordId && <div className="form-actions"><button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setSelectedRecordId("");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setSelectedRecordId("");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button>{canManageOperationalRecords && <button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button>}</div>}</div>
+          <div className="panel-head"><div><h3>{selectedRecordId ? "تفاصيل الشخص" : "الأشخاص والمستثمرون"}</h3></div>{!selectedRecordId && <div className="form-actions">{setupWizardProjectId && <button type="button" className="primary" onClick={()=>continueProjectSetup("agreement")}>التالي: اتفاقيات المشروع ←</button>}<button type="button" className={peopleView === "active" ? "primary" : "secondary"} onClick={()=>{setPeopleView("active");setSelectedRecordId("");setEditingPersonId(null);setPersonDeactivateError("");}}>النشطون</button><button type="button" className={peopleView === "inactive" ? "primary" : "secondary"} onClick={()=>{setPeopleView("inactive");setSelectedRecordId("");setEditingPersonId(null);setPersonDeactivateError("");}}>غير النشطين</button>{canManageOperationalRecords && <button className="primary" onClick={()=>{setShowPersonForm(v=>!v);setPersonSaveError("");}}><Plus size={17}/> إضافة شخص</button>}</div>}</div>
           {!selectedRecordId && canManageOperationalRecords && showPersonForm && <form className="project-form" onSubmit={addPerson}>
             <label>الاسم بالكامل</label>
             <input value={personName} onChange={e=>setPersonName(e.target.value)} placeholder="اكتب اسم الشخص" required maxLength={150}/>
@@ -3009,7 +3024,7 @@ export default function App({ organizationId, organizationRole, organizationName
               return <article className="project-row" key={String(person.id ?? index)} onClick={()=>setSelectedRecordId(String(person.id))}><div className="empty-icon"><Users/></div><div className="person-details"><b>{titleText}</b><p>{[kind, phone].filter(value => value !== null && value !== undefined && String(value).trim()).map(String).join(" · ") || "بيانات الشخص محفوظة"}</p></div>{canManageOperationalRecords && (peopleView === "active" ? <><button className="secondary" type="button" onClick={e=>{e.stopPropagation();setSelectedRecordId("");setEditingPersonId(String(person.id));setEditPersonName(typeof person.full_name === "string" ? person.full_name : "");setEditPersonPhone(typeof person.phone === "string" ? person.phone : "");setEditPersonNotes(typeof person.notes === "string" ? person.notes : "");setPersonEditError("");}}>تعديل</button><button className="secondary" type="button" disabled={deletingPersonId === String(person.id)} onClick={()=>deletePerson(String(person.id), titleText)}>{deletingPersonId === String(person.id) ? "جارٍ الأرشفة..." : "أرشفة الشخص"}</button></> : <><button className="primary" type="button" disabled={deactivatingPersonId === String(person.id)} onClick={()=>reactivatePerson(String(person.id))}>{deactivatingPersonId === String(person.id) ? "جارٍ التفعيل..." : "إعادة تفعيل"}</button>{profile?.role === "owner" && <button className="secondary" type="button" disabled={deletingPersonId === String(person.id)} onClick={()=>permanentlyDeleteArchivedPerson(String(person.id), titleText)}>{deletingPersonId === String(person.id) ? "جارٍ التحقق..." : "حذف نهائي إذا غير مرتبط"}</button>}</>)}</article>;
             })}</div>}
         </section> : section === "agreements" ? <section className={selectedRecordId ? "panel record-detail-panel" : "panel"}>
-          <div className="panel-head"><div><h3>{selectedRecordId ? "تفاصيل الاتفاقية" : "اتفاقيات الاستثمار"}</h3></div>{!selectedRecordId && canManageAccounting && <button className="primary" onClick={()=>{setEditingAgreementId(null);setShowAgreementForm(v=>!v);setAgreementSaveError("");}}><Plus size={17}/> اتفاقية جديدة</button>}</div>
+          <div className="panel-head"><div><h3>{selectedRecordId ? "تفاصيل الاتفاقية" : "اتفاقيات الاستثمار"}</h3></div>{!selectedRecordId && <div className="form-actions">{setupWizardProjectId && <button type="button" className="primary" onClick={()=>continueProjectSetup("accounts")}>التالي: حسابات المشروع ←</button>}{canManageAccounting && <button className="primary" onClick={()=>{setEditingAgreementId(null);setShowAgreementForm(v=>!v);setAgreementSaveError("");}}><Plus size={17}/> اتفاقية جديدة</button>}</div>}</div>
           {!selectedRecordId && canManageAccounting && showAgreementForm && <form className="project-form" onSubmit={editingAgreementId ? updateAgreement : addAgreement}>
             <label>المشروع</label><select value={agreementProjectId} onChange={e=>setAgreementProjectId(e.target.value)} required><option value="">اختر المشروع</option>{projects.filter(p=>!p.project_name.toLowerCase().includes("test") && !p.project_name.includes("تجريب")).map(p=><option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
             <label>المستثمر</label><select value={agreementPersonId} onChange={e=>setAgreementPersonId(e.target.value)} required><option value="">اختر المستثمر</option>{people.filter(p=>p.is_active !== false).map(p=><option key={String(p.id)} value={String(p.id)}>{String(p.full_name ?? "")}</option>)}</select>

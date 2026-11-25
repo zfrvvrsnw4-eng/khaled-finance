@@ -1303,44 +1303,22 @@ export default function App({ organizationId, organizationRole, organizationName
     setDeletingAccountId(null);
   }
 
-  async function permanentlyDeleteUnusedArchivedAccount(accountId: string, accountName: string, openingBalance: number) {
+  async function permanentlyDeleteUnusedArchivedAccount(accountId: string, accountName: string, _openingBalance: number) {
     if (!supabase || profile?.role !== "owner") return;
-    if (Math.abs(Number(openingBalance || 0)) > 0.001) {
-      setAccountDeleteError("لا يمكن الحذف النهائي: الحساب له رصيد افتتاحي. احتفظ به مؤرشفًا.");
-      return;
-    }
-    if (!window.confirm(`حذف الحساب "${accountName}" نهائيًا؟ لن يتم الحذف إذا استُخدم في أي قيد أو حركة أو إيصال أو صرف.`)) return;
+    if (!window.confirm(`فحص الحذف الشامل للحساب "${accountName}"؟ هذه معاينة فقط ولن تحذف أي بيانات.`)) return;
     setDeletingAccountId(accountId);
     setAccountDeleteError("");
     setAccountDeleteMessage("");
-    const checks = await Promise.all([
-      supabase.from("journal_lines").select("id").eq("account_id", accountId).limit(1),
-      supabase.from("unit_sale_refunds").select("id").eq("account_id", accountId).limit(1),
-      supabase.from("project_owner_capital_closure_payments").select("id").eq("account_id", accountId).limit(1),
-      supabase.from("unit_sale_receipts").select("id").eq("account_id", accountId).limit(1),
-      supabase.from("unit_reservation_deposits").select("id").or(`account_id.eq.${accountId},liability_account_id.eq.${accountId}`).limit(1),
-      supabase.from("unit_reservation_deposit_refunds").select("id").eq("account_id", accountId).limit(1),
-      supabase.from("transactions").select("id").or(`from_account_id.eq.${accountId},to_account_id.eq.${accountId}`).limit(1),
-      supabase.from("settlement_payments").select("id").eq("account_id", accountId).limit(1),
-      supabase.from("project_cost_entries").select("id").eq("account_id", accountId).limit(1),
-      supabase.from("project_closure_payments").select("id").eq("account_id", accountId).limit(1),
-    ]);
-    const failed = checks.find(result => result.error);
-    if (failed?.error) {
-      setAccountDeleteError("تعذر التحقق من استخدامات الحساب؛ لم يتم حذف أي بيانات: " + failed.error.message);
-      setDeletingAccountId(null);
-      return;
-    }
-    if (checks.some(result => (result.data ?? []).length > 0)) {
-      setAccountDeleteError("لا يمكن الحذف النهائي: الحساب مرتبط بقيود أو حركات أو إيصالات أو صرف. يمكنك إبقاؤه مؤرشفًا.");
-      setDeletingAccountId(null);
-      return;
-    }
-    const { error } = await supabase.from("accounts").delete().eq("id", accountId).eq("is_active", false);
-    if (error) setAccountDeleteError("تعذر حذف الحساب: " + error.message);
-    else {
-      setAccounts(current => current.filter(account => account.id !== accountId));
-      setAccountDeleteMessage(`تم حذف الحساب غير المستخدم "${accountName}" نهائيًا.`);
+    const { data, error } = await supabase.rpc("preview_account_purge", { p_account_id: accountId });
+    if (error) {
+      setAccountDeleteError(`تعذر إعداد معاينة الحذف: ${error.message} (code: ${error.code ?? "غير متاح"})`);
+    } else {
+      const preview = data as { account?: { opening_balance?: number; ledger_net_debit?: number; ledger_debit?: number; ledger_credit?: number }; references?: Array<{table:string;column:string;count:number}>; has_references?: boolean } | null;
+      const refs = preview?.references ?? [];
+      const refSummary = refs.length
+        ? refs.map(item => `${item.table} (${item.column}): ${Number(item.count).toLocaleString("ar-EG")} سجل`).join("، ")
+        : "لم تُكتشف مراجع مباشرة عبر قيود المفاتيح الخارجية";
+      setAccountDeleteMessage(`معاينة حذف "${accountName}" — لم يتم حذف أي شيء. الرصيد الافتتاحي: ${Number(preview?.account?.opening_balance ?? 0).toLocaleString("ar-EG")}، صافي دفتر الأستاذ (مدين - دائن): ${Number(preview?.account?.ledger_net_debit ?? 0).toLocaleString("ar-EG")}. السجلات المرتبطة: ${refSummary}. الحذف الشامل غير مفعّل حتى الآن؛ يلزم حصر التبعيات غير المباشرة وحفظ نسخة تدقيق قبل السماح به.`);
     }
     setDeletingAccountId(null);
   }
@@ -2678,7 +2656,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {agreementsLoading ? <div className="empty-state"><p>جارٍ تحميل الاتفاقيات...</p></div>
             : agreementsError ? <div className="empty-state"><p className="error">{agreementsError}</p></div>
             : agreements.length===0 ? <div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>لا توجد اتفاقيات مسجلة</b><p>أضف اتفاقية لربط مستثمر بمشروع.</p></div>
-            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{(people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "مستثمر غير معروف"} — {projects.find(p=>p.id===a.project_id)?.project_name || "مشروع غير معروف"}</b><p>رأس مال المستثمر: {Number(a.capital_amount).toLocaleString("ar-EG")} جنيه · نسبة المستثمر من أرباح المشروع: {a.investor_profit_allocation_pct ?? "حسب رأس المال"}% · نسبة تحمّل الخسارة: {a.investor_loss_allocation_pct ?? "حسب رأس المال"}% · حصة المطوّر من ربح هذا المستثمر: {a.developer_profit_share_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div>{a.is_terminated && profile?.role === "owner" && <button type="button" className="secondary" disabled={deletingAgreementId===a.id} onClick={()=>permanentlyDeleteTerminatedAgreement(a.id, (people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "الاتفاقية")}>{deletingAgreementId===a.id ? "جارٍ التحقق..." : "حذف نهائي إذا غير مستخدمة"}</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementDeveloperPct(String(a.developer_profit_share_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء / أرشفة الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">لو لم تحدد تاريخًا، سيتم إنهاء الاتفاقية اعتبارًا من اليوم.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
+            : <div className="project-list">{agreements.map(a=><article className="project-row" key={a.id}><div className="empty-icon"><ShieldCheck/></div><div className="person-details"><b>{(people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "مستثمر غير معروف"} — {projects.find(p=>p.id===a.project_id)?.project_name || "مشروع غير معروف"}</b><p>رأس مال المستثمر: {Number(a.capital_amount).toLocaleString("ar-EG")} جنيه · نسبة المستثمر من أرباح المشروع: {a.investor_profit_allocation_pct ?? "حسب رأس المال"}% · نسبة تحمّل الخسارة: {a.investor_loss_allocation_pct ?? "حسب رأس المال"}% · حصة المطوّر من ربح هذا المستثمر: {a.developer_profit_share_pct}%</p><p>تاريخ الاتفاقية: {a.agreement_date} · سريان من: {a.valid_from}{a.valid_to ? " إلى: " + a.valid_to : ""}</p>{a.is_terminated && <p className="error">منتهية{a.valid_to ? " بتاريخ " + a.valid_to : " — بدون تاريخ انتهاء محدد"}</p>}</div>{a.is_terminated && profile?.role === "owner" && <button type="button" className="secondary" disabled={deletingAgreementId===a.id} onClick={()=>permanentlyDeleteTerminatedAgreement(a.id, (people.find(p=>String(p.id)===String(a.person_id))?.full_name as string) || "الاتفاقية")}>{deletingAgreementId===a.id ? "جارٍ التحقق..." : "معاينة الحذف الشاملة"}</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setEditingAgreementId(a.id);setAgreementProjectId(a.project_id);setAgreementPersonId(a.person_id);setAgreementCapital(String(a.capital_amount));setAgreementProfitPct(a.investor_profit_allocation_pct == null ? "" : String(a.investor_profit_allocation_pct));setAgreementLossPct(a.investor_loss_allocation_pct == null ? "" : String(a.investor_loss_allocation_pct));setAgreementDeveloperPct(String(a.developer_profit_share_pct ?? 0));setAgreementDate(a.agreement_date);setAgreementValidFrom(a.valid_from);setAgreementNotes(a.notes ?? "");setAgreementSaveError("");setShowAgreementForm(true);}}>تعديل</button>}{canManageAccounting && !a.is_terminated && <button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(a.id);setTerminationDate(a.valid_to ?? "");setTerminationError("");}}>إنهاء / أرشفة الاتفاقية</button>}{terminatingAgreementId === a.id && <div className="project-form"><label>تاريخ الانتهاء (اختياري)</label><input type="date" value={terminationDate} onChange={e=>setTerminationDate(e.target.value)}/><p className="muted">لو لم تحدد تاريخًا، سيتم إنهاء الاتفاقية اعتبارًا من اليوم.</p>{terminationError && <p className="error">{terminationError}</p>}<div className="form-actions"><button type="button" className="primary" onClick={()=>terminateAgreement(a.id)}>تأكيد الإنهاء</button><button type="button" className="secondary" onClick={()=>{setTerminatingAgreementId(null);setTerminationDate("");setTerminationError("");}}>إلغاء</button></div></div>}</article>)}</div>}
         </section> : section === "settlements" ? <section className="panel">
           <div className="panel-head"><div><h3>التسويات المالية</h3><p>إنشاء التسويات حسب الفترة المتفق عليها مع المستثمرين</p></div>{canManageAccounting && <button className="primary" type="button" onClick={()=>{setShowSettlementForm(v=>!v);setSettlementActionError("");}}><Plus size={17}/> تسوية جديدة</button>}</div>
           {canManageAccounting && showSettlementForm && <form className="project-form" onSubmit={createSettlement}>

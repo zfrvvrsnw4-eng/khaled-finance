@@ -155,7 +155,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
   const project = useMemo(() => projects.find(p => p.id === selectedId), [projects, selectedId]);
   const sum = (rows: Row[], field: string) => rows.reduce((n, r) => n + Number(r[field] || 0), 0);
 
-  if (loading) return <section className="panel"><p>جارٍ تحميل أرشيف المشروعات المنتهية...</p></section>;
+  if (loading) return <section className={selectedId ? "panel record-detail-panel" : "panel"}><p>جارٍ تحميل أرشيف المشروعات المنتهية...</p></section>;
   return <div>
     <section className="panel">
       <div className="panel-head"><div><h3>{selectedId ? "تفاصيل المشروع المؤرشف" : "أرشيف المشروعات المنتهية"}</h3></div>{!selectedId && <span className="status-ok">{projects.length} مشروع</span>}</div>

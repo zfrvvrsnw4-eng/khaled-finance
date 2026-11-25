@@ -2123,7 +2123,7 @@ export default function App({ organizationId, organizationRole, organizationName
         }
       }
       const noActiveAgreementsAfterDate = !(agreementsResult.data ?? []).some(row =>
-        !row.is_terminated && (row.valid_to === null || String(row.valid_to) > closureDate));
+        (!row.is_terminated && row.valid_to === null) || (row.valid_to !== null && String(row.valid_to) > closureDate));
       const approvedSettlements = (settlementsResult.data ?? []).filter(row => row.status === "approved");
       const selectedFinalSettlementValid = approvedSettlements.some(row =>
         row.id === closureSettlementId && String(row.period_end) === closureDate);

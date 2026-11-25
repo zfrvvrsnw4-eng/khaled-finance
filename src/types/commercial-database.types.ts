@@ -3142,6 +3142,11 @@ export type Database = {
         Returns: Json
       }
 
+      reverse_erroneous_account_opening_balance: {
+        Args: { p_account_id: string }
+        Returns: string
+      }
+
       accept_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: string

@@ -29,7 +29,9 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
       setLoading(true);
       const { data: rows, error: queryError } = await supabase.from("projects")
         .select("id,project_name,description,status,start_date,created_at")
-        .eq("organization_id", organizationId).eq("status", "completed").order("created_at", { ascending: false });
+        .eq("organization_id", organizationId).eq("status", "completed")
+        .not("project_name", "ilike", "%test%").not("project_name", "ilike", "%تجريب%")
+        .order("created_at", { ascending: false });
       if (!active) return;
       if (queryError) setError("تعذر تحميل أرشيف المشروعات: " + queryError.message);
       else { setProjects(rows || []); setSelectedId(current => current && (rows || []).some((p: Row) => p.id === current) ? current : ""); }

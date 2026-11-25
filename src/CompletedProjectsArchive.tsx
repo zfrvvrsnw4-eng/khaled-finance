@@ -32,7 +32,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
         .eq("organization_id", organizationId).eq("status", "completed").order("created_at", { ascending: false });
       if (!active) return;
       if (queryError) setError("تعذر تحميل أرشيف المشروعات: " + queryError.message);
-      else { setProjects(rows || []); setSelectedId(current => current && (rows || []).some((p: Row) => p.id === current) ? current : (rows?.[0]?.id || "")); }
+      else { setProjects(rows || []); setSelectedId(current => current && (rows || []).some((p: Row) => p.id === current) ? current : ""); }
       setLoading(false);
     })();
     return () => { active = false; };

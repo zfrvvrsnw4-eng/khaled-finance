@@ -3137,6 +3137,11 @@ export type Database = {
       }
     }
     Functions: {
+      preview_account_purge: {
+        Args: { p_account_id: string }
+        Returns: Json
+      }
+
       accept_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: string

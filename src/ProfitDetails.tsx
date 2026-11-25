@@ -139,8 +139,8 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
   }, [capitalTransactions]);
   const project = projects.find(p => p.id === selectedId);
   const totalCapital = rows.filter(r => r.party_type === "investor").reduce((n, r) => n + Number(r.snapshot?.actual_capital_amount ?? r.snapshot?.capital_amount ?? 0), 0);
-  const totalProfit = rows.reduce((n, r) => n + Number(r.net_payable || 0), 0);
-  const totalProfitPaid = rows.reduce((n, r) => n + (profitPaidByAllocation.get(r.id) || 0), 0);
+  const totalProfit = rows.filter(r => r.party_type === "investor").reduce((n, r) => n + Number(r.net_payable || 0), 0);
+  const totalProfitPaid = rows.filter(r => r.party_type === "investor").reduce((n, r) => n + (profitPaidByAllocation.get(r.id) || 0), 0);
   const totalCapitalReturned = capitalTransactions.filter(t => t.transaction_type === "withdrawal").reduce((n, t) => n + Number(t.amount || 0), 0);
   const totalDeveloperDue = closures.reduce((n, c) => n + Number(c.developer_profit_due || 0), 0);
   const totalDeveloperPaid = developerPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);

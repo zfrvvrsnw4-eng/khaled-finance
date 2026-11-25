@@ -1,0 +1,99 @@
+# Khaled Finance — Production Release Readiness
+
+Last reviewed: 2026-11-25  
+Target application branch: `commercial-v2`  
+Production Supabase project: `vfjplrmaduoxhgpcwtsr`  
+Development Supabase project: `buvaukrdvsxvfynwyoku`  
+Cloudflare Pages project: `khaled-finance`
+
+## Current release decision
+
+**Do not promote `commercial-v2` to Production yet.** The Development and Production databases have different migration histories, different data sets, and materially different schemas. A straight replay of Development migrations or a direct branch merge is unsafe.
+
+No Production database migration, financial-data change, merge, or Production deployment was performed during this review.
+
+## Verified environment state
+
+- The latest Preview deployment is commit `d6e99c793240cfb20ce59e1d8c42c91a31cf9a9c`, deployment `976b5dfc-2338-4a12-8615-8245ff2a1181`; build and deploy both succeeded.
+- Preview alias: `https://commercial-v2.khaled-finance.pages.dev`.
+- Production Cloudflare environment has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_SUPABASE_PROJECT_REF` configured for the Production Supabase project. This configuration change does not itself deploy new code.
+- The `main` branch still imports the legacy Supabase client. `commercial-v2` uses the guarded environment-specific client and organization-scoped fetch context. Production must not receive the new code until its database and authorization model are ready.
+
+## Database drift and data preservation
+
+### Migration histories
+
+- Production has 63 recorded migrations.
+- Development has 92 recorded migrations.
+- The histories are not a simple prefix/suffix sequence. Development includes a schema-only legacy baseline and a new commercial control plane. Those baseline migrations create objects that already exist in Production and must not be replayed blindly there.
+
+### The two databases do not contain the same financial data
+
+Read-only counts from the reviewed core tables:
+
+| Table | Production | Development |
+|---|---:|---:|
+| Projects | 3 | 3 |
+| Accounts | 7 | 24 |
+| People | 2 | 2 |
+| Agreements | 2 | 1 |
+| Transactions | 9 | 19 |
+| Journal entries | 13 | 35 |
+| Journal lines | 26 | 70 |
+| Project settlements | 1 | 1 |
+
+The primary-key set hashes differ for every compared table. Development is therefore not a data mirror of Production. **Never copy Development financial rows into Production.** The release must upgrade Production in place and preserve its own records and journal history.
+
+### Schema differences confirmed
+
+Development has tenant `organization_id` columns on legacy financial tables, tenant-aware foreign keys and RLS, organization/subscription control-plane tables, and newer accounting structures that are absent from Production.
+
+Important terminology/field changes that require a data-preserving migration:
+- `agreements.baba_profit_cut_pct` → `developer_profit_share_pct`
+- `settlement_agreement_snapshots.baba_profit_cut_pct` → `developer_profit_share_pct`
+- `settlement_allocations.baba_profit_cut` → `developer_profit_share`
+- `projects.baba_loss_share_pct` → `legacy_developer_loss_share_pct`
+- `project_closures.owner_profit_due` → `developer_profit_due`
+- `project_closures.owner_capital_profit_due` and owner-capital ledgers/snapshots/payments are newer structures.
+
+These renames are semantic as well as technical. Historical values and approved settlement records must remain unchanged; old `party_type='owner'` rows must remain readable/payable where the new model expects `developer`.
+
+## Identity and organization migration
+
+Production currently has two legacy profiles: one `owner` and one `operator`; both map to existing Auth users. The commercial model needs one organization with:
+- legacy `owner` mapped to `organization_owner`;
+- legacy `operator` mapped to `operator`;
+- every existing Production financial row assigned to that same organization before tenant RLS is enabled.
+
+Organization legal/display names must be confirmed before creating the Production organization. Do not create duplicate organizations based on Development test/onboarding records.
+
+Development currently has two test organizations. Only one has the current Development financial dataset; the other has no accounts, transactions, or journal entries. These test organizations are not a template for Production and must not be copied.
+
+## Required forward-only Production cutover sequence
+
+1. **Preflight and freeze:** obtain and verify a restorable Production backup; agree on a short maintenance window and stop financial writes during cutover.
+2. **Create the Production control plane:** add organizations, memberships, subscription plans/subscriptions, settings, invitations, and audit objects using a Production-specific migration. Create exactly one organization for the existing Production ledger after the legal/display names are confirmed. Map the two existing Auth users to their legacy roles.
+3. **Tenant backfill:** add nullable `organization_id` columns to all required legacy tables; backfill parent records first and dependent rows second. Do not alter transaction amounts, journal lines, status, IDs, or timestamps.
+4. **Backfill assertions:** require zero null organization IDs, zero cross-organization references, zero orphaned references, unchanged row counts, unchanged journal debit/credit totals, and unchanged account balances before enforcing constraints.
+5. **Tenant integrity:** add composite organization-aware foreign keys, indexes, triggers, RLS policies, active-organization resolution, and organization-scoped authorization. Verify that an authenticated user from another organization sees zero records and cannot mutate any record.
+6. **Accounting feature delta:** apply reviewed forward migrations for owner capital, updated settlement allocations, developer share terminology, unit-sale refunds/cancellations, and atomic project closure. Preserve legacy approved records and reversals.
+7. **Function hardening:** replace/route every financial SECURITY DEFINER entry point through organization-aware authorization. The current Production set of 14 authenticated-callable SECURITY DEFINER functions uses legacy role checks and does not contain the new tenant guard; fixed search paths and login checks alone are not sufficient for multi-tenant isolation.
+8. **Application release:** update the Production branch to the verified commercial client only after database gates pass; confirm Production environment variables at build time and confirm the deployed bundle points to the Production project ref.
+9. **Acceptance tests:** test owner, accountant/operator, and viewer permissions; onboarding, invitation, subscription expiry, partial transfers, reversals, settlement, unit receipts/refunds, audit trail, and project closeout. Reconcile a before/after ledger snapshot.
+10. **Go-live:** deploy during the approved window, run smoke tests, verify logs/advisors, and retain the previous deployment and backup for rollback.
+
+## Security findings
+
+- Production's 14 reviewed `SECURITY DEFINER` functions are executable by `authenticated`, not by `anon` or `PUBLIC`. They have a fixed `search_path`, check authentication, and contain legacy role logic. They do **not** enforce the commercial active-organization guard; do not expose the commercial client against these functions unchanged.
+- Production Supabase Auth leaked-password protection is disabled. Enable compromised-password checks in Auth settings before public onboarding.
+- Development advisor reports RLS disabled on `private.account_opening_balance_reversals`. A direct-access check found no SELECT/INSERT privileges for `anon` or `authenticated`, and `anon` has no USAGE on the `private` schema; direct client access is currently blocked by ACLs. Still, enable RLS in a reviewed migration as defense in depth, without adding broad client policies.
+- Development's `private.project_cash_opening_balance_reversals` has RLS enabled and no policies; that is fail-closed for direct client access.
+
+## Release gates still open
+
+- Confirm Production organization legal name and display name.
+- Prepare and rehearse the Production-specific tenant backfill and forward-only migration set against a fresh Production backup/restore clone.
+- Complete a full function-by-function tenant authorization review and regression tests.
+- Enable leaked-password protection.
+- Verify restore and rollback procedures.
+- Obtain explicit approval before any Production database migration, merge, or Production deployment.

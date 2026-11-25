@@ -153,3 +153,9 @@ Before designing the rename migration, the current Production rows were checked:
 - `project_closures`: 0 rows, so there is currently no historical closure row to transform in Production.
 
 Migration consequence: the rename must preserve all existing percentage values exactly. The existing `party_type='owner'` allocation must not be silently dropped or treated as an investor allocation; the release must provide an explicit compatibility mapping for the new developer-share model while preserving historical settlement interpretation. No value updates or renames have been applied.
+
+## Operator preflight artifact
+
+A read-only SQL preflight script is now maintained at `supabase/release/production_preflight_readonly.sql`. It inventories migrations, tenant-column coverage, RLS, profiles, core row counts, journal integrity, legacy settlement fields, posted-only account balances, SECURITY DEFINER grants, foreign keys, and RLS policies. It contains no DDL or DML and is intended to be run against a restored Production clone before and after each release phase.
+
+The script's catalog assumptions were checked against live Production in read-only queries: `supabase_migrations.schema_migrations` exists; Production currently has 28 public base tables, 58 public RLS policies, 66 public foreign keys, 21 public SECURITY DEFINER functions, zero `organization_id` columns, and 7 accounts.

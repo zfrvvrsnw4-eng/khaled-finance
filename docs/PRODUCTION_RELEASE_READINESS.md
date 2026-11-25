@@ -142,3 +142,14 @@ This confirms the Production upgrade is not just “add organizations and backfi
 - Preserve original single-column foreign keys until composite tenant FKs have been validated and the application has been cut over; remove redundant legacy constraints only in a later cleanup release.
 - Keep the new tenant model fail-closed during cutover: no user should gain access to records merely because an organization row or membership row was created.
 - New owner-capital and unit-sale tables must be added only with their full dependencies, policies, indexes, grants, and RPC implementations. Do not create empty placeholder tables just to make the application start.
+
+## Legacy-field preservation checks (Production, read-only)
+
+Before designing the rename migration, the current Production rows were checked:
+- `agreements`: 2 rows; both have a populated legacy developer-share percentage; neither is outside 0–100.
+- `settlement_agreement_snapshots`: 1 row; legacy share populated and within 0–100.
+- `projects`: 3 rows; all have a populated legacy loss-share percentage and all are within 0–100.
+- `settlement_allocations`: 2 rows, one `investor` and one `owner`; both have the legacy share field populated.
+- `project_closures`: 0 rows, so there is currently no historical closure row to transform in Production.
+
+Migration consequence: the rename must preserve all existing percentage values exactly. The existing `party_type='owner'` allocation must not be silently dropped or treated as an investor allocation; the release must provide an explicit compatibility mapping for the new developer-share model while preserving historical settlement interpretation. No value updates or renames have been applied.

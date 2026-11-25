@@ -2105,11 +2105,23 @@ export default function App({ organizationId, organizationRole, organizationName
         amount: Math.round(amount * 100) / 100,
       })).filter(item => item.amount > 0.01);
       const investorPrincipal = Math.round(capitalLines.reduce((sum, item) => sum + Math.max(item.amount, 0), 0) * 100) / 100;
-      const projectFundsAccount = accounts.find(account =>
-        account.project_id === projectId && account.account_type === "project_funds" && account.is_active !== false
-      );
-      const projectFundsBalance = projectFundsAccount
-        ? Number(accountBalances[projectFundsAccount.id] ?? projectFundsAccount.opening_balance ?? 0) : 0;
+      const projectFundsAccountsResult = await supabase.from("accounts")
+        .select("id,opening_balance,normal_balance")
+        .eq("project_id", projectId).eq("account_type", "project_funds").eq("is_active", true);
+      if (projectFundsAccountsResult.error) throw projectFundsAccountsResult.error;
+      if ((projectFundsAccountsResult.data ?? []).length !== 1) {
+        throw new Error("يجب وجود حساب أموال مشروع نشط واحد فقط لحساب معاينة الإقفال.");
+      }
+      const projectFundsAccount = projectFundsAccountsResult.data[0];
+      const projectFundsLinesResult = await supabase.from("journal_lines")
+        .select("debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)")
+        .eq("account_id", projectFundsAccount.id)
+        .eq("journal_entries.status", "posted");
+      if (projectFundsLinesResult.error) throw projectFundsLinesResult.error;
+      const projectFundsBalance = Number(projectFundsAccount.opening_balance || 0) +
+        (projectFundsAccount.normal_balance === "credit"
+          ? (projectFundsLinesResult.data ?? []).reduce((sum, line) => sum + Number(line.credit || 0) - Number(line.debit || 0), 0)
+          : (projectFundsLinesResult.data ?? []).reduce((sum, line) => sum + Number(line.debit || 0) - Number(line.credit || 0), 0));
       const principalFundingShortfall = Math.max(Math.round((investorPrincipal + Math.max(ownerCapital, 0) - projectFundsBalance) * 100) / 100, 0);
       const investorProfitDue = Math.round(investorProfitLines.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
       const developerAmount = Math.round(developerDue * 100) / 100;

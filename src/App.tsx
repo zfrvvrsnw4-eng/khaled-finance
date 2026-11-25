@@ -2818,7 +2818,7 @@ export default function App({ organizationId, organizationRole, organizationName
   {!closurePreview.projectFundsNotOverfunded && <p className="error">رصيد أموال المشروع أكبر من رأس المال المطلوب رده؛ يلزم تسوية الفرق قبل الإقفال.</p>}
   {!closurePreview.projectFundsNormalBalanceValid && <p className="error">طبيعة حساب أموال المشروع غير صحيحة؛ يجب أن تكون مدينة.</p>}
   {!closurePreview.capitalBalancesValid && <p className="error">يوجد رصيد رأس مال سالب؛ راجع حركات المستثمرين والمالك.</p>}
-  {!closurePreview.noFutureCapitalTransactions && <p className="error">توجد حركات رأس مال بتاريخ بعد تاريخ الإقفال المحدد.</p>}
+  {!closurePreview.noFutureCapitalTransactions && <p className="error">توجد حركات مالية بتاريخ بعد تاريخ الإقفال المحدد.</p>}
   {!closurePreview.noDraftSettlements && <p className="error">توجد تسويات مسودة غير معتمدة؛ يجب تسويتها أو إلغاؤها قبل الإقفال.</p>}
   {!closurePreview.noApprovedSettlementsAfterDate && <p className="error">توجد تسويات معتمدة بتاريخ نهاية بعد تاريخ الإقفال.</p>}
   {!closurePreview.noUnassignedCapitalTransactions && <p className="error">توجد حركات رأس مال دون ربطها بمستثمر؛ يلزم مراجعتها قبل الإقفال.</p>}

@@ -1427,6 +1427,7 @@ export type Database = {
           owner_capital_opening_amount: number
           profit_distribution_method: string
           project_name: string
+          project_type: string
           start_date: string | null
           status: string
         }
@@ -1447,6 +1448,7 @@ export type Database = {
           owner_capital_opening_amount?: number
           profit_distribution_method?: string
           project_name: string
+          project_type?: string
           start_date?: string | null
           status?: string
         }
@@ -1467,6 +1469,7 @@ export type Database = {
           owner_capital_opening_amount?: number
           profit_distribution_method?: string
           project_name?: string
+          project_type?: string
           start_date?: string | null
           status?: string
         }

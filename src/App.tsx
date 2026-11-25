@@ -1787,26 +1787,31 @@ export default function App({ organizationId, organizationRole, organizationName
     }
     const confirmed = window.confirm(`تأكيد رد كامل رأس مال المالك بقيمة ${availableOwnerCapital.toLocaleString("ar-EG")} جنيه؟ سيتم تسجيل حركة سحب وقيدها محاسبيًا.`);
     if (!confirmed) return;
+
     setOwnerCapitalActionBusy(true);
     setOwnerCapitalError("");
-    const requestId = crypto.randomUUID();
-    const { error: movementError } = await supabase.rpc("record_project_owner_capital_movement", {
-      p_project_id: projectId,
-      p_movement_type: "withdrawal",
-      p_amount: Number(availableOwnerCapital.toFixed(2)),
-      p_effective_date: formatLocalDateInput(),
-      p_description: "رد رأس مال المالك بالكامل",
-      p_request_id: requestId,
-    });
-    if (movementError) {
-      setOwnerCapitalError("تعذر رد رأس مال المالك: " + movementError.message);
-    } else {
+    try {
+      const { error: movementError } = await supabase.rpc("record_project_owner_capital_movement", {
+        p_project_id: projectId,
+        p_movement_type: "withdrawal",
+        p_amount: Number(availableOwnerCapital.toFixed(2)),
+        p_effective_date: formatLocalDateInput(),
+        p_description: "رد رأس مال المالك بالكامل",
+        p_request_id: crypto.randomUUID(),
+      });
+      if (movementError) {
+        setOwnerCapitalError("تعذر رد رأس مال المالك: " + movementError.message);
+        return;
+      }
       setOwnerCapitalMovementAmount("");
       setOwnerCapitalMovementDescription("");
       setOwnerCapitalRequestId(crypto.randomUUID());
       setOwnerCapitalRefresh(v => v + 1);
+    } catch (error) {
+      setOwnerCapitalError("حدث خطأ غير متوقع أثناء رد رأس مال المالك: " + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      setOwnerCapitalActionBusy(false);
     }
-    setOwnerCapitalActionBusy(false);
   }
 
   async function recordOwnerCapitalMovement(event: FormEvent, projectId: string) {

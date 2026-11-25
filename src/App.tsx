@@ -242,6 +242,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
   const [accountDeleteError, setAccountDeleteError] = useState("");
   const [accountDeleteMessage, setAccountDeleteMessage] = useState("");
+  const [accountPurgePreview, setAccountPurgePreview] = useState<any>(null);
   const [settlements, setSettlements] = useState<Array<Record<string, any>>>([]);
   const [settlementsLoading, setSettlementsLoading] = useState(false);
   const [settlementsError, setSettlementsError] = useState("");
@@ -1309,16 +1310,14 @@ export default function App({ organizationId, organizationRole, organizationName
     setDeletingAccountId(accountId);
     setAccountDeleteError("");
     setAccountDeleteMessage("");
+    setAccountPurgePreview(null);
     const { data, error } = await supabase.rpc("preview_account_purge", { p_account_id: accountId });
     if (error) {
       setAccountDeleteError(`تعذر إعداد معاينة الحذف: ${error.message} (code: ${error.code ?? "غير متاح"})`);
     } else {
       const preview = data as { account?: { opening_balance?: number; ledger_net_debit?: number; ledger_debit?: number; ledger_credit?: number }; references?: Array<{table:string;column:string;count:number}>; has_references?: boolean } | null;
-      const refs = preview?.references ?? [];
-      const refSummary = refs.length
-        ? refs.map(item => `${item.table} (${item.column}): ${Number(item.count).toLocaleString("ar-EG")} سجل`).join("، ")
-        : "لم تُكتشف مراجع مباشرة عبر قيود المفاتيح الخارجية";
-      setAccountDeleteMessage(`معاينة حذف "${accountName}" — لم يتم حذف أي شيء. الرصيد الافتتاحي: ${Number(preview?.account?.opening_balance ?? 0).toLocaleString("ar-EG")}، صافي دفتر الأستاذ (مدين - دائن): ${Number(preview?.account?.ledger_net_debit ?? 0).toLocaleString("ar-EG")}. السجلات المرتبطة: ${refSummary}. الحذف الشامل غير مفعّل حتى الآن؛ يلزم حصر التبعيات غير المباشرة وحفظ نسخة تدقيق قبل السماح به.`);
+      setAccountPurgePreview(preview ?? null);
+      setAccountDeleteMessage(`اكتملت معاينة "${accountName}". لم يتم حذف أو تعديل أي بيانات مالية.`);
     }
     setDeletingAccountId(null);
   }
@@ -2753,6 +2752,19 @@ export default function App({ organizationId, organizationRole, organizationName
             <div className="form-actions"><button className="primary" disabled={savingAccount || !accountName.trim() || ((["project_funds","revenue","expense"].includes(accountType)||(accountType==="liability"&&accountCategory==="unit_reservation_deposits")) && (!accountProjectId || projects.length === 0)) || (accountType === "investor_funds" && !accountOwnerId)}>{savingAccount ? (editingAccountId ? "جارٍ حفظ التعديل..." : "جارٍ الحفظ...") : (editingAccountId ? "حفظ التعديل" : "حفظ الحساب")}</button><button type="button" className="secondary" onClick={()=>{setShowAccountForm(false);setEditingAccountId(null);}}>إلغاء</button></div>
           </form>}
           {accountDeleteError && <p className="error">{accountDeleteError}</p>}{accountDeleteMessage && <p className="muted">{accountDeleteMessage}</p>}
+          {accountPurgePreview && <div className="panel" style={{marginTop:16}}>
+            <div className="panel-head"><div><h4>تقرير معاينة الحذف الشامل</h4><p>قراءة فقط — لم يتم حذف أي بيانات</p></div><button type="button" className="secondary" onClick={()=>setAccountPurgePreview(null)}>إغلاق</button></div>
+            <div className="stats-grid">
+              <div className="stat-card"><span>الحساب</span><b>{accountPurgePreview.account?.name}</b></div>
+              <div className="stat-card"><span>الرصيد الافتتاحي</span><b>{Number(accountPurgePreview.account?.opening_balance ?? 0).toLocaleString("ar-EG")} {accountPurgePreview.account?.currency}</b></div>
+              <div className="stat-card"><span>إجمالي المدين</span><b>{Number(accountPurgePreview.account?.ledger_debit ?? 0).toLocaleString("ar-EG")}</b></div>
+              <div className="stat-card"><span>إجمالي الدائن</span><b>{Number(accountPurgePreview.account?.ledger_credit ?? 0).toLocaleString("ar-EG")}</b></div>
+              <div className="stat-card"><span>صافي المدين</span><b>{Number(accountPurgePreview.account?.ledger_net_debit ?? 0).toLocaleString("ar-EG")}</b></div>
+            </div>
+            <p className="muted">حالة الحساب: {accountPurgePreview.account?.is_active ? "نشط" : "مؤرشف"} · أنواع المراجع المباشرة: {accountPurgePreview.references?.length ?? 0}</p>
+            {accountPurgePreview.references?.length ? <div style={{overflowX:"auto"}}><table><thead><tr><th>الجدول</th><th>العمود</th><th>عدد السجلات</th></tr></thead><tbody>{accountPurgePreview.references.map((item:any,index:number)=><tr key={item.table+item.column+index}><td>{item.table}</td><td>{item.column}</td><td>{Number(item.count).toLocaleString("ar-EG")}</td></tr>)}</tbody></table></div> : <p className="muted">لا توجد مراجع مباشرة عبر المفاتيح الخارجية.</p>}
+            <p className="error">الحذف النهائي غير مفعّل. المعاينة لا تشمل جميع التبعيات غير المباشرة ولا تُعد نسخة احتياطية؛ لن يتم مسح أي قيود أو معاملات قبل استكمال اختبار سلامة البيانات.</p>
+          </div>}
           <div className="form-actions"><div className="project-count">{accounts.filter(account=>showArchivedAccounts || account.is_active !== false).length} حساب معروض</div><button type="button" className="secondary" onClick={()=>setShowArchivedAccounts(value=>!value)}>{showArchivedAccounts ? "إخفاء الحسابات المحذوفة" : `عرض الحسابات المحذوفة (${accounts.filter(account=>account.is_active === false).length})`}</button></div>
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>

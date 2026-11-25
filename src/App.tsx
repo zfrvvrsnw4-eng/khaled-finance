@@ -70,7 +70,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [projects, setProjects] = useState<Array<{id:string; project_name:string; description:string|null; project_type?:"real_estate"|"commercial"|"other"; status?:string; profit_distribution_method?:string; loss_distribution_method?:string; owner_capital_basis_confirmed?:boolean; owner_capital_opening_amount?:number; owner_capital_basis_effective_date?:string|null; closure_cash_account_id?:string|null}>>([]);
+  const [projects, setProjects] = useState<Array<{id:string; project_name:string; description:string|null; project_type?:string; status?:string; profit_distribution_method?:string; loss_distribution_method?:string; owner_capital_basis_confirmed?:boolean; owner_capital_opening_amount?:number; owner_capital_basis_effective_date?:string|null; closure_cash_account_id?:string|null}>>([]);
   const [projectClosures, setProjectClosures] = useState<Array<{id:string;project_id:string;closing_date:string;capital_returned:number;developer_profit_due:number;owner_capital_profit_due:number}>>([]);
   const [projectClosurePayments, setProjectClosurePayments] = useState<Array<Record<string, any>>>([]);
   const [projectOwnerCapitalClosurePayments, setProjectOwnerCapitalClosurePayments] = useState<Array<Record<string, any>>>([]);
@@ -116,7 +116,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [ownerCapitalRequestId, setOwnerCapitalRequestId] = useState<string | null>(null);
   const [ownerCapitalReturnRequest, setOwnerCapitalReturnRequest] = useState<{ projectId: string; requestId: string } | null>(null);
 
-  const [realEstateProjects, setRealEstateProjects] = useState<Array<{id:string;project_name:string;project_type:"real_estate"}>>([]);
+  const [realEstateProjects, setRealEstateProjects] = useState<Array<{id:string;project_name:string;project_type:string}>>([]);
   const [realEstateProjectId, setRealEstateProjectId] = useState("");
   const [realEstateUnits, setRealEstateUnits] = useState<Array<Record<string,any>>>([]);
   const [selectedUnitId, setSelectedUnitId] = useState<string>("");

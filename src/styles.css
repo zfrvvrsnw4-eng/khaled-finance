@@ -258,5 +258,5 @@
 
 
 /* Focused record navigation */
-.project-row[onclick] { cursor: pointer; }
-.project-row[onclick]:hover { border-color: var(--primary, #397bb5); }
+.project-list .project-row { cursor: pointer; }
+.project-list .project-row:hover { border-color: var(--primary, #397bb5); }

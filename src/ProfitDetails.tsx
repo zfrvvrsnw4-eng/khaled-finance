@@ -27,7 +27,8 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
       setLoading(true); setError("");
       const { data, error: e } = await supabase.from("projects")
         .select("id,project_name,status").eq("organization_id", organizationId)
-        .eq("status", "completed").order("project_name");
+        .eq("status", "completed").not("project_name", "ilike", "%test%")
+        .not("project_name", "ilike", "%تجريب%").order("project_name");
       if (!alive) return;
       if (e) setError("تعذر تحميل المشروعات المنتهية: " + e.message);
       else {

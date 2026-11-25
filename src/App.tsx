@@ -981,7 +981,7 @@ export default function App({ organizationId, organizationRole, organizationName
       if (pr.error) setProjectsError("تعذر تحميل المشروعات: " + pr.error.message);
       else setProjects((pr.data ?? []).map(p => ({ id: p.id, project_name: p.project_name, description: null, profit_distribution_method: p.profit_distribution_method, loss_distribution_method: p.loss_distribution_method })));
       if (pe.error) setPeopleError("تعذر تحميل المستثمرين: " + pe.error.message);
-      else setPeople((pe.data ?? []).filter((person:any) => person.is_active !== false) as Array<Record<string, unknown>>);
+      else setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
       setAgreementsLoading(false);
     });
     return () => { active = false; };

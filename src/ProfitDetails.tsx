@@ -142,6 +142,11 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
   const totalProfit = rows.filter(r => r.party_type === "investor").reduce((n, r) => n + Number(r.net_payable || 0), 0);
   const totalProfitPaid = rows.filter(r => r.party_type === "investor").reduce((n, r) => n + (profitPaidByAllocation.get(r.id) || 0), 0);
   const totalCapitalReturned = capitalTransactions.filter(t => t.transaction_type === "withdrawal").reduce((n, t) => n + Number(t.amount || 0), 0);
+  const totalCapitalRemaining = Math.max(0, totalCapital - totalCapitalReturned);
+  const totalInvestorProfitRemaining = Math.max(0, totalProfit - totalProfitPaid);
+  const totalInvestorEntitlement = totalCapital + totalProfit;
+  const totalInvestorPaid = totalCapitalReturned + totalProfitPaid;
+  const totalInvestorRemaining = totalCapitalRemaining + totalInvestorProfitRemaining;
   const totalDeveloperDue = closures.reduce((n, c) => n + Number(c.developer_profit_due || 0), 0);
   const totalDeveloperPaid = developerPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);
   const totalOwnerCapitalDue = closures.reduce((n, c) => n + Number(c.owner_capital_profit_due || 0), 0);
@@ -161,6 +166,9 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
         <div className="stat-card"><span>رأس المال المعاد فعليًا للمستثمرين</span><b>{money(totalCapitalReturned)}</b></div>
         <div className="stat-card"><span>صافي مستحقات الأرباح</span><b>{money(totalProfit)}</b></div>
         <div className="stat-card"><span>الأرباح المدفوعة للمستثمرين</span><b>{money(totalProfitPaid)}</b></div>
+        <div className="stat-card"><span>إجمالي مستحقات المستثمرين (رأس مال + ربح)</span><b>{money(totalInvestorEntitlement)}</b></div>
+        <div className="stat-card"><span>إجمالي ما تم رده وصرفه</span><b>{money(totalInvestorPaid)}</b></div>
+        <div className="stat-card"><span>إجمالي المتبقي للمستثمرين</span><b>{money(totalInvestorRemaining)}</b></div>
         <div className="stat-card"><span>مستحق المطوّر الإضافي</span><b>{money(totalDeveloperDue)}</b></div>
         <div className="stat-card"><span>المدفوع للمطوّر</span><b>{money(totalDeveloperPaid)}</b></div>
         <div className="stat-card"><span>أصل رأس مال المالك المعاد</span><b>{money(ownerCapitalPrincipalReturned)}</b></div>
@@ -169,19 +177,22 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
       </div>}
       {detailLoading ? <p>جارٍ تجميع كشف كل مستثمر...</p> : <>
         {!rows.length ? <p className="muted">لا توجد توزيعات مرتبطة بالتسوية النهائية لهذا المشروع. راجع اعتماد التسوية قبل اعتبار الأرباح محسوبة.</p> :
-          <div className="table-wrap"><table><thead><tr><th>الشخص</th><th>رأس المال باللقطة</th><th>رأس المال المعاد</th><th>المتبقي من رأس المال</th><th>ربح الحصة الأساسي</th><th>حصة المطوّر الإضافية</th><th>صافي مستحق الربح</th><th>الربح المدفوع</th><th>المتبقي من الربح</th></tr></thead><tbody>
+          <div className="table-wrap"><table><thead><tr><th>الشخص</th><th>رأس المال باللقطة</th><th>رأس المال المعاد</th><th>المتبقي من رأس المال</th><th>ربح الحصة الأساسي</th><th>حصة المطوّر الإضافية</th><th>صافي مستحق الربح</th><th>الربح المدفوع</th><th>المتبقي من الربح</th><th>إجمالي المتبقي (رأس مال + ربح)</th></tr></thead><tbody>
             {rows.map(r => {
               const paid = profitPaidByAllocation.get(r.id) || 0;
               const payable = Number(r.net_payable || 0);
               const capital = r.party_type === "investor" ? Number(r.snapshot?.actual_capital_amount ?? r.snapshot?.capital_amount ?? 0) : 0;
               const returned = r.party_type === "investor" && r.person_id ? (capitalReturnedByPerson.get(r.person_id) || 0) : 0;
+              const capitalRemaining = Math.max(0, capital - returned);
+              const profitRemaining = Math.max(0, payable - paid);
+              const investorRemaining = r.party_type === "investor" ? capitalRemaining + profitRemaining : 0;
               return <tr key={r.id}>
                 <td>{r.people?.full_name || (r.party_type === "developer" || r.party_type === "owner" ? "المطوّر" : r.party_type === "owner_capital" ? "رأس مال المالك" : "طرف غير محدد")}<small style={{display:"block"}}>{r.party_type === "investor" ? "مستثمر" : r.party_type === "owner_capital" ? "ربح رأس مال المالك" : "استحقاق المطوّر"}</small></td>
                 <td>{r.party_type === "investor" ? money(capital) : "—"}</td>
                 <td>{r.party_type === "investor" ? money(returned) : "—"}</td>
                 <td>{r.party_type === "investor" ? money(Math.max(0, capital-returned)) : "—"}</td>
                 <td>{money(r.profit_base_share)}</td><td>{money(r.developer_profit_share)}</td>
-                <td>{money(payable)}</td><td>{money(paid)}</td><td>{money(Math.max(0, payable-paid))}</td>
+                <td>{money(payable)}</td><td>{money(paid)}</td><td>{money(profitRemaining)}</td><td>{r.party_type === "investor" ? money(investorRemaining) : "—"}</td>
               </tr>;
             })}
           </tbody></table></div>}

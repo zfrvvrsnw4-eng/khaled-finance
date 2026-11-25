@@ -96,6 +96,8 @@ Run only in a disposable test project with a fully documented opening balance.
 
 **Preview implementation added on commercial-v2:** the closure form now loads a read-only per-person preview for investor principal/profit, owner principal, developer share, owner-capital profit, selected cash source, project-funds balance, funding shortfall, and expected total outflow. It blocks the confirm action when the visible balance checks or known settlement/date preconditions fail, and the confirmation includes the calculated amounts. The preview is client-side and informational; the database RPC remains authoritative and revalidates under locks. Acceptance still requires exercising this flow with controlled test data, proving the figures match the database, testing stale-data changes between preview and confirm, and verifying the atomic rollback path. Do not split payouts and closure into separate commits.
 
+The pre-confirmation preview must also surface the same blockers enforced by the finalization RPC: future active transactions, draft/future/overlapping settlements, missing owner-capital snapshot, unrecovered party losses, available/reserved units, unpaid active unit sales, active agreements beyond the closing date, and income/expense transactions outside approved settlement periods. Each blocker must disable confirmation and show a clear Arabic explanation.
+
 ## F. Financial reports and data exports
 
 - Trial balance debits and credits match.

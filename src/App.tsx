@@ -566,7 +566,7 @@ export default function App({ organizationId, organizationRole, organizationName
       period_end: settlementPeriodEnd,
       status: "draft",
       notes: settlementNotes.trim() || null,
-    }).select("*, projects!project_settlements_project_id_fkey(project_name)").single();
+    }).select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").single();
     if (insertError) {
       setSettlementActionError("تعذر إنشاء المسودة: " + insertError.message);
     } else {
@@ -619,7 +619,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (prepareError) {
       setSettlementActionError("تعذر تجهيز التسوية: " + prepareError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم تجهيز التسوية لكن تعذر تحديث القائمة: " + refreshError.message);
       else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
       await viewSettlementAllocations(settlementId, true);
@@ -638,7 +638,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (approvalError) {
       setSettlementActionError("تعذر اعتماد التسوية: " + approvalError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم الاعتماد لكن تعذر تحديث القائمة: " + refreshError.message);
       else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
     }
@@ -1231,7 +1231,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setSettlementsLoading(true);
     setSettlementsError("");
     Promise.all([
-      supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false }),
+      supabase.from("project_settlements").select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false }),
       supabase.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
     ]).then(([settlementResult, projectResult]) => {
       if (!active) return;
@@ -2071,7 +2071,7 @@ export default function App({ organizationId, organizationRole, organizationName
         supabase.from("project_owner_capital_movements").select("signed_amount,effective_date")
           .eq("project_id", projectId).lte("effective_date", closureDate),
         supabase.from("settlement_allocations")
-          .select("id,person_id,party_type,net_payable,developer_profit_share,project_settlements!inner(project_id,status,period_end)")
+          .select("id,person_id,party_type,net_payable,developer_profit_share,project_settlements!tenant_settlement_allocations_settlement_id_fkey!inner(project_id,status,period_end)")
           .eq("project_settlements.project_id", projectId)
           .eq("project_settlements.status", "approved"),
         supabase.from("project_settlements").select("id,status,period_start,period_end")

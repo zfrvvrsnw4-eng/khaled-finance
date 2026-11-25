@@ -57,7 +57,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
           .eq("project_id", selectedId).in("transaction_type", ["investment", "withdrawal"])
           .order("transaction_date", { ascending: true }),
         supabase.from("project_owner_capital_movements")
-          .select("id,movement_type,amount,signed_amount,effective_date,description,request_id")
+          .select("id,movement_type,amount,signed_amount,effective_date,description,request_id,reversal_of_movement_id")
           .eq("project_id", selectedId).order("effective_date", { ascending: true }),
       ]);
       if (!alive) return;
@@ -146,7 +146,8 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
   const totalDeveloperPaid = developerPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);
   const totalOwnerCapitalDue = closures.reduce((n, c) => n + Number(c.owner_capital_profit_due || 0), 0);
   const totalOwnerCapitalPaid = ownerCapitalPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);
-  const ownerCapitalPrincipalReturned = ownerCapitalMovements.reduce((n, m) => n + Math.max(0, -Number(m.signed_amount || 0)), 0);
+  const reversedOwnerMovementIds = new Set(ownerCapitalMovements.filter(m => m.movement_type === "reversal" && m.reversal_of_movement_id).map(m => m.reversal_of_movement_id));
+  const ownerCapitalPrincipalReturned = ownerCapitalMovements.filter(m => m.movement_type === "withdrawal" && !reversedOwnerMovementIds.has(m.id)).reduce((n, m) => n + Number(m.amount || 0), 0);
 
   if (loading) return <section className="panel"><p>جارٍ تحميل تفاصيل الأرباح...</p></section>;
   return <section className="panel">
@@ -201,7 +202,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
         </div>
         <div className="panel" style={{marginTop:16}}>
           <h3>سجل حركات رأس مال المالك</h3>
-          {ownerCapitalMovements.length ? <div className="activity-list">{ownerCapitalMovements.map(m => <article className="activity-item" key={m.id}><div><b>{m.movement_type === "contribution" || m.movement_type === "opening_balance" ? "إضافة رأس مال" : m.movement_type === "withdrawal" ? "رد / سحب من أصل رأس المال" : "حركة رأس مال"}</b><p>{date(m.effective_date)} · {m.description || "بدون بيان"}</p></div><strong>{money(Math.abs(Number(m.signed_amount || 0)))}</strong></article>)}</div> : <p className="muted">لا توجد حركات رأس مال للمالك مسجلة.</p>}
+          {ownerCapitalMovements.length ? <div className="activity-list">{ownerCapitalMovements.map(m => <article className="activity-item" key={m.id}><div><b>{m.movement_type === "contribution" || m.movement_type === "opening_balance" ? "إضافة رأس مال" : m.movement_type === "withdrawal" ? "رد / سحب من أصل رأس المال" : m.movement_type === "reversal" ? "عكس حركة رأس مال سابقة" : "حركة رأس مال"}</b><p>{date(m.effective_date)} · {m.description || "بدون بيان"}</p></div><strong>{money(Math.abs(Number(m.signed_amount || 0)))}</strong></article>)}</div> : <p className="muted">لا توجد حركات رأس مال للمالك مسجلة.</p>}
         </div>
         <div className="panel" style={{marginTop:16}}>
           <h3>سجل رد رؤوس أموال المستثمرين</h3>

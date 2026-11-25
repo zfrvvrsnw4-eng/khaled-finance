@@ -1,0 +1,8 @@
+CREATE INDEX IF NOT EXISTS account_opening_balance_reversals_original_journal_entry_id_idx
+  ON private.account_opening_balance_reversals (original_journal_entry_id);
+CREATE INDEX IF NOT EXISTS account_opening_balance_reversals_account_id_idx
+  ON private.account_opening_balance_reversals (account_id);
+CREATE INDEX IF NOT EXISTS project_cash_opening_balance_reversals_original_journal_entry_id_idx
+  ON private.project_cash_opening_balance_reversals (original_journal_entry_id);
+CREATE INDEX IF NOT EXISTS project_cash_opening_balance_reversals_account_id_idx
+  ON private.project_cash_opening_balance_reversals (account_id);

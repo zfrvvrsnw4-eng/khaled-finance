@@ -314,3 +314,105 @@
 @media(max-width:700px) {
   .record-detail-panel .project-row { padding: 13px; }
 }
+
+
+/* Owner capital workspace: compact, grouped layout instead of a long vertical form */
+.owner-capital-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  margin-top: 14px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+.owner-capital-workspace > .status-row {
+  min-width: 0;
+  min-height: 76px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface-subtle, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+.owner-capital-workspace > .status-row b {
+  font-size: 1.12rem;
+  font-weight: 750;
+}
+.owner-capital-workspace > .person-details {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.owner-capital-workspace > form {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px 14px;
+  padding: 14px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.owner-capital-workspace > form > b,
+.owner-capital-workspace > form > small,
+.owner-capital-workspace > form > .form-actions,
+.owner-capital-workspace > form > p {
+  grid-column: 1 / -1;
+}
+.owner-capital-workspace > form > label {
+  margin: 0;
+}
+.owner-capital-workspace > form > input,
+.owner-capital-workspace > form > select,
+.owner-capital-workspace > form > textarea {
+  min-width: 0;
+  width: 100%;
+}
+.owner-capital-workspace > .form-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.owner-capital-workspace .status-row small {
+  line-height: 1.45;
+}
+.owner-capital-workspace .person-details .status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .owner-capital-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 9px;
+  }
+  .owner-capital-workspace > form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .owner-capital-workspace > form > b,
+  .owner-capital-workspace > form > small,
+  .owner-capital-workspace > form > .form-actions,
+  .owner-capital-workspace > form > p {
+    grid-column: auto;
+  }
+  .owner-capital-workspace .person-details .status-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

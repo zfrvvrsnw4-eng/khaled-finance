@@ -56,6 +56,9 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
           .select("id,person_id,amount,transaction_type,transaction_date,status,request_id,description")
           .eq("project_id", selectedId).in("transaction_type", ["investment", "withdrawal"])
           .order("transaction_date", { ascending: true }),
+        supabase.from("project_owner_capital_movements")
+          .select("id,movement_type,amount,signed_amount,effective_date,description,request_id")
+          .eq("project_id", selectedId).order("effective_date", { ascending: true }),
       ]);
       if (!alive) return;
       if (closureResult.error) { setError("تعذر تحميل بيانات الإقفال: " + closureResult.error.message); setDetailLoading(false); return; }
@@ -111,6 +114,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
         setCapitalTransactions((transactionResult.data || []).filter((t: Row) => t.status === "active"));
         setDeveloperPayments(devRows);
         setOwnerCapitalPayments(ownerRows);
+        setOwnerCapitalMovements(ownerMovementResult.data || []);
         setDetailLoading(false);
       }
     })();
@@ -190,6 +194,10 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
             {developerPayments.map(p => <article className="activity-item" key={"dp-"+p.id}><div><b>صرف مستحق المطوّر · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
             {ownerCapitalPayments.map(p => <article className="activity-item" key={"op-"+p.id}><div><b>صرف ربح رأس مال المالك · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
           </div> : <p className="muted">لا توجد مدفوعات مسجلة على التسوية أو مستحقات الإقفال.</p>}
+        </div>
+        <div className="panel" style={{marginTop:16}}>
+          <h3>سجل حركات رأس مال المالك</h3>
+          {ownerCapitalMovements.length ? <div className="activity-list">{ownerCapitalMovements.map(m => <article className="activity-item" key={m.id}><div><b>{m.movement_type === "contribution" || m.movement_type === "opening_balance" ? "إضافة رأس مال" : m.movement_type === "withdrawal" ? "رد / سحب من أصل رأس المال" : "حركة رأس مال"}</b><p>{date(m.effective_date)} · {m.description || "بدون بيان"}</p></div><strong>{money(Math.abs(Number(m.signed_amount || 0)))}</strong></article>)}</div> : <p className="muted">لا توجد حركات رأس مال للمالك مسجلة.</p>}
         </div>
         <div className="panel" style={{marginTop:16}}>
           <h3>سجل رد رؤوس أموال المستثمرين</h3>

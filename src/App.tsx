@@ -1062,7 +1062,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setJournalError("");
     Promise.all([
       supabase.from("journal_entries")
-        .select("*, transactions!journal_entries_transaction_id_fkey(project_id,description), journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts!tenant_journal_lines_account_id_fkey(account_name,account_type))")
+        .select("*, transactions!tenant_journal_entries_transaction_id_fkey(project_id,description), journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts!tenant_journal_lines_account_id_fkey(account_name,account_type))")
         .not("description","ilike","%test%")
         .not("description","ilike","%تجريب%")
         .order("entry_date", { ascending: false })

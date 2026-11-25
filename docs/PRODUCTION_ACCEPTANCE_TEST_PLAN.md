@@ -91,6 +91,7 @@ Run only in a disposable test project with a fully documented opening balance.
 | CLOSE-08 | Verify developer share timing | It is not paid during interim project settlements; it is payable only at final project close after funds are collected. |
 | CLOSE-09 | Review close confirmation UX | Owner sees the complete payout result and remaining balance before the explicit final close confirmation. If the RPC closes the project in the same step as payout, the UI must clearly disclose that the confirmation authorizes both atomic payout and closure. |
 | CLOSE-10 | Confirm project close | Project enters completed/archive only after the owner confirms; archive view shows final reconciliation and payout evidence. |
+| CLOSE-11 | Close a project whose investor/owner principal is held in the selected cash/bank account while project_funds is zero or partially funded | The closure RPC transfers only the shortfall from the selected cash/bank account into project_funds, then performs validated principal returns. The full operation is atomic, project_funds ends at zero, and cash remaining equals owner/developer profit obligations. |
 
 ## F. Financial reports and data exports
 

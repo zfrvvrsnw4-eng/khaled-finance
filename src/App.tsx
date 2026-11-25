@@ -3018,12 +3018,12 @@ export default function App({ organizationId, organizationRole, organizationName
             <div className="form-actions"><button className="primary" disabled={savingSettlement || !settlementProjectId || settlementPeriodStart > settlementPeriodEnd}>{savingSettlement ? "جارٍ إنشاء المسودة..." : "إنشاء مسودة"}</button><button type="button" className="secondary" onClick={()=>setShowSettlementForm(false)}>إلغاء</button></div>
           </form>}
           {settlementActionError && <p className="error">{settlementActionError}</p>}
-          <div className="project-count">{settlements.length} تسوية مسجلة</div>{selectedRecordId && <div className="form-actions"><button type="button" className="secondary" onClick={()=>setSelectedRecordId("")}>← رجوع للقائمة</button></div>}
+          {!selectedRecordId && <div className="project-count">{settlements.length} تسوية مسجلة</div>}{selectedRecordId && <div className="form-actions"><button type="button" className="secondary" onClick={()=>{setSelectedRecordId("");setSettlementDetailId(null);setSettlementAllocations([]);}}>← رجوع لقائمة التسويات</button></div>}
           
           {settlementsLoading ? <div className="empty-state"><p>جارٍ تحميل التسويات...</p></div>
             : settlementsError ? <div className="empty-state"><p className="error">{settlementsError}</p></div>
             : settlements.length === 0 ? <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>لا توجد تسويات مسجلة</b><p>ستظهر التسويات هنا بعد إنشاء أول تسوية.</p></div>
-            : <div className="project-list">{settlements.filter(item => !selectedRecordId || item.id === selectedRecordId).map(item => <article className="project-row" key={item.id} onClick={()=>setSelectedRecordId(item.id)}>
+            : <div className="project-list">{settlements.filter(item => !selectedRecordId || item.id === selectedRecordId).map(item => <article className="project-row" key={item.id} onClick={()=>{setSelectedRecordId(item.id);void viewSettlementAllocations(item.id);}}>
                 <div className="empty-icon"><FileBarChart/></div>
                 <div className="person-details">
                   <b>{item.projects?.project_name || "مشروع غير معروف"}</b>

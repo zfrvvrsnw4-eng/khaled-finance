@@ -2629,6 +2629,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   function openProjectWorkflowStep(project: {id:string; project_name:string}, step: string) {
     setWorkflowProjectId(null);
+    setSetupWizardProjectId(project.id);
     setSelectedProjectId(project.id);
     setSelectedRecordId("");
     setSelectedUnitId("");

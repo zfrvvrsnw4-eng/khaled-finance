@@ -53,7 +53,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [profileError, setProfileError] = useState("");
   const [section, setSection] = useState<Section>("home");
   const [language, setLanguage] = useState<"ar" | "en">(() => (localStorage.getItem("kf-language") === "en" ? "en" : "ar"));
-  const [compactMode, setCompactMode] = useState<boolean>(() => localStorage.getItem("kf-compact") === "true");
+  const [compactMode, setCompactMode] = useState<boolean>(() => localStorage.getItem("kf-compact") !== "false");
   useEffect(() => { document.documentElement.lang = language; document.documentElement.dir = language === "ar" ? "rtl" : "ltr"; }, [language]);
   useEffect(() => { setActiveOrganizationId(organizationId); return () => setActiveOrganizationId(null); }, [organizationId]);
   const [mobileMenu, setMobileMenu] = useState(false);

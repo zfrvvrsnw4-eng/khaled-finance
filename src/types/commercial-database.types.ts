@@ -3147,6 +3147,11 @@ export type Database = {
         Returns: string
       }
 
+      reverse_erroneous_revenue_account_opening_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+
       accept_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: string

@@ -212,3 +212,21 @@
 @keyframes section-enter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.section-view{animation:none}}
 @media(max-width:760px){.sidebar nav{flex:1;overflow-y:auto}.page-content{min-width:0}.section-view{overflow-x:hidden}.section-view .panel{min-width:0}}
+
+/* Distinct module workspace navigation */
+.module-heading{align-items:center;padding:18px 20px;margin:0 0 20px;background:linear-gradient(120deg,#fff 0%,#f5f9fc 100%);border:1px solid #e2eaf1;border-radius:14px;box-shadow:0 3px 14px #173b5810}
+.module-heading-copy{min-width:0}
+.module-heading .eyebrow{margin:0 0 7px;color:#6c8295;font-size:10px;font-weight:700}
+.module-title-line{display:flex;align-items:center;gap:11px}
+.module-title-line h1{margin:0;font-size:23px;line-height:1.35;color:#173b58}
+.module-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:11px;background:#e8f2fa;color:#286da5}
+.module-heading .muted{margin:7px 0 0;font-size:11px;color:#718496}
+.module-heading-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.back-home{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.sidebar nav .nav-link{min-height:43px;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s}
+.sidebar nav .nav-link.active{background:#1f5278;border-color:#477ca2;color:#fff;box-shadow:inset -3px 0 #8bc8f1,0 3px 10px #061a2b22;font-weight:700}
+.sidebar nav .nav-link.active svg{color:#a9d9fa}
+.sidebar nav .nav-link:not(.active):hover{background:#ffffff12;border-color:#ffffff12;transform:translateX(-2px)}
+.section-view{display:block;min-height:220px}
+.section-view>section.panel:first-child{margin-top:0}
+@media(max-width:760px){.module-heading{align-items:flex-start;padding:14px;margin-bottom:14px;gap:10px}.module-title-line h1{font-size:18px}.module-icon{width:34px;height:34px;flex-basis:34px}.module-heading-actions{flex-direction:column;align-items:stretch}.back-home{font-size:10px;padding:8px 10px}.module-heading .muted{line-height:1.7}}

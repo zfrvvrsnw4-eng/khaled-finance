@@ -287,3 +287,30 @@
 .profit-detail-group > summary h3 { margin: 0; }
 .archive-group[open],
 .profit-detail-group[open] { padding-bottom: 14px; }
+
+
+/* Focused record workspace: distinguish a single selected record from its index. */
+.record-detail-panel {
+  border-color: #a8c5dc;
+  box-shadow: 0 8px 24px rgba(25, 65, 105, .07);
+}
+.record-detail-panel .project-row {
+  align-items: flex-start;
+  padding: 20px;
+  border-color: #d5e3ee;
+  background: #fbfdff;
+  cursor: default;
+}
+.record-detail-panel .project-row:hover {
+  border-color: #d5e3ee;
+}
+.record-detail-panel .person-details {
+  flex: 1;
+  min-width: 0;
+}
+.record-detail-panel .form-actions {
+  flex-wrap: wrap;
+}
+@media(max-width:700px) {
+  .record-detail-panel .project-row { padding: 13px; }
+}

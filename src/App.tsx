@@ -1306,18 +1306,38 @@ export default function App({ organizationId, organizationRole, organizationName
 
   async function permanentlyDeleteUnusedArchivedAccount(accountId: string, accountName: string, _openingBalance: number) {
     if (!supabase || profile?.role !== "owner") return;
-    if (!window.confirm(`فحص الحذف الشامل للحساب "${accountName}"؟ هذه معاينة فقط ولن تحذف أي بيانات.`)) return;
     setDeletingAccountId(accountId);
     setAccountDeleteError("");
     setAccountDeleteMessage("");
     setAccountPurgePreview(null);
     const { data, error } = await supabase.rpc("preview_account_purge", { p_account_id: accountId });
     if (error) {
-      setAccountDeleteError(`تعذر إعداد معاينة الحذف: ${error.message} (code: ${error.code ?? "غير متاح"})`);
+      setAccountDeleteError(`تعذر فحص الحساب: ${error.message} (code: ${error.code ?? "غير متاح"})`);
+      setDeletingAccountId(null);
+      return;
+    }
+    const preview = data as { account?: { opening_balance?: number; ledger_debit?: number; ledger_credit?: number; ledger_net_debit?: number }; references?: Array<{table:string;column:string;count:number}>; has_references?: boolean } | null;
+    setAccountPurgePreview(preview ?? null);
+    const opening = Number(preview?.account?.opening_balance ?? 0);
+    const debit = Number(preview?.account?.ledger_debit ?? 0);
+    const credit = Number(preview?.account?.ledger_credit ?? 0);
+    const references = (preview?.references ?? []).reduce((sum, item) => sum + Number(item.count ?? 0), 0);
+    if (references > 0 || Math.abs(opening) > 0.005 || Math.abs(debit) > 0.005 || Math.abs(credit) > 0.005) {
+      setAccountDeleteError("الحساب مرتبط بسجلات أو يحتوي على رصيد/قيود. أوقف النظام الحذف لحماية التاريخ المالي؛ لا يتم حذف المعاملات أو القيود المرتبطة تلقائيًا.");
+      setDeletingAccountId(null);
+      return;
+    }
+    if (!window.confirm(`حذف نهائي للحساب "${accountName}"؟ الحساب مؤرشف ولا يحتوي على رصيد أو قيود أو سجلات مرتبطة. لا يمكن التراجع عن الحذف.`)) {
+      setDeletingAccountId(null);
+      return;
+    }
+    const { error: deleteError } = await supabase.from("accounts").delete().eq("id", accountId).eq("is_active", false);
+    if (deleteError) {
+      setAccountDeleteError(`تعذر الحذف النهائي: ${deleteError.message} (code: ${deleteError.code ?? "غير متاح"})`);
     } else {
-      const preview = data as { account?: { opening_balance?: number; ledger_net_debit?: number; ledger_debit?: number; ledger_credit?: number }; references?: Array<{table:string;column:string;count:number}>; has_references?: boolean } | null;
-      setAccountPurgePreview(preview ?? null);
-      setAccountDeleteMessage(`اكتملت معاينة "${accountName}". لم يتم حذف أو تعديل أي بيانات مالية.`);
+      setAccounts(current => current.filter(account => String(account.id) !== accountId));
+      setAccountPurgePreview(null);
+      setAccountDeleteMessage(`تم حذف الحساب "${accountName}" نهائيًا؛ لم تكن له أرصدة أو قيود أو سجلات مرتبطة.`);
     }
     setDeletingAccountId(null);
   }
@@ -2769,7 +2789,7 @@ export default function App({ organizationId, organizationRole, organizationName
           {accountsLoading ? <div className="empty-state"><p>جارٍ تحميل الحسابات...</p></div>
             : accountsError ? <div className="empty-state"><p className="error">{accountsError}</p></div>
             : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><Wallet/></div><b>لا توجد حسابات مسجلة</b><p>يمكنك إضافة أول حساب من الزر بالأعلى.</p></div>
-            : <div className="project-list">{accounts.filter(account=>showArchivedAccounts || account.is_active !== false).map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{projects.find(p=>p.id===account.project_id)?.project_name ? "المشروع: " + projects.find(p=>p.id===account.project_id)!.project_name : ""}{people.find(p=>String(p.id)===String(account.owner_person_id))?.full_name ? " · الشخص: " + String(people.find(p=>String(p.id)===String(account.owner_person_id))!.full_name) : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <>{account.is_active !== false && <button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button>}{account.is_active === false ? <><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>restoreAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التنفيذ..." : "استعادة الحساب"}</button>{profile?.role === "owner" && <><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>permanentlyDeleteUnusedArchivedAccount(account.id,account.account_name,Number(account.opening_balance||0))}>{deletingAccountId === account.id ? "جارٍ فحص الارتباطات..." : "معاينة الحذف الشامل"}</button><button type="button" className="danger" disabled title="غير متاح حتى اكتمال نسخة الاسترجاع واختبار حذف المعاملات المرتبطة">حذف نهائي</button></>}</> : <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الأرشفة..." : "أرشفة الحساب"}</button>}</>}</article>)}</div>}
+            : <div className="project-list">{accounts.filter(account=>showArchivedAccounts || account.is_active !== false).map(account=><article className="project-row" key={account.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{account.account_name}</b><p>{accountTypeLabels[account.account_type] || account.account_type} · {account.normal_balance === "credit" ? "طبيعة الرصيد: دائن" : "طبيعة الرصيد: مدين"} · الرصيد الحالي: {Number(accountBalances[account.id] ?? account.opening_balance ?? 0).toLocaleString("ar-EG")} جنيه</p><p>{projects.find(p=>p.id===account.project_id)?.project_name ? "المشروع: " + projects.find(p=>p.id===account.project_id)!.project_name : ""}{people.find(p=>String(p.id)===String(account.owner_person_id))?.full_name ? " · الشخص: " + String(people.find(p=>String(p.id)===String(account.owner_person_id))!.full_name) : ""}{account.is_active ? " · نشط" : " · غير نشط"}</p></div>{canManageAccounting && <>{account.is_active !== false && <button type="button" className="secondary" onClick={()=>startEditAccount(account)}>تعديل</button>}{account.is_active === false ? <><button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>restoreAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ التنفيذ..." : "استعادة الحساب"}</button>{profile?.role === "owner" && <button type="button" className="danger" disabled={deletingAccountId === account.id} onClick={()=>permanentlyDeleteUnusedArchivedAccount(account.id,account.account_name,Number(account.opening_balance||0))}>{deletingAccountId === account.id ? "جارٍ فحص الحذف..." : "حذف نهائي"}</button>} : <button type="button" className="secondary" disabled={deletingAccountId === account.id} onClick={()=>deleteAccount(account.id, account.account_name)}>{deletingAccountId === account.id ? "جارٍ الأرشفة..." : "أرشفة الحساب"}</button>}</>}</article>)}</div>}
         </section> : section === "transactions" ? <section className="panel">
           <div className="panel-head"><div><h3>الحركات المالية</h3><p>تسجيل الإيرادات والمصروفات والتحويلات والاستثمارات والسحوبات مع ترحيل القيد تلقائيًا</p></div><div className="form-actions">{canManageAccounting && <button className="secondary" type="button" onClick={()=>setShowTransactionAudit(v=>!v)}>{showTransactionAudit ? "إخفاء سجل التدقيق" : "سجل التدقيق"}</button>}{canManageOperations && <button className="primary" type="button" onClick={()=>{setEditingTransactionId(null);setTransactionReason("");setShowTransactionForm(v=>{if(!v)setTransactionRequestId(crypto.randomUUID());return !v;});setTransactionSaveError("");}}><Plus size={17}/> حركة جديدة</button>}</div></div>
           {transactionActionError && <p className="error">{transactionActionError}</p>}

@@ -90,6 +90,8 @@ export default function App({ organizationId, organizationRole, organizationName
   const [setupWizardProjectId, setSetupWizardProjectId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState("");
   const [projectType, setProjectType] = useState<"real_estate" | "commercial" | "other">("other");
+  const [updatingProjectTypeId, setUpdatingProjectTypeId] = useState<string | null>(null);
+  const [projectTypeError, setProjectTypeError] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [projectProfitMethod, setProjectProfitMethod] = useState<"capital" | "agreement">("capital");
   const [projectLossMethod, setProjectLossMethod] = useState<"capital" | "agreement">("agreement");
@@ -1790,6 +1792,44 @@ export default function App({ organizationId, organizationRole, organizationName
     setSavingProject(false);
   }
 
+  async function updateProjectType(projectId: string, nextType: "real_estate" | "commercial" | "other") {
+    if (!supabase || !canManageOperationalRecords || updatingProjectTypeId) return;
+    const currentProject = projects.find(project => project.id === projectId);
+    if (!currentProject || currentProject.project_type === nextType) return;
+    setProjectTypeError("");
+    setUpdatingProjectTypeId(projectId);
+    if (nextType !== "real_estate") {
+      const { count, error: unitsError } = await supabase
+        .from("project_units")
+        .select("id", { count: "exact", head: true })
+        .eq("project_id", projectId);
+      if (unitsError) {
+        setProjectTypeError("تعذر التحقق من وحدات المشروع؛ لم يتم تغيير نوعه.");
+        setUpdatingProjectTypeId(null);
+        return;
+      }
+      if ((count ?? 0) > 0) {
+        setProjectTypeError("لا يمكن تغيير نوع المشروع إلى غير عقاري طالما توجد وحدات مرتبطة به.");
+        setUpdatingProjectTypeId(null);
+        return;
+      }
+    }
+    const { error } = await supabase
+      .from("projects")
+      .update({ project_type: nextType })
+      .eq("id", projectId);
+    if (error) {
+      setProjectTypeError("تعذر تحديث نوع المشروع: " + error.message);
+    } else {
+      setProjects(current => current.map(project => project.id === projectId ? { ...project, project_type: nextType } : project));
+      if (realEstateProjectId === projectId && nextType !== "real_estate") {
+        setRealEstateProjectId("");
+        setSelectedUnitId("");
+      }
+    }
+    setUpdatingProjectTypeId(null);
+  }
+
   async function createProjectFundsAccount(projectId: string, projectName: string) {
     if (!supabase) return;
     setOwnerCapitalActionBusy(true);
@@ -2825,7 +2865,7 @@ export default function App({ organizationId, organizationRole, organizationName
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
             : !selectedProjectId ? <div className="project-list">{projects.map(project=><button type="button" className="project-row workspace-project-card" key={project.id} onClick={()=>setSelectedProjectId(project.id)}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p></div><span>فتح المشروع ←</span></button>)}</div>
-            : <><div className="form-actions"><button type="button" className="secondary" onClick={()=>setSelectedProjectId("")}>← رجوع لقائمة المشروعات</button></div><div className="project-list">{projects.filter(project=>project.id===selectedProjectId).map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>نوع المشروع: {project.project_type === "real_estate" ? "عقاري" : project.project_type === "commercial" ? "تجاري" : "أخرى"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المطوّر: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"} · ربح هذا الرأس مال مستقل عن حصة المطوّر من أرباح المستثمرين</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button>{canManageOperationalRecords && project.status === "active" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>deleteProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ الإيقاف...":"إيقاف المشروع"}</button>}{profile?.role === "owner" && project.status === "suspended" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>permanentlyDeleteEmptySuspendedProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التحقق...":"حذف نهائي إذا المشروع فارغ"}</button>}{profile?.role === "owner" && project.status === "suspended" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>reactivateProjectForClosure(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التجهيز...":"استكمال إجراءات الإقفال"}</button>}</div><div className="form-actions"><button type="button" className="secondary" onClick={()=>setWorkflowProjectId(workflowProjectId===project.id?null:project.id)}>{workflowProjectId===project.id?"إخفاء خطوات المشروع":"عرض خطوات تجهيز المشروع"}</button></div>{workflowProjectId === project.id && <div className="project-form workflow-guide">
+            : <><div className="form-actions"><button type="button" className="secondary" onClick={()=>setSelectedProjectId("")}>← رجوع لقائمة المشروعات</button></div><div className="project-list">{projects.filter(project=>project.id===selectedProjectId).map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><div className="form-actions"><label>نوع المشروع</label>{canManageOperationalRecords ? <select value={project.project_type || "other"} disabled={updatingProjectTypeId === project.id} onChange={event=>updateProjectType(project.id,event.target.value as "real_estate" | "commercial" | "other")}><option value="real_estate">عقاري</option><option value="commercial">تجاري</option><option value="other">أخرى</option></select> : <b>{project.project_type === "real_estate" ? "عقاري" : project.project_type === "commercial" ? "تجاري" : "أخرى"}</b>}</div>{projectTypeError && <p className="error">{projectTypeError}</p>}<p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المطوّر: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"} · ربح هذا الرأس مال مستقل عن حصة المطوّر من أرباح المستثمرين</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button>{canManageOperationalRecords && project.status === "active" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>deleteProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ الإيقاف...":"إيقاف المشروع"}</button>}{profile?.role === "owner" && project.status === "suspended" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>permanentlyDeleteEmptySuspendedProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التحقق...":"حذف نهائي إذا المشروع فارغ"}</button>}{profile?.role === "owner" && project.status === "suspended" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>reactivateProjectForClosure(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التجهيز...":"استكمال إجراءات الإقفال"}</button>}</div><div className="form-actions"><button type="button" className="secondary" onClick={()=>setWorkflowProjectId(workflowProjectId===project.id?null:project.id)}>{workflowProjectId===project.id?"إخفاء خطوات المشروع":"عرض خطوات تجهيز المشروع"}</button></div>{workflowProjectId === project.id && <div className="project-form workflow-guide">
   <b>مسار العمل — {project.project_name}</b>
   
   <div className="status-row"><span><b>1. رأس مال المالك</b><small className="muted">تأكيد الرصيد الافتتاحي ثم تسجيل أي مساهمات أو سحوبات لاحقة</small><small className={isProjectWorkflowStepDone(project,"owner-capital")?"status-ok":"muted"}>{isProjectWorkflowStepDone(project,"owner-capital")?"تم رصد بيانات":"راجع / أكمل الخطوة"}</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"owner-capital")}>ابدأ</button></div>

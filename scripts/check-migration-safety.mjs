@@ -41,15 +41,15 @@ if (selected.length < 13) {
 const failures = [];
 for (const name of selected) {
   const sql = readFileSync(join(directory, name), "utf8");
-  if (!/^\\s*begin\\s*;/im.test(sql)) failures.push(`${name}: missing BEGIN;`);
-  if (!/^\\s*commit\\s*;/im.test(sql)) failures.push(`${name}: missing COMMIT;`);
-  if (/\\bdrop\\s+(?:table|schema)\\b|\\btruncate\\b|\\bdelete\\s+from\\s+public\\./i.test(sql)) {
+  if (!/^\s*begin\s*;/im.test(sql)) failures.push(`${name}: missing BEGIN;`);
+  if (!/^\s*commit\s*;/im.test(sql)) failures.push(`${name}: missing COMMIT;`);
+  if (/\bdrop\s+(?:table|schema)\b|\btruncate\b|\bdelete\s+from\s+public\./i.test(sql)) {
     failures.push(`${name}: destructive SQL detected`);
   }
 }
 
 if (failures.length) {
-  console.error(failures.join("\\n"));
+  console.error(failures.join("\n"));
   process.exit(1);
 }
 

@@ -60,6 +60,16 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
         if (result.error) { setError("تعذر تحميل بعض تفاصيل الأرشيف (" + key + "): " + result.error.message); }
         else next[key] = (result.data || []) as Row[];
       }
+      if (next.closures?.length) {
+        const closureIds = next.closures.map((r: Row) => r.id);
+        const [payouts, ownerPayouts] = await Promise.all([
+          supabase!.from("project_closure_payments").select("id,closure_id,account_id,amount,payment_date,reference_number,notes,transaction_id,journal_entry_id,status,reversal_journal_entry_id,reversal_reason").in("closure_id", closureIds),
+          supabase!.from("project_owner_capital_closure_payments").select("id,closure_id,account_id,amount,payment_date,reference_number,notes,transaction_id,journal_entry_id,status,reversal_journal_entry_id,reversal_reason").in("closure_id", closureIds),
+        ]);
+        if (payouts.error) setError("تعذر تحميل صرف مستحقات المطوّر: " + payouts.error.message); else next.closurePayments = payouts.data || [];
+        if (ownerPayouts.error) setError("تعذر تحميل صرف ربح رأس مال المطوّر: " + ownerPayouts.error.message); else next.ownerClosurePayments = ownerPayouts.data || [];
+      }
+
       const settlementIds = (next.settlements || []).map((r: Row) => r.id);
       if (settlementIds.length) {
         const [allocations, snapshots] = await Promise.all([
@@ -77,7 +87,9 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
       const transactionIds = (next.transactions || []).map((r: Row) => r.id);
       const reversalEntryIds = (next.transactions || []).map((r: Row) => r.reversal_journal_entry_id).filter(Boolean);
       const capitalEntryIds = (next.capital || []).map((r: Row) => r.journal_entry_id).filter(Boolean);
-      const relatedEntryIds = [...new Set([...reversalEntryIds, ...capitalEntryIds])];
+      const closurePaymentRows = [...(next.closurePayments || []), ...(next.ownerClosurePayments || [])];
+      const closureEntryIds = closurePaymentRows.flatMap((r: Row) => [r.journal_entry_id, r.reversal_journal_entry_id]).filter(Boolean);
+      const relatedEntryIds = [...new Set([...reversalEntryIds, ...capitalEntryIds, ...closureEntryIds])];
       if (transactionIds.length || relatedEntryIds.length) {
         const [linkedEntries, relatedEntries] = await Promise.all([
           transactionIds.length ? supabase!.from("journal_entries").select("id,entry_number,entry_date,description,status,transaction_id").in("transaction_id", transactionIds).order("entry_date", { ascending: false }) : Promise.resolve({data:[],error:null}),
@@ -134,15 +146,6 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
             if (refunds.error) setError("تعذر تحميل مردودات العربون: " + refunds.error.message); else next.depositRefunds = refunds.data || [];
           }
         }
-      }
-      if (next.closures?.length) {
-        const closureIds = next.closures.map((r: Row) => r.id);
-        const [payouts, ownerPayouts] = await Promise.all([
-          supabase!.from("project_closure_payments").select("id,closure_id,amount,payment_date,status,reference_number,reversal_reason").in("closure_id", closureIds),
-          supabase!.from("project_owner_capital_closure_payments").select("id,closure_id,amount,payment_date,status,reference_number,reversal_reason").in("closure_id", closureIds),
-        ]);
-        if (payouts.error) setError("تعذر تحميل صرف مستحقات المطوّر: " + payouts.error.message); else next.closurePayments = payouts.data || [];
-        if (ownerPayouts.error) setError("تعذر تحميل صرف ربح رأس مال المطوّر: " + ownerPayouts.error.message); else next.ownerClosurePayments = ownerPayouts.data || [];
       }
       if (active) { setData(next); setDetailLoading(false); }
     })();

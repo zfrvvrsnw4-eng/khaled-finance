@@ -75,6 +75,7 @@ export default function App({ organizationId, organizationRole, organizationName
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [projectsError, setProjectsError] = useState("");
   const [showProjectForm, setShowProjectForm] = useState(false);
+  const [workflowProjectId, setWorkflowProjectId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [projectProfitMethod, setProjectProfitMethod] = useState<"capital" | "agreement">("capital");
@@ -2183,6 +2184,64 @@ export default function App({ organizationId, organizationRole, organizationName
     setDeletingAgreementId(null);
   }
 
+  function openProjectWorkflowStep(project: {id:string; project_name:string}, step: string) {
+    setWorkflowProjectId(null);
+    if (step === "owner-capital") {
+      setSection("projects");
+      setOwnerCapitalProjectId(project.id);
+      setOwnerCapitalError("");
+      setOwnerCapitalRequestId(crypto.randomUUID());
+      setOwnerCapitalOpeningDate(formatLocalDateInput());
+      setOwnerCapitalMovementDate(formatLocalDateInput());
+    } else if (step === "people") {
+      setSection("people");
+      setPeopleView("active");
+      setShowPersonForm(true);
+      setPersonSaveError("");
+    } else if (step === "agreement") {
+      setSection("agreements");
+      setAgreementProjectId(project.id);
+      setShowAgreementForm(true);
+      setAgreementSaveError("");
+    } else if (step === "accounts") {
+      setSection("accounts");
+      setAccountProjectId(project.id);
+      setShowAccountForm(true);
+      setAccountSaveError("");
+    } else if (step === "investment") {
+      setSection("transactions");
+      setTransactionProjectId(project.id);
+      setTransactionType("investment");
+      setTransactionPersonId("");
+      setTransactionFromAccountId("");
+      setTransactionToAccountId("");
+      setShowTransactionForm(true);
+      setTransactionSaveError("");
+    } else if (step === "real-estate") {
+      setSection("realEstate");
+      setRealEstateProjectId(project.id);
+      setShowUnitForm(true);
+    } else if (step === "expense") {
+      setSection("transactions");
+      setTransactionProjectId(project.id);
+      setTransactionType("expense");
+      setTransactionPersonId("");
+      setTransactionFromAccountId("");
+      setTransactionToAccountId("");
+      setShowTransactionForm(true);
+      setTransactionSaveError("");
+    } else if (step === "settlement") {
+      setSection("settlements");
+      setSettlementProjectId(project.id);
+      setShowSettlementForm(true);
+      setSettlementActionError("");
+    } else if (step === "closure") {
+      setSection("projects");
+      setOwnerCapitalProjectId(project.id);
+      setOwnerCapitalError("");
+    }
+  }
+
   async function signIn(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
@@ -2287,7 +2346,20 @@ export default function App({ organizationId, organizationRole, organizationName
           {projectsLoading ? <div className="empty-state"><p>جارٍ تحميل المشروعات...</p></div>
             : projectsError ? <div className="empty-state"><p className="error">{projectsError}</p><button className="primary" onClick={()=>setSection("home")}>العودة للرئيسية</button></div>
             : projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><BriefcaseBusiness/></div><b>لا توجد مشروعات مسجلة حتى الآن</b><p>يمكنك إضافة أول مشروع من الزر بالأعلى.</p></div>
-            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المطوّر: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"} · ربح هذا الرأس مال مستقل عن حصة المطوّر من أرباح المستثمرين</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button>{canManageOperationalRecords && project.status === "active" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>deleteProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ الإيقاف...":"إيقاف المشروع"}</button>}{profile?.role === "owner" && project.status === "suspended" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>permanentlyDeleteEmptySuspendedProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التحقق...":"حذف نهائي إذا المشروع فارغ"}</button>}{profile?.role === "owner" && project.status === "suspended" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>reactivateProjectForClosure(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التجهيز...":"استكمال إجراءات الإقفال"}</button>}</div>{ownerCapitalProjectId === project.id && <div className="project-form">
+            : <div className="project-list">{projects.map(project=><article className="project-row" key={project.id}><div className="empty-icon"><BriefcaseBusiness/></div><div className="person-details"><b>{project.project_name}</b><p>{project.description || "لا يوجد وصف للمشروع"}</p><p>أرباح المستثمرين: {project.profit_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"} · خسائر المستثمرين: {project.loss_distribution_method === "agreement" ? "حسب نسب الاتفاقيات" : "حسب رأس المال"}</p><p>أساس رأس مال المطوّر: {project.owner_capital_basis_confirmed ? "تم تأكيده" : "بانتظار التأكيد"} · ربح هذا الرأس مال مستقل عن حصة المطوّر من أرباح المستثمرين</p><p>الحالة: {project.status === "completed" ? "مكتمل" : project.status === "suspended" ? "متوقف" : "نشط"}</p><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setOwnerCapitalProjectId(ownerCapitalProjectId===project.id?null:project.id);setOwnerCapitalError("");setOwnerCapitalRequestId(crypto.randomUUID());setOwnerCapitalOpeningDate(formatLocalDateInput());setOwnerCapitalMovementDate(formatLocalDateInput());}}>رأس مال المالك</button>{canManageOperationalRecords && project.status === "active" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>deleteProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ الإيقاف...":"إيقاف المشروع"}</button>}{profile?.role === "owner" && project.status === "suspended" && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>permanentlyDeleteEmptySuspendedProject(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التحقق...":"حذف نهائي إذا المشروع فارغ"}</button>}{profile?.role === "owner" && project.status === "suspended" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" disabled={deletingProjectId===project.id} onClick={()=>reactivateProjectForClosure(project.id,project.project_name)}>{deletingProjectId===project.id?"جارٍ التجهيز...":"استكمال إجراءات الإقفال"}</button>}</div><div className="form-actions"><button type="button" className="secondary" onClick={()=>setWorkflowProjectId(workflowProjectId===project.id?null:project.id)}>{workflowProjectId===project.id?"إخفاء خطوات المشروع":"عرض خطوات تجهيز المشروع"}</button></div>{workflowProjectId === project.id && <div className="project-form workflow-guide">
+  <b>مسار العمل — {project.project_name}</b>
+  <p className="muted">نفّذ الخطوات بالترتيب. كل زر يفتح الشاشة المطلوبة ويحدد المشروع تلقائيًا حيثما أمكن.</p>
+  <div className="status-row"><span><b>1. رأس مال المالك</b><small className="muted">تأكيد الرصيد الافتتاحي ثم تسجيل أي مساهمات أو سحوبات لاحقة</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"owner-capital")}>ابدأ</button></div>
+  <div className="status-row"><span><b>2. المستثمرون والأشخاص</b><small className="muted">إضافة بيانات كل مستثمر مرة واحدة</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"people")}>ابدأ</button></div>
+  <div className="status-row"><span><b>3. اتفاقيات المستثمرين</b><small className="muted">اختيار هذا المشروع وتسجيل رأس المال ونسب الربح والخسارة وحصة المطوّر الإضافية</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"agreement")}>ابدأ</button></div>
+  <div className="status-row"><span><b>4. حسابات المشروع</b><small className="muted">تجهيز حساب أموال المشروع والخزينة أو البنك والحسابات اللازمة</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"accounts")}>ابدأ</button></div>
+  <div className="status-row"><span><b>5. تسجيل مساهمات المستثمرين</b><small className="muted">سجّل كل مبلغ استُلم فعليًا من المستثمر، ولا تسجل مبالغ غير مستلمة</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"investment")}>ابدأ</button></div>
+  <div className="status-row"><span><b>6. الوحدات والتكاليف العقارية</b><small className="muted">للمشروعات العقارية فقط: أضف الوحدات وسجّل تكاليف الأرض والبناء</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"real-estate")}>ابدأ</button></div>
+  <div className="status-row"><span><b>7. المصروفات والإيرادات</b><small className="muted">سجّل كل حركة بتاريخها وحسابها الصحيح، مع إرفاق بيان واضح</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"expense")}>ابدأ</button></div>
+  <div className="status-row"><span><b>8. التسويات الدورية</b><small className="muted">أنشئ التسوية للفترة وراجع التوزيعات قبل اعتمادها والصرف</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"settlement")}>ابدأ</button></div>
+  <div className="status-row"><span><b>9. الإقفال والأرشفة</b><small className="muted">بعد اكتمال التحصيل والمراجعة، افتح رأس مال المالك واستكمل إجراءات الإقفال النهائي</small></span><button type="button" className="secondary" onClick={()=>openProjectWorkflowStep(project,"closure")}>انتقل</button></div>
+  <p className="muted">تنبيه: إضافة الشخص لا تنشئ اتفاقية تلقائيًا، وإنشاء العقد أو تسجيل المساهمة لا يغني عن تسجيل استلام النقد في الحساب المناسب. لا تعتمد تسوية أو إقفالًا قبل مراجعة الأرقام والمستندات.</p>
+</div>}{ownerCapitalProjectId === project.id && <div className="project-form">
   <div className="status-row"><span>رصيد رأس مال المالك</span><b>{ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0).toLocaleString("ar-EG")} جنيه</b></div>
   <div className="status-row"><span>صافي مساهمات المستثمرين الفعلية حتى اليوم</span><b>{ownerCapitalInvestorCapital.toLocaleString("ar-EG")} جنيه</b></div>
   <div className="status-row"><span>نسبة ربح المطوّر من رأس ماله (حسب رأس المال)</span><b>{(() => { const ownerCapital = ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0); const total = ownerCapital + ownerCapitalInvestorCapital; return total > 0 ? (ownerCapital / total * 100).toLocaleString("ar-EG", { maximumFractionDigits: 4 }) : "—"; })()}%</b></div>

@@ -263,6 +263,10 @@ export default function App({ organizationId, organizationRole, organizationName
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payoutRequestId, setPayoutRequestId] = useState<string | null>(null);
   const [payoutBusy, setPayoutBusy] = useState(false);
+  const [capitalReturnAllocationId, setCapitalReturnAllocationId] = useState<string | null>(null);
+  const [capitalReturnAmount, setCapitalReturnAmount] = useState("");
+  const [capitalReturnRequestId, setCapitalReturnRequestId] = useState<string | null>(null);
+  const [capitalReturnBusy, setCapitalReturnBusy] = useState(false);
   const [settlementCashRefresh, setSettlementCashRefresh] = useState(0);
 
   const [transactions, setTransactions] = useState<Array<Record<string, any>>>([]);
@@ -681,6 +685,39 @@ export default function App({ organizationId, organizationRole, organizationName
       setSettlementCashRefresh(value => value + 1);
     }
     setPayoutBusy(false);
+  }
+
+
+  async function recordInvestorCapitalReturn(allocation: Record<string, any>, projectId: string) {
+    if (!supabase || profile?.role !== "owner" || allocation.party_type !== "investor" || !allocation.person_id || !capitalReturnRequestId) return;
+    const amount = Number(capitalReturnAmount);
+    if (!Number.isFinite(amount) || amount <= 0) { setSettlementActionError("أدخل مبلغًا صحيحًا لرد رأس المال."); return; }
+    setCapitalReturnBusy(true);
+    setSettlementActionError("");
+    const [projectFundsResult, investorFundsResult] = await Promise.all([
+      supabase.from("accounts").select("id").eq("project_id", projectId).eq("account_type", "project_funds").eq("is_active", true).maybeSingle(),
+      supabase.from("accounts").select("id").eq("owner_person_id", allocation.person_id).eq("account_type", "investor_funds").eq("is_active", true).maybeSingle(),
+    ]);
+    if (projectFundsResult.error || investorFundsResult.error || !projectFundsResult.data || !investorFundsResult.data) {
+      setSettlementActionError("تعذر تحديد حساب أموال المشروع أو حساب المستثمر. تأكد من وجود حساب نشط واحد لكل طرف.");
+      setCapitalReturnBusy(false);
+      return;
+    }
+    const { error: returnError } = await supabase.rpc("record_and_post_transaction", {
+      p_transaction_type: "withdrawal", p_amount: amount, p_transaction_date: new Date().toISOString(),
+      p_description: "رد جزء من رأس مال المستثمر بعد التسوية المعتمدة", p_project_id: projectId,
+      p_person_id: allocation.person_id, p_from_account_id: projectFundsResult.data.id,
+      p_to_account_id: investorFundsResult.data.id, p_request_id: capitalReturnRequestId,
+    });
+    if (returnError) setSettlementActionError("تعذر رد رأس المال: " + returnError.message);
+    else {
+      setCapitalReturnAllocationId(null);
+      setCapitalReturnAmount("");
+      setCapitalReturnRequestId(null);
+      setSettlementActionError("تم تسجيل رد رأس المال وترحيل قيده المحاسبي.");
+      setSettlementCashRefresh(value => value + 1);
+    }
+    setCapitalReturnBusy(false);
   }
 
   async function reverseInvestorPayout(payment: Record<string, any>) {
@@ -2609,6 +2646,11 @@ export default function App({ organizationId, organizationRole, organizationName
                             <td>{isOwnerEntitlement ? "بعد الإقفال" : remaining.toLocaleString("ar-EG") + " ج.م"}</td>
                             <td className="settlement-actions-cell">
                               {isOwnerEntitlement ? <small className="muted">{isDeveloper ? "لا تُصرف الحصة الإضافية أثناء التسويات الدورية" : "لا يُصرف ربح رأس المال أثناء التسويات الدورية"}</small> : <>
+                                {item.status === "approved" && profile?.role === "owner" && (capitalReturnAllocationId === allocation.id ? <div className="project-form settlement-payout-form">
+                                  <label>مبلغ رد رأس المال</label><input type="number" min="0.01" step="0.01" value={capitalReturnAmount} onChange={e=>setCapitalReturnAmount(e.target.value)} required/>
+                                  <small className="muted">سيتم الرد من حساب أموال المشروع إلى حساب المستثمر. يتحقق النظام من رأس المال المتبقي ورصيد المشروع ويمنع تجاوزهما.</small>
+                                  <div className="form-actions"><button type="button" className="primary" disabled={capitalReturnBusy || !capitalReturnRequestId} onClick={()=>recordInvestorCapitalReturn(allocation,item.project_id)}>{capitalReturnBusy ? "جارٍ تسجيل رد رأس المال..." : "تأكيد رد رأس المال"}</button><button type="button" className="secondary" onClick={()=>{setCapitalReturnAllocationId(null);setCapitalReturnRequestId(null);setCapitalReturnAmount("");}}>إلغاء</button></div>
+                                </div> : <button type="button" className="secondary" onClick={()=>{setCapitalReturnAllocationId(allocation.id);setCapitalReturnAmount("");setCapitalReturnRequestId(crypto.randomUUID());}}>رد رأس مال المستثمر</button>)}
                                 {payments.length > 0 && <details className="settlement-payment-details"><summary>سجل الصرف ({payments.length})</summary>{payments.map((payment:any)=><div className="settlement-payment-row" key={payment.id}><span>{payment.status === "reversed" ? "صرف معكوس" : "صرف منفذ"} · {Number(payment.amount).toLocaleString("ar-EG")} ج.م · {new Date(payment.payment_date).toLocaleDateString("ar-EG")} · {payment.accounts?.account_name || "حساب غير معروف"}{payment.reference_number ? " · مرجع: " + payment.reference_number : ""}{payment.reversal_reason ? " · سبب العكس: " + payment.reversal_reason : ""}</span>{payment.status === "completed" && profile?.role === "owner" && <button type="button" className="secondary" disabled={payoutBusy} onClick={()=>reverseInvestorPayout(payment)}>عكس الصرف</button>}</div>)}</details>}
                                 {item.status === "approved" && profile?.role === "owner" && remaining > 0.01 && (payoutAllocationId === allocation.id ? <div className="project-form settlement-payout-form">
                                   <label>حساب الصرف</label><select value={payoutAccountId} onChange={e=>setPayoutAccountId(e.target.value)} required><option value="">اختر الخزينة أو البنك</option>{settlementCashAccounts.filter(account=>(account.project_id===null || account.project_id===item.project_id) && account.currency==="EGP" && !account.account_name.toLowerCase().includes("test") && account.balance > 0).map(account=><option key={account.id} value={account.id}>{account.account_name} · متاح {account.balance.toLocaleString("ar-EG")} جنيه</option>)}</select>

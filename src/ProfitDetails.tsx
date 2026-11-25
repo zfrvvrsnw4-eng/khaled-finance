@@ -200,7 +200,6 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
           <p>الحصة الإضافية من أرباح المستثمرين: <b>{money(totalDeveloperDue)}</b> · المدفوع: <b>{money(totalDeveloperPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalDeveloperDue-totalDeveloperPaid))}</b></p>
           <p>أصل رأس مال المالك المعاد: <b>{money(ownerCapitalPrincipalReturned)}</b></p>
           <p>ربح رأس مال المالك: <b>{money(totalOwnerCapitalDue)}</b> · المدفوع: <b>{money(totalOwnerCapitalPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalOwnerCapitalDue-totalOwnerCapitalPaid))}</b></p>
-          <p className="muted">النوعان منفصلان محاسبيًا. لا تُجمع حصة المطوّر الإضافية مع ربح رأس ماله في بند واحد.</p>
         </details>
         <details className="panel profit-detail-group" style={{marginTop:16}}>
           <summary><h3>سجل المدفوعات الفعلية</h3></summary>

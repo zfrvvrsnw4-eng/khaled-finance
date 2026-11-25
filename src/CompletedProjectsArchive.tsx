@@ -50,7 +50,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
         ["units", () => supabase!.from("project_units").select("id,unit_code,floor_label,area_m2,unit_type,status,notes").eq("project_id", selectedId).order("unit_code")],
         ["settlements", () => supabase!.from("project_settlements").select("id,period_start,period_end,status,total_project_profit,total_project_loss,notes,approved_at,created_at").eq("project_id", selectedId).order("period_end", { ascending: false })],
         ["closures", () => supabase!.from("project_closures").select("id,closing_date,capital_returned,developer_profit_due,owner_capital_profit_due,notes,final_settlement_id").eq("project_id", selectedId)],
-        ["capital", () => supabase!.from("project_owner_capital_movements").select("id,movement_type,amount,signed_amount,effective_date,description,created_at").eq("project_id", selectedId).order("effective_date", { ascending: false })],
+        ["capital", () => supabase!.from("project_owner_capital_movements").select("id,movement_type,amount,signed_amount,effective_date,description,journal_entry_id,reversal_of_movement_id,created_at").eq("project_id", selectedId).order("effective_date", { ascending: false })],
         ["losses", () => supabase!.from("party_loss_ledger").select("id,party_type,person_id,entry_type,amount,description,created_at,people(full_name)").eq("project_id", selectedId).order("created_at", { ascending: false })],
       ] as const;
       const results = await Promise.all(specs.map(async ([key, run]) => [key, await run()] as const));
@@ -76,14 +76,16 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
       }
       const transactionIds = (next.transactions || []).map((r: Row) => r.id);
       const reversalEntryIds = (next.transactions || []).map((r: Row) => r.reversal_journal_entry_id).filter(Boolean);
-      if (transactionIds.length || reversalEntryIds.length) {
-        const [linkedEntries, reversalEntries] = await Promise.all([
+      const capitalEntryIds = (next.capital || []).map((r: Row) => r.journal_entry_id).filter(Boolean);
+      const relatedEntryIds = [...new Set([...reversalEntryIds, ...capitalEntryIds])];
+      if (transactionIds.length || relatedEntryIds.length) {
+        const [linkedEntries, relatedEntries] = await Promise.all([
           transactionIds.length ? supabase!.from("journal_entries").select("id,entry_number,entry_date,description,status,transaction_id").in("transaction_id", transactionIds).order("entry_date", { ascending: false }) : Promise.resolve({data:[],error:null}),
-          reversalEntryIds.length ? supabase!.from("journal_entries").select("id,entry_number,entry_date,description,status,transaction_id").in("id", reversalEntryIds).order("entry_date", { ascending: false }) : Promise.resolve({data:[],error:null}),
+          relatedEntryIds.length ? supabase!.from("journal_entries").select("id,entry_number,entry_date,description,status,transaction_id").in("id", relatedEntryIds).order("entry_date", { ascending: false }) : Promise.resolve({data:[],error:null}),
         ]);
         if (linkedEntries.error) setError("تعذر تحميل قيود اليومية: " + linkedEntries.error.message);
-        if (reversalEntries.error) setError("تعذر تحميل قيود العكس: " + reversalEntries.error.message);
-        const entries = [...(linkedEntries.data || []), ...(reversalEntries.data || [])];
+        if (relatedEntries.error) setError("تعذر تحميل قيود رأس المال أو قيود العكس: " + relatedEntries.error.message);
+        const entries = [...(linkedEntries.data || []), ...(relatedEntries.data || [])];
         next.journalEntries = Array.from(new Map(entries.map((entry: Row) => [entry.id, entry])).values());
         const entryIds = next.journalEntries.map((entry: Row) => entry.id);
         if (entryIds.length) {

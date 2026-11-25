@@ -159,8 +159,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
     <div className="panel-head"><div><h3>تفاصيل الأرباح ورؤوس الأموال</h3><p>كشف موحد لكل مشروع منتهٍ، مع فصل أصل رأس المال عن الأرباح والمدفوعات المثبتة</p></div><span className="status-ok">{projects.length} مشروع</span></div>
     {error && <p className="error">{error}</p>}
     {!projects.length ? <p className="muted">لا توجد مشروعات مقفلة بعد. ستظهر تفاصيل كل مشروع هنا بعد إتمام الإقفال النهائي.</p> : <>
-      <label>اختر المشروع</label>
-      <select value={selectedId} onChange={e => setSelectedId(e.target.value)}>{projects.map(p => <option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
+      {!selectedId ? <div className="project-list">{projects.map(p => <button type="button" className="project-row workspace-project-card" key={p.id} onClick={() => setSelectedId(p.id)}><span className="empty-icon">↗</span><span className="person-details"><b>{p.project_name}</b><small className="muted">مشروع منتهٍ · فتح تفاصيل الأرباح</small></span><span>فتح التفاصيل ←</span></button>)}</div> : <><div className="form-actions"><button type="button" className="secondary" onClick={() => setSelectedId("")}>← رجوع لقائمة المشروعات</button><b>{project?.project_name || ""}</b></div>
       {project && <div className="stats-grid" style={{ marginTop: 16 }}>
         <div className="stat-card"><span>رأس المال المسجل للمستثمرين</span><b>{money(totalCapital)}</b></div>
         <div className="stat-card"><span>رأس المال المعاد فعليًا للمستثمرين</span><b>{money(totalCapitalReturned)}</b></div>
@@ -220,6 +219,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
           {capitalTransactions.some(t => t.transaction_type === "withdrawal") ? <div className="activity-list">{capitalTransactions.filter(t => t.transaction_type === "withdrawal").map(t => <article className="activity-item" key={t.id}><div><b>رد رأس مال مستثمر · {t.status}</b><p>{date(t.transaction_date)} · {t.description || "بدون بيان"}</p></div><strong>{money(t.amount)}</strong></article>)}</div> : <p className="muted">لا توجد حركات رد رأس مال للمستثمرين مسجلة.</p>}
           <p className="muted">رأس المال المسجل في لقطة الاتفاقية ليس إثباتًا بأنه رُدّ. إثبات الرد هنا يعتمد على حركة سحب نشطة وقيدها المحاسبي، وليس على إنشاء التسوية وحده.</p>
         </div>
+      </>}
       </>}
     </>}
   </section>;

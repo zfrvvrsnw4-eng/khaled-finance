@@ -2042,20 +2042,20 @@ export default function App({ organizationId, organizationRole, organizationName
     setClosurePreview(null);
     setClosureError("");
     try {
-      const [transactionsResult, ownerMovementsResult, allocationsResult] = await Promise.all([
+      const [transactionsResult, ownerMovementsResult, allocationsResult, settlementsResult] = await Promise.all([
         supabase.from("transactions").select("person_id,transaction_type,amount,status,transaction_date")
           .eq("project_id", projectId).eq("status", "active")
-          .in("transaction_type", ["investment", "withdrawal"])
-          .lte("transaction_date", closureDate + "T23:59:59"),
+          .in("transaction_type", ["investment", "withdrawal"]),
         supabase.from("project_owner_capital_movements").select("signed_amount,effective_date")
           .eq("project_id", projectId).lte("effective_date", closureDate),
         supabase.from("settlement_allocations")
           .select("id,person_id,party_type,net_payable,project_settlements!inner(project_id,status,period_end)")
           .eq("project_settlements.project_id", projectId)
-          .eq("project_settlements.status", "approved")
-          .lte("project_settlements.period_end", closureDate),
+          .eq("project_settlements.status", "approved"),
+        supabase.from("project_settlements").select("id,status,period_end")
+          .eq("project_id", projectId),
       ]);
-      const failed = transactionsResult.error || ownerMovementsResult.error || allocationsResult.error;
+      const failed = transactionsResult.error || ownerMovementsResult.error || allocationsResult.error || settlementsResult.error;
       if (failed) throw failed;
       const capitalByPerson = new Map<string, number>();
       for (const row of transactionsResult.data ?? []) {
@@ -2063,6 +2063,7 @@ export default function App({ organizationId, organizationRole, organizationName
         const signed = Number(row.amount || 0) * (row.transaction_type === "investment" ? 1 : -1);
         capitalByPerson.set(row.person_id, (capitalByPerson.get(row.person_id) || 0) + signed);
       }
+      const futureCapitalTransactions = (transactionsResult.data ?? []).filter(row => String(row.transaction_date || "").slice(0, 10) > closureDate).length;
       const capitalLines = [...capitalByPerson.entries()].map(([personId, amount]) => ({
         personId,
         name: String(people.find(person => String(person.id) === personId)?.full_name || "مستثمر غير معروف"),
@@ -2139,6 +2140,9 @@ export default function App({ organizationId, organizationRole, organizationName
         projectCashReconciles: Math.abs(projectCashBalance - totalCashOutflow) <= 0.01,
         projectFundsNotOverfunded: projectFundsBalance <= investorPrincipal + Math.max(ownerCapital, 0) + 0.01,
         capitalBalancesValid: !capitalLines.some(item => item.amount < -0.01) && ownerCapital >= -0.01,
+        noFutureCapitalTransactions: futureCapitalTransactions === 0,
+        noDraftSettlements: !(settlementsResult.data ?? []).some(row => row.status === "draft"),
+        noApprovedSettlementsAfterDate: !(settlementsResult.data ?? []).some(row => row.status === "approved" && String(row.period_end || "") > closureDate),
         generatedAt: new Date().toISOString(),
       });
       if (capitalLines.some(item => item.amount < -0.01) || ownerCapital < -0.01) {
@@ -2740,7 +2744,7 @@ export default function App({ organizationId, organizationRole, organizationName
   {!closurePreview.projectFundsNotOverfunded && <p className="error">رصيد أموال المشروع أكبر من رأس المال المطلوب رده؛ يلزم تسوية الفرق قبل الإقفال.</p>}
   <small className="muted">وقت إعداد المعاينة: {new Date(closurePreview.generatedAt).toLocaleString("ar-EG")} · المعاينة لا تنشئ معاملات أو قيودًا ولا تحجز رصيدًا.</small>
 </section>}
-<label>ملاحظات الإقفال (اختياري)</label><textarea rows={2} value={closureNotes} onChange={e=>setClosureNotes(e.target.value)}/>{closureError && <p className="error">{closureError}</p>}<div className="form-actions"><button className="primary" type="submit" disabled={closureBusy || !project.closure_cash_account_id || !closurePreview || closurePreview.projectId !== project.id || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate || !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid}>{closureBusy?"جارٍ تنفيذ الإقفال والصرف...":"تأكيد الصرف المحاسبي وإقفال المشروع"}</button><button type="button" className="secondary" onClick={()=>{setClosingProjectId(null);setClosureError("");setClosureRequestId(null);}}>إلغاء</button></div></form>}</div>{profile?.role==="owner" && project.status==="active" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" onClick={()=>{setClosingProjectId(closingProjectId===project.id?null:project.id);setClosureSettlementId("");setClosureDate(formatLocalDateInput());setClosureError("");setClosurePreview(null);setClosureRequestId(crypto.randomUUID());}}>بدء إجراءات الإقفال النهائي</button>}{profile?.role==="owner" && <button type="button" className="secondary" disabled={deletingProjectId === project.id || project.status==="completed"} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الإيقاف..." : "إيقاف المشروع"}</button>}</article>)}</div>}
+<label>ملاحظات الإقفال (اختياري)</label><textarea rows={2} value={closureNotes} onChange={e=>setClosureNotes(e.target.value)}/>{closureError && <p className="error">{closureError}</p>}<div className="form-actions"><button className="primary" type="submit" disabled={closureBusy || !project.closure_cash_account_id || !closurePreview || closurePreview.projectId !== project.id || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate || !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid || !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate}>{closureBusy?"جارٍ تنفيذ الإقفال والصرف...":"تأكيد الصرف المحاسبي وإقفال المشروع"}</button><button type="button" className="secondary" onClick={()=>{setClosingProjectId(null);setClosureError("");setClosureRequestId(null);}}>إلغاء</button></div></form>}</div>{profile?.role==="owner" && project.status==="active" && !project.project_name.toLowerCase().includes("test") && !project.project_name.includes("تجريب") && <button type="button" className="secondary" onClick={()=>{setClosingProjectId(closingProjectId===project.id?null:project.id);setClosureSettlementId("");setClosureDate(formatLocalDateInput());setClosureError("");setClosurePreview(null);setClosureRequestId(crypto.randomUUID());}}>بدء إجراءات الإقفال النهائي</button>}{profile?.role==="owner" && <button type="button" className="secondary" disabled={deletingProjectId === project.id || project.status==="completed"} onClick={()=>deleteProject(project.id, project.project_name)}>{deletingProjectId === project.id ? "جارٍ الإيقاف..." : "إيقاف المشروع"}</button>}</article>)}</div>}
         </section> : section === "realEstate" ? <section className="panel">
           <div className="panel-head"><div><h3>إدارة الوحدات والمبيعات العقارية</h3><p>سجل الأرض والبناء والمصروفات، وأضف كل شقة وتابع بيعها والتحصيلات حتى إقفال المشروع.</p></div></div>
           <div className="project-form">

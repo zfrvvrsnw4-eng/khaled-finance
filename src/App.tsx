@@ -1776,6 +1776,39 @@ export default function App({ organizationId, organizationRole, organizationName
     setOwnerCapitalActionBusy(false);
   }
 
+  async function returnOwnerCapitalInFull(projectId: string) {
+    if (!supabase || profile?.role !== "owner" || ownerCapitalActionBusy) return;
+    const availableOwnerCapital = ownerCapitalMovements
+      .filter(movement => movement.effective_date <= formatLocalDateInput())
+      .reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0);
+    if (!Number.isFinite(availableOwnerCapital) || availableOwnerCapital <= 0.01) {
+      setOwnerCapitalError("لا يوجد رصيد موجب متاح لرد رأس مال المالك.");
+      return;
+    }
+    const confirmed = window.confirm(`تأكيد رد كامل رأس مال المالك بقيمة ${availableOwnerCapital.toLocaleString("ar-EG")} جنيه؟ سيتم تسجيل حركة سحب وقيدها محاسبيًا.`);
+    if (!confirmed) return;
+    setOwnerCapitalActionBusy(true);
+    setOwnerCapitalError("");
+    const requestId = crypto.randomUUID();
+    const { error: movementError } = await supabase.rpc("record_project_owner_capital_movement", {
+      p_project_id: projectId,
+      p_movement_type: "withdrawal",
+      p_amount: Number(availableOwnerCapital.toFixed(2)),
+      p_effective_date: formatLocalDateInput(),
+      p_description: "رد رأس مال المالك بالكامل",
+      p_request_id: requestId,
+    });
+    if (movementError) {
+      setOwnerCapitalError("تعذر رد رأس مال المالك: " + movementError.message);
+    } else {
+      setOwnerCapitalMovementAmount("");
+      setOwnerCapitalMovementDescription("");
+      setOwnerCapitalRequestId(crypto.randomUUID());
+      setOwnerCapitalRefresh(v => v + 1);
+    }
+    setOwnerCapitalActionBusy(false);
+  }
+
   async function recordOwnerCapitalMovement(event: FormEvent, projectId: string) {
     event.preventDefault();
     if (!supabase || !ownerCapitalRequestId) return;
@@ -2395,7 +2428,7 @@ export default function App({ organizationId, organizationRole, organizationName
     {ownerCapitalInvestorBreakdown.length === 0 ? <p className="muted">لا يوجد مستثمرون بأرصدة موجبة واتفاقيات سارية حاليًا.</p> : ownerCapitalInvestorBreakdown.map(investor => <div className="status-row" key={investor.person_id}><span><b>{investor.full_name}</b><small className="muted">رأس المال: {investor.capital.toLocaleString("ar-EG")} جنيه · من إجمالي رأس مال المشروع: {investor.capital_pct.toLocaleString("ar-EG", {maximumFractionDigits:4})}% · من أرباح المشروع: {investor.profit_allocation_pct.toLocaleString("ar-EG", {maximumFractionDigits:4})}% · حصة المطوّر من ربحه: {investor.developer_profit_pct}%</small></span></div>)}
   </div>
   {ownerCapitalInvestorCapital + ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) > 0 && <div className="status-row"><span>نسبة رأس مال المالك الحالية (للمراجعة)</span><b>{(ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0) / (ownerCapitalInvestorCapital + ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0)) * 100).toLocaleString("ar-EG", { maximumFractionDigits: 4 })}%</b></div>}{ownerCapitalUnassignedInvestorCapital>0.01 && <p className="error">يوجد {ownerCapitalUnassignedInvestorCapital.toLocaleString("ar-EG")} جنيه رأس مال فعلي دون اتفاق سارٍ يغطي الفترة؛ لن تُجهز التسوية حتى ربطه باتفاق.</p>}{ownerCapitalNegativeInvestorCount>0 && <p className="error">يوجد مستثمرون بأرصدة رأس مال سالبة؛ راجع حركات الاستثمار والسحب قبل التسوية.</p>}
-  {profile?.role === "owner" && project.status === "active" && project.owner_capital_basis_confirmed && (() => { const availableOwnerCapital = ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0); return availableOwnerCapital > 0.01 ? <div className="form-actions"><button type="button" className="secondary" disabled={ownerCapitalActionBusy || !ownerCapitalHasFundsAccount} onClick={() => { setOwnerCapitalMovementType("withdrawal"); setOwnerCapitalMovementAmount(availableOwnerCapital.toFixed(2)); setOwnerCapitalMovementDate(formatLocalDateInput()); setOwnerCapitalMovementDescription("رد رأس مال المالك"); setOwnerCapitalRequestId(crypto.randomUUID()); setOwnerCapitalError(""); }}>رد رأس مال المالك بالكامل · {availableOwnerCapital.toLocaleString("ar-EG")} جنيه</button></div> : null; })()}\n  <small className="muted">النسبة الحالية للمراجعة؛ وتستخدم التسوية نسبة رأس المال المحسوبة حتى تاريخ نهاية الفترة، وتحفظها في لقطة مستقلة لا تتغير بعد اعتماد التسوية.</small>
+  {profile?.role === "owner" && project.status === "active" && project.owner_capital_basis_confirmed && (() => { const availableOwnerCapital = ownerCapitalMovements.filter(movement => movement.effective_date <= formatLocalDateInput()).reduce((sum, movement) => sum + Number(movement.signed_amount || 0), 0); return availableOwnerCapital > 0.01 ? <div className="form-actions"><button type="button" className="secondary" disabled={ownerCapitalActionBusy || !ownerCapitalHasFundsAccount} onClick={() => returnOwnerCapitalInFull(project.id)}>رد رأس مال المالك بالكامل · {availableOwnerCapital.toLocaleString("ar-EG")} جنيه</button></div> : null; })()}\n  <small className="muted">النسبة الحالية للمراجعة؛ وتستخدم التسوية نسبة رأس المال المحسوبة حتى تاريخ نهاية الفترة، وتحفظها في لقطة مستقلة لا تتغير بعد اعتماد التسوية.</small>
   {!ownerCapitalHasFundsAccount && <div><p className="muted">لا يوجد حساب أموال مشروع نشط. يلزم إنشاؤه قبل تسجيل مساهمة مالية.</p><button type="button" className="secondary" disabled={ownerCapitalActionBusy} onClick={() => createProjectFundsAccount(project.id, project.project_name)}>إنشاء حساب أموال المشروع</button></div>}
   {!project.owner_capital_basis_confirmed ? <form onSubmit={e => confirmOwnerCapitalBasis(e, project)}>
     <b>تأكيد رصيد المالك الافتتاحي</b>

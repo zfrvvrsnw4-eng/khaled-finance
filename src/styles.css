@@ -183,3 +183,18 @@
   .compact-mode .project-form>label{margin-top:3px}
   .compact-mode .settlement-details-panel{padding:9px}
 }
+
+
+/* Keep compact typography comfortably readable, including on small phones. */
+.compact-mode .stats-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.compact-mode .project-form>label{font-size:11px}
+.compact-mode .project-row p{font-size:11px}
+.compact-mode .status-row,.compact-mode .status-row .muted{font-size:11px}
+.compact-mode .settlement-table{font-size:11px}
+.compact-mode .settlement-details-heading span{font-size:11px}
+@media(max-width:700px){
+  .compact-mode .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .compact-mode .project-form>label{font-size:11px}
+  .compact-mode .project-row p{font-size:11px}
+  .compact-mode .status-row,.compact-mode .status-row .muted{font-size:11px}
+}

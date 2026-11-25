@@ -437,3 +437,68 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+
+
+/* Project setup guide: compact step cards, not a long vertical checklist */
+.workflow-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+.workflow-guide > b {
+  grid-column: 1 / -1;
+  font-size: 1.05rem;
+  margin-bottom: 2px;
+}
+.workflow-guide > .status-row {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface-subtle, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+}
+.workflow-guide > .status-row > span {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.workflow-guide > .status-row > span > b {
+  font-size: .92rem;
+}
+.workflow-guide > .status-row small {
+  line-height: 1.45;
+}
+.workflow-guide > .status-row > button {
+  align-self: flex-start;
+  min-width: 92px;
+}
+.workflow-guide .workflow-note {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--muted, #64748b);
+  font-size: .82rem;
+}
+@media (max-width: 900px) {
+  .workflow-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .workflow-guide { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .workflow-guide > .status-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 10px;
+  }
+  .workflow-guide > .status-row > button { align-self: center; }
+}

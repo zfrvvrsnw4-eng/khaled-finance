@@ -1060,18 +1060,29 @@ export default function App({ organizationId, organizationRole, organizationName
     let active = true;
     setJournalLoading(true);
     setJournalError("");
-    supabase.from("journal_entries")
-      .select("*, journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts!tenant_journal_lines_account_id_fkey(account_name,account_type))")
-      .not("description","ilike","%test%")
-      .not("description","ilike","%تجريب%")
-      .order("entry_date", { ascending: false })
-      .limit(200)
-      .then(({ data, error: queryError }) => {
-        if (!active) return;
-        if (queryError) setJournalError("تعذر تحميل قيود اليومية: " + queryError.message);
-        else setJournalEntries(data ?? []);
-        setJournalLoading(false);
-      });
+    Promise.all([
+      supabase.from("journal_entries")
+        .select("*, transactions!journal_entries_transaction_id_fkey(project_id,description), journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts!tenant_journal_lines_account_id_fkey(account_name,account_type))")
+        .not("description","ilike","%test%")
+        .not("description","ilike","%تجريب%")
+        .order("entry_date", { ascending: false })
+        .limit(200),
+      supabase.from("projects").select("id,project_name")
+        .not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%"),
+    ]).then(([entriesResult, projectsResult]) => {
+      if (!active) return;
+      if (entriesResult.error || projectsResult.error) {
+        setJournalError("تعذر تحميل قيود اليومية: " + (entriesResult.error?.message || projectsResult.error?.message));
+      } else {
+        const visibleProjectIds = new Set((projectsResult.data ?? []).map(project => String(project.id)));
+        setJournalEntries((entriesResult.data ?? []).filter((entry:any) => {
+          const transaction = Array.isArray(entry.transactions) ? entry.transactions[0] : entry.transactions;
+          return !isTestLabel(entry.description) && !isTestLabel(transaction?.description) &&
+            (!transaction?.project_id || visibleProjectIds.has(String(transaction.project_id)));
+        }));
+      }
+      setJournalLoading(false);
+    });
     return () => { active = false; };
   }, [section, session]);
 

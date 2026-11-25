@@ -93,6 +93,8 @@ Run only in a disposable test project with a fully documented opening balance.
 | CLOSE-10 | Confirm project close | Project enters completed/archive only after the owner confirms; archive view shows final reconciliation and payout evidence. |
 | CLOSE-11 | Close a project whose investor/owner principal is held in the selected cash/bank account while project_funds is zero or partially funded | The closure RPC transfers only the shortfall from the selected cash/bank account into project_funds, then performs validated principal returns. The full operation is atomic, project_funds ends at zero, and cash remaining equals owner/developer profit obligations. |
 
+**Current UI gap:** the owner receives one explicit confirmation for the atomic payout-and-close operation, but the screen does not yet show a complete per-person payout preview before that confirmation. Treat this as not passed until a per-person breakdown (principal, profit, developer share, owner-capital profit, cash source, and remaining amount) is displayed and reconciled against the database preview. The final execution must remain one atomic RPC; do not split payouts and closure into separate commits.
+
 ## F. Financial reports and data exports
 
 - Trial balance debits and credits match.

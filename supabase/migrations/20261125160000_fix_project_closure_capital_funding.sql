@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Fix automatic closure funding: route principal returns through the selected project cash/bank account.
 -- The capital withdrawal routines require project_funds as their source.
 -- Fund only any shortfall from the selected cash/bank account, inside the same atomic closure transaction.
@@ -301,4 +303,4 @@ BEGIN
 END;
 $function$;
 
-
+COMMIT;

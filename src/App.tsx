@@ -2048,7 +2048,7 @@ export default function App({ organizationId, organizationRole, organizationName
         supabase.from("project_owner_capital_movements").select("signed_amount,effective_date")
           .eq("project_id", projectId).lte("effective_date", closureDate),
         supabase.from("settlement_allocations")
-          .select("id,person_id,party_type,net_payable,project_settlements!inner(project_id,status,period_end)")
+          .select("id,person_id,party_type,net_payable,developer_profit_share,project_settlements!inner(project_id,status,period_end)")
           .eq("project_settlements.project_id", projectId)
           .eq("project_settlements.status", "approved"),
         supabase.from("project_settlements").select("id,status,period_start,period_end")
@@ -2150,6 +2150,7 @@ export default function App({ organizationId, organizationRole, organizationName
         paidByAllocation.set(payment.allocation_id, (paidByAllocation.get(payment.allocation_id) || 0) + Number(payment.amount || 0));
       }
       const investorProfitByPerson = new Map<string, number>();
+      const developerShareByInvestor = new Map<string, number>();
       let developerDue = 0;
       let ownerCapitalProfitDue = 0;
       for (const allocation of allocations) {
@@ -2158,12 +2159,21 @@ export default function App({ organizationId, organizationRole, organizationName
         if (allocation.party_type === "investor") {
           const personId = String(allocation.person_id || "unknown");
           investorProfitByPerson.set(personId, (investorProfitByPerson.get(personId) || 0) + remaining);
+          const developerShare = Number(allocation.developer_profit_share || 0);
+          developerShareByInvestor.set(personId, (developerShareByInvestor.get(personId) || 0) + developerShare);
         } else if (allocation.party_type === "owner" || allocation.party_type === "developer") {
           developerDue += net;
         } else if (allocation.party_type === "owner_capital") {
           ownerCapitalProfitDue += net;
         }
       }
+      const developerShareLines = [...developerShareByInvestor.entries()].map(([personId, amount]) => ({
+        personId,
+        name: String(people.find(person => String(person.id) === personId)?.full_name || "مستثمر"),
+        amount: Math.round(amount * 100) / 100,
+      })).filter(item => item.amount > 0.01);
+      const developerShareLinesTotal = Math.round(developerShareLines.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
+      const developerAllocationMatchesInvestorShares = Math.abs(developerShareLinesTotal - developerDue) <= 0.01;
       const investorProfitLines = [...investorProfitByPerson.entries()].map(([personId, amount]) => ({
         personId,
         name: String(people.find(person => String(person.id) === personId)?.full_name || "مستثمر"),
@@ -2196,7 +2206,7 @@ export default function App({ organizationId, organizationRole, organizationName
         projectId, settlementId: closureSettlementId, closingDate: closureDate,
         cashAccountName: cashAccount.account_name, cashAccountBalance: Number(cashAccount.balance || 0),
         projectCashBalance, capitalLines, investorPrincipal, ownerCapital, investorProfitLines,
-        investorProfitDue, developerDue: developerAmount, ownerCapitalProfitDue: ownerCapitalProfitAmount,
+        developerShareLines, developerAllocationMatchesInvestorShares, investorProfitDue, developerDue: developerAmount, ownerCapitalProfitDue: ownerCapitalProfitAmount,
         projectFundsBalance, principalFundingShortfall, totalCashOutflow,
         cashSufficient: Number(cashAccount.balance || 0) + 0.01 >= totalCashOutflow,
         projectCashReconciles: Math.abs(projectCashBalance - totalCashOutflow) <= 0.01,
@@ -2243,6 +2253,7 @@ export default function App({ organizationId, organizationRole, organizationName
         !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate ||
         !closurePreview.noUnassignedCapitalTransactions || !closurePreview.noOpenUnits || !closurePreview.noOutstandingUnitSales ||
         !closurePreview.noActiveAgreementsAfterDate || !closurePreview.selectedFinalSettlementValid || !closurePreview.noUnrecoveredLosses || !closurePreview.hasFinalOwnerCapitalSnapshot ||
+        !closurePreview.developerAllocationMatchesInvestorShares ||
         !closurePreview.noOverlappingSettlements || !closurePreview.noUnsettledIncomeExpenses ||
         Date.now() - new Date(closurePreview.generatedAt).getTime() > 120000) {
       setClosureError("أعد معاينة المستحقات؛ لا يمكن الإقفال قبل اكتمال كشف صالح ومطابق للأرصدة الحالية.");
@@ -2813,6 +2824,8 @@ export default function App({ organizationId, organizationRole, organizationName
   <div className="status-row"><span>أرباح المستثمرين المتبقية</span><b>{Number(closurePreview.investorProfitDue).toLocaleString("ar-EG")} ج.م</b></div>
   {closurePreview.investorProfitLines.map((line:any)=><div className="status-row" key={line.personId}><span>{line.name} · ربح متبقٍ</span><b>{Number(line.amount).toLocaleString("ar-EG")} ج.م</b></div>)}
   <div className="status-row"><span>حصة المطوّر الإضافية المتراكمة</span><b>{Number(closurePreview.developerDue).toLocaleString("ar-EG")} ج.م</b></div>
+  {closurePreview.developerShareLines.map((line:any)=><div className="status-row" key={"developer-"+line.personId}><span>{line.name} · حصة المطوّر من ربحه</span><b>{Number(line.amount).toLocaleString("ar-EG")} ج.م</b></div>)}
+  {!closurePreview.developerAllocationMatchesInvestorShares && <p className="error">إجمالي حصة المطوّر لا يطابق مجموع حصته المحسوبة من أرباح المستثمرين؛ أوقفنا الإقفال لحين مراجعة التسوية.</p>}
   <div className="status-row"><span>ربح رأس مال المالك</span><b>{Number(closurePreview.ownerCapitalProfitDue).toLocaleString("ar-EG")} ج.م</b></div>
   <div className="status-row"><span>الرصيد الحالي بحساب أموال المشروع</span><b>{Number(closurePreview.projectFundsBalance).toLocaleString("ar-EG")} ج.م</b></div>
   <div className="status-row"><span>العجز الذي سيُنقل من الخزينة إلى أموال المشروع</span><b>{Number(closurePreview.principalFundingShortfall).toLocaleString("ar-EG")} ج.م</b></div>

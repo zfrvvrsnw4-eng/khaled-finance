@@ -1,27 +1,33 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../types/commercial-database.types";
 
-const DEVELOPMENT_PROJECT_REF = "buvaukrdvsxvfynwyoku";
-const DEVELOPMENT_SUPABASE_URL = "https://buvaukrdvsxvfynwyoku.supabase.co";
-// This is the public anon browser key. Database RLS—not key secrecy—is the security boundary.
-const DEVELOPMENT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1dmF1a3JkdnN4dmZ5bnd5b2t1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NDIzMDEsImV4cCI6MjExMTAxODMwMX0._Pt3amQ-okrYzwQTTY-57qREb0quN6IsxNeYjroq2_A";
-
-// Commercial v2 is intentionally pinned to the isolated development project.
-// Ignore host-provided VITE_* overrides: a stale Pages/Vercel variable must never
- // redirect this preview to another Supabase project or disable its safe client.
-const supabaseUrl = DEVELOPMENT_SUPABASE_URL;
-const supabaseKey = DEVELOPMENT_SUPABASE_ANON_KEY;
+// Environment-specific values are injected by the Pages build configuration.
+// Preview must use the isolated Development project; Production must use Production.
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() ?? "";
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ?? "";
+const expectedProjectRef = import.meta.env.VITE_SUPABASE_PROJECT_REF?.trim() ?? "";
 
 function resolveProjectRef(url: string) {
   try {
-    return new URL(url).hostname.split(".")[0];
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "supabase.co" && !parsed.hostname.endsWith(".supabase.co")) {
+      return "";
+    }
+    return parsed.hostname.split(".")[0];
   } catch {
     return "";
   }
 }
 
-export const isCommercialDevProject = resolveProjectRef(supabaseUrl) === DEVELOPMENT_PROJECT_REF;
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
+const actualProjectRef = resolveProjectRef(supabaseUrl);
+export const isCommercialDevProject = actualProjectRef === "buvaukrdvsxvfynwyoku";
+export const isSupabaseConfigured = Boolean(
+  supabaseUrl &&
+  supabaseKey &&
+  expectedProjectRef &&
+  actualProjectRef &&
+  actualProjectRef === expectedProjectRef
+);
 
 let activeOrganizationId: string | null = null;
 
@@ -36,7 +42,8 @@ const organizationScopedFetch: typeof fetch = async (input, init) => {
   else headers.delete("x-organization-id");
   return fetch(input, { ...init, headers });
 };
-// Defense in depth: fail closed if the pinned URL ever changes unexpectedly.
-export const supabase = isSupabaseConfigured && isCommercialDevProject
+
+// Fail closed if URL, key, or explicitly expected project ref is missing/mismatched.
+export const supabase = isSupabaseConfigured
   ? createClient<Database>(supabaseUrl, supabaseKey, { global: { fetch: organizationScopedFetch } })
   : null;

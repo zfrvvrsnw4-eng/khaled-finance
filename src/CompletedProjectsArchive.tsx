@@ -10,7 +10,7 @@ const date = (value: unknown) => value ? new Date(String(value)).toLocaleDateStr
 function Group({ title, rows, render }: { title: string; rows: Row[]; render: (row: Row) => string }) {
   return <section className="panel" style={{ marginTop: 16 }}>
     <div className="panel-head"><div><h3>{title}</h3><p>{rows.length} سجل محفوظ</p></div></div>
-    {rows.length ? <div className="activity-list">{rows.map((row, index) => <article className="activity-item" key={row.id || index}><div><b>{render(row)}</b><p>{row.description || row.notes || row.status || "—"} · {date(row.transaction_date || row.cost_date || row.entry_date || row.effective_date || row.refund_date || row.due_date || row.created_at || row.payment_date || row.receipt_date || row.closing_date || row.agreement_date)}</p></div><strong>{row.amount != null ? money(row.amount) : row.total_project_profit != null ? money(row.total_project_profit) : ""}</strong></article>)}</div> : <p className="muted">لا توجد سجلات في هذا القسم.</p>}
+    {rows.length ? <div className="activity-list">{rows.map((row, index) => <article className="activity-item" key={row.id || index}><div><b>{render(row)}</b><p>{row.description || row.notes || row.status || "—"} · {date(row.transaction_date || row.cost_date || row.entry_date || row.effective_date || row.refund_date || row.due_date || row.payment_date || row.receipt_date || row.closing_date || row.agreement_date || row.created_at)}</p></div><strong>{row.amount != null ? money(row.amount) : row.total_project_profit != null ? money(row.total_project_profit) : ""}</strong></article>)}</div> : <p className="muted">لا توجد سجلات في هذا القسم.</p>}
   </section>;
 }
 

@@ -14,6 +14,10 @@ type AppProps = { organizationId: string; organizationRole: string; organization
 type Section = "home" | "projects" | "completedArchive" | "profitDetails" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
+function visibleTransactions(rows: any[], visibleProjects: any[]) {
+  const visibleProjectIds = new Set(visibleProjects.map(project => String(project.id)));
+  return rows.filter(row => !isTestLabel(row.description) && (!row.project_id || visibleProjectIds.has(String(row.project_id))));
+}
 
 function formatLocalDateInput(date: Date = new Date()) {
   const year = date.getFullYear();
@@ -475,7 +479,7 @@ export default function App({ organizationId, organizationRole, organizationName
       const [projectResult, peopleResult, transactionResult] = await Promise.all([
         supabase.from("projects").select("id,status").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%"),
         supabase.from("people").select("id", { count: "exact", head: true }).eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%"),
-        supabase.from("transactions").select("id,transaction_type,amount,transaction_date,description,status").eq("status", "active").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(30),
+        supabase.from("transactions").select("id,project_id,transaction_type,amount,transaction_date,description,status").eq("status", "active").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(30),
       ]);
       if (!active) return;
       if (projectResult.error || peopleResult.error || transactionResult.error) {
@@ -502,7 +506,7 @@ export default function App({ organizationId, organizationRole, organizationName
         expenses: totals.reduce((sum, item) => sum + item.expenses, 0),
         net: totals.reduce((sum, item) => sum + item.net, 0),
       });
-      setDashboardTransactions((transactionResult.data ?? []).filter(row => !isTestLabel(row.description)).slice(0, 6));
+      setDashboardTransactions(visibleTransactions(transactionResult.data ?? [], projectList).slice(0, 6));
       setDashboardLoading(false);
     })().catch(error => {
       if (active) {
@@ -969,15 +973,15 @@ export default function App({ organizationId, organizationRole, organizationName
     Promise.all([
       supabase.from("agreements").select("*").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, profit_distribution_method, loss_distribution_method").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
-      supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
+      supabase.from("people").select("id, full_name, is_active").not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
     ]).then(([ar, pr, pe]) => {
       if (!active) return;
       if (ar.error) setAgreementsError("تعذر تحميل الاتفاقيات: " + ar.error.message);
-      else setAgreements((ar.data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name) && !isTestLabel(item.people?.full_name)));
+      else { const visibleProjectIds = new Set((pr.data ?? []).map((item:any) => String(item.id))); const visiblePersonIds = new Set((pe.data ?? []).map((item:any) => String(item.id))); setAgreements((ar.data ?? []).filter((item:any) => visibleProjectIds.has(String(item.project_id)) && visiblePersonIds.has(String(item.person_id)))); }
       if (pr.error) setProjectsError("تعذر تحميل المشروعات: " + pr.error.message);
       else setProjects((pr.data ?? []).map(p => ({ id: p.id, project_name: p.project_name, description: null, profit_distribution_method: p.profit_distribution_method, loss_distribution_method: p.loss_distribution_method })));
       if (pe.error) setPeopleError("تعذر تحميل المستثمرين: " + pe.error.message);
-      else setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
+      else setPeople((pe.data ?? []).filter((person:any) => person.is_active !== false) as Array<Record<string, unknown>>);
       setAgreementsLoading(false);
     });
     return () => { active = false; };
@@ -1084,7 +1088,7 @@ export default function App({ organizationId, organizationRole, organizationName
     ]).then(([tr, ar, pr, pe]) => {
       if (!active) return;
       if (tr.error) setTransactionsError("تعذر تحميل الحركات المالية: " + tr.error.message);
-      else setTransactions((tr.data ?? []).filter(item => !isTestLabel(item.description)));
+      else setTransactions(visibleTransactions(tr.data ?? [], pr.data ?? []));
       if (!ar.error) setAccounts(ar.data ?? []);
       if (!pr.error) setProjects(pr.data ?? []);
       if (!pe.error) setPeople((pe.data ?? []) as Array<Record<string, unknown>>);
@@ -1132,7 +1136,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setTransactionSaveError("تعذر تسجيل الحركة: " + saveError.message + " (code: " + (saveError.code ?? "غير متاح") + ")");
     } else {
       const { data: refreshed, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false });
-      if (!refreshError) setTransactions((refreshed ?? []).filter(row => !isTestLabel(row.description)));
+      if (!refreshError) setTransactions(visibleTransactions(refreshed ?? [], projects));
       setShowTransactionForm(false);
       setTransactionAmount("");
       setTransactionDescription("");
@@ -1205,7 +1209,7 @@ export default function App({ organizationId, organizationRole, organizationName
     } else {
       const { data, error: refreshError } = await supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false });
       if (refreshError) setTransactionActionError("تم تنفيذ الإلغاء، لكن تعذر تحديث القائمة: " + refreshError.message);
-      else setTransactions((data ?? []).filter(row => !isTestLabel(row.description)));
+      else setTransactions(visibleTransactions(data ?? [], projects));
     }
     setTransactionActionBusy(false);
   }

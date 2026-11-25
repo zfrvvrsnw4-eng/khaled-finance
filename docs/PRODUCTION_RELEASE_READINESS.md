@@ -154,6 +154,10 @@ Before designing the rename migration, the current Production rows were checked:
 
 Migration consequence: the rename must preserve all existing percentage values exactly. The existing `party_type='owner'` allocation must not be silently dropped or treated as an investor allocation; the release must provide an explicit compatibility mapping for the new developer-share model while preserving historical settlement interpretation. No value updates or renames have been applied.
 
+## Final-closure UX item still outstanding
+
+The closure form copy now accurately describes the atomic payout behavior. The execution uses one explicit owner confirmation and one atomic RPC so partial payouts cannot be left behind if closure validation fails. However, the UI still lacks the requested per-person payout preview before confirmation. This is a commercial acceptance blocker: add and reconcile a read-only preview of investor principal/profit, owner principal/owner-capital profit, developer share, selected cash account, and expected remaining amounts before the owner confirms. Do not split payout and closure into separate database transactions.
+
 ## Automatic closure principal-funding correction
 
 A review of the Development closure RPC found that principal-return routines require `project_funds` as their source, while the selected closure cash/bank account can hold the actual available funds. Migration `20261125160000_fix_project_closure_capital_funding.sql` now tops up only the shortfall from the selected project cash/bank account into `project_funds` before investor and owner principal withdrawals. It uses deterministic idempotency request IDs and remains inside the same atomic database transaction. The migration was applied to Development only and verified by inspecting the deployed function definition and execute grants (`authenticated=true`, `anon=false`). This is not yet production-tested; CLOSE-11 in the acceptance plan is mandatory on a restored Production clone.

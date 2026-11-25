@@ -158,7 +158,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
   if (loading) return <section className="panel"><p>جارٍ تحميل أرشيف المشروعات المنتهية...</p></section>;
   return <div>
     <section className="panel">
-      <div className="panel-head"><div><h3>أرشيف المشروعات المنتهية</h3></div><span className="status-ok">{projects.length} مشروع</span></div>
+      <div className="panel-head"><div><h3>{selectedId ? "تفاصيل المشروع المؤرشف" : "أرشيف المشروعات المنتهية"}</h3></div>{!selectedId && <span className="status-ok">{projects.length} مشروع</span>}</div>
       {error && <p className="error">{error}</p>}
       {!projects.length ? <p className="muted">لا توجد مشروعات منتهية ومقفلة حاليًا. بمجرد إقفال أي مشروع سيظهر هنا تلقائيًا.</p> : <>
         {!selectedId ? <div className="project-list">{projects.map(p => <button type="button" className="project-row workspace-project-card" key={p.id} onClick={() => setSelectedId(p.id)}><span className="empty-icon">↗</span><span className="person-details"><b>{p.project_name}</b></span><span>فتح الملف ←</span></button>)}</div> : <><div className="form-actions"><button type="button" className="secondary" onClick={() => setSelectedId("")}>← رجوع لقائمة المشروعات</button><b>{project?.project_name || ""}</b></div>

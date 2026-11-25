@@ -1775,6 +1775,13 @@ export default function App({ organizationId, organizationRole, organizationName
       setProjectProfitMethod("capital");
       setProjectLossMethod("agreement");
       setShowProjectForm(false);
+      setSelectedProjectId(data.id);
+      setWorkflowProjectId(data.id);
+      setOwnerCapitalProjectId(data.id);
+      setOwnerCapitalError("");
+      setOwnerCapitalRequestId(crypto.randomUUID());
+      setOwnerCapitalOpeningDate(formatLocalDateInput());
+      setOwnerCapitalMovementDate(formatLocalDateInput());
     }
     setSavingProject(false);
   }

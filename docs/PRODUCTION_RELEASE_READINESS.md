@@ -109,3 +109,36 @@ A focused read-only consistency pass was run against both Production and Develop
 - Accounts missing `normal_balance`: **0**.
 
 These checks are a useful baseline, not a substitute for full account-by-account balance reconciliation, a backup restore rehearsal, or business acceptance testing.
+
+## Exact tenant-schema delta confirmed from live catalogs
+
+A second catalog-only comparison established the migration scope more precisely:
+
+- Production currently has **zero** `organization_id` columns on its public tables.
+- Development has `organization_id` on **39** public tables.
+- **27** of those tenant-scoped tables already exist in Production and need an in-place, data-preserving tenant-column/backfill/constraint/RLS upgrade.
+- **12** tenant-scoped tables exist in Development but not Production and require separate create-table migrations after their dependencies are introduced:
+  - `billing_events`
+  - `organization_invitations`
+  - `organization_members`
+  - `organization_settings`
+  - `project_owner_capital_closure_payments`
+  - `project_owner_capital_movements`
+  - `settlement_owner_capital_snapshots`
+  - `subscriptions`
+  - `unit_reservation_deposit_application_reversals`
+  - `unit_sale_cancellations`
+  - `unit_sale_refunds`
+  - `unit_sale_reservation_links`
+- Development has **59** composite tenant foreign-key constraints named with the `tenant_*` convention. Production has none of this tenant FK layer.
+
+This confirms the Production upgrade is not just “add organizations and backfill a column”: it requires a coordinated dependency graph across 27 existing tables plus 12 new tables, followed by tenant-aware constraints and RLS. Create parent tables and parent organization records first; backfill parent financial entities before dependent rows; add composite foreign keys only after all backfill assertions pass.
+
+## Production-specific migration design constraints
+
+- Do not use Development's recorded migration sequence as a Production migration sequence. Build a new, forward-only Production release set from the actual Production catalog.
+- Prefer additive nullable columns and new tables first. Backfill in bounded batches while financial writes are frozen; only then enforce `NOT NULL`, unique constraints, and composite FKs.
+- Do not use a broad default organization ID in a schema migration. The organization ID must be supplied from a reviewed cutover mapping after the Production organization is created and existing Auth users are mapped.
+- Preserve original single-column foreign keys until composite tenant FKs have been validated and the application has been cut over; remove redundant legacy constraints only in a later cleanup release.
+- Keep the new tenant model fail-closed during cutover: no user should gain access to records merely because an organization row or membership row was created.
+- New owner-capital and unit-sale tables must be added only with their full dependencies, policies, indexes, grants, and RPC implementations. Do not create empty placeholder tables just to make the application start.

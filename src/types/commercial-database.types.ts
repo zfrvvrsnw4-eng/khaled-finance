@@ -1413,6 +1413,7 @@ export type Database = {
         Row: {
           legacy_developer_loss_share_pct: number
           created_at: string
+          closure_cash_account_id: string | null
           description: string | null
           id: string
           loss_distribution_method: string
@@ -1432,6 +1433,7 @@ export type Database = {
         Insert: {
           legacy_developer_loss_share_pct?: number
           created_at?: string
+          closure_cash_account_id?: string | null
           description?: string | null
           id?: string
           loss_distribution_method?: string
@@ -1451,6 +1453,7 @@ export type Database = {
         Update: {
           legacy_developer_loss_share_pct?: number
           created_at?: string
+          closure_cash_account_id?: string | null
           description?: string | null
           id?: string
           loss_distribution_method?: string
@@ -3153,6 +3156,10 @@ export type Database = {
       cancel_unit_sale: {
         Args: { p_reason: string; p_request_id: string; p_sale_id: string }
         Returns: string
+      }
+      set_project_closure_cash_account: {
+        Args: { p_account_id: string; p_project_id: string }
+        Returns: undefined
       }
       close_project_after_reconciliation: {
         Args: {

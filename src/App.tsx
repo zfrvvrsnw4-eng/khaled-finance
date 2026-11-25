@@ -2629,6 +2629,11 @@ export default function App({ organizationId, organizationRole, organizationName
 
   function openProjectWorkflowStep(project: {id:string; project_name:string}, step: string) {
     setWorkflowProjectId(null);
+    setSelectedProjectId(project.id);
+    setSelectedRecordId("");
+    setSelectedUnitId("");
+    setSettlementDetailId(null);
+    setSettlementAllocations([]);
     if (step === "owner-capital") {
       setSection("projects");
       setOwnerCapitalProjectId(project.id);
@@ -2693,7 +2698,8 @@ export default function App({ organizationId, organizationRole, organizationName
 
   function isProjectWorkflowStepDone(project: {id:string; status?:string; owner_capital_basis_confirmed?:boolean}, step: string) {
     if (step === "owner-capital") return project.owner_capital_basis_confirmed === true;
-    if (step === "people") return people.length > 0;
+    if (step === "people") return agreements.some(item => String(item.project_id) === project.id && item.is_terminated !== true)
+      || transactions.some(item => String(item.project_id ?? "") === project.id && item.person_id != null);
     if (step === "agreement") return agreements.some(item => String(item.project_id) === project.id && item.is_terminated !== true);
     if (step === "accounts") return accounts.some(item => String(item.project_id ?? "") === project.id && item.is_active !== false);
     if (step === "investment") return transactions.some(item => String(item.project_id ?? "") === project.id && item.transaction_type === "investment" && item.status === "active");
@@ -2769,13 +2775,13 @@ export default function App({ organizationId, organizationRole, organizationName
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
       <div className="sidebar-brand"><div className="brand-mark">MD</div><div><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
       <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
-      <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
+      <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{roleLabel}</small></div><button className="icon-btn" onClick={signOut} title="العودة لمساحات العمل"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Mizan Doc</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> {language === "ar" ? "اتصال آمن" : "Secure connection"}</span><button className="icon-btn"><CircleHelp/></button></div></header>
       <div className="page-content">
-        <div className={"page-heading module-heading" + (section === "home" ? " home-heading" : "")}><div className="module-heading-copy"><p className="eyebrow">المؤسسة: {organizationName || "مساحة المؤسسة"}</p>{organizationLegalName && <p className="muted">الاسم القانوني: {organizationLegalName}</p>}<div className="module-title-line">{section !== "home" && <span className="module-icon"><>{(() => { const Icon = navItems.find(item => item.id === section)?.icon || Activity; return <Icon size={21}/>; })()}</></span>}<h1>{section==="home" ? "أهلاً بيك في Mizan Doc" : title}</h1></div></div><div className="module-heading-actions">{section !== "home" && <button type="button" className="secondary back-home" onClick={()=>{setSection("home");setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setSelectedUnitId("");}}><LayoutDashboard size={16}/> الرئيسية</button>}{(section==="home" || section==="transactions") && <button className="primary" disabled={profile.role==="viewer"} onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button>}</div></div>{profile.role==="viewer" && <div className="read-only-banner"><ShieldCheck size={17}/> وضع المشاهدة مفعّل. يمكنك الاطلاع على البيانات والتقارير دون تعديلها.</div>}
+        <div className={"page-heading module-heading" + (section === "home" ? " home-heading" : "")}><div className="module-heading-copy"><p className="eyebrow">المؤسسة: {organizationName || "مساحة المؤسسة"}</p>{organizationLegalName && <p className="muted">الاسم القانوني: {organizationLegalName}</p>}<div className="module-title-line">{section !== "home" && <span className="module-icon"><>{(() => { const Icon = navItems.find(item => item.id === section)?.icon || Activity; return <Icon size={21}/>; })()}</></span>}<h1>{section==="home" ? "أهلاً بيك في Mizan Doc" : title}</h1></div></div><div className="module-heading-actions">{section !== "home" && <button type="button" className="secondary back-home" onClick={()=>{setSection("home");setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);}}><LayoutDashboard size={16}/> الرئيسية</button>}{(section==="home" || section==="transactions") && <button className="primary" disabled={profile.role==="viewer"} onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button>}</div></div>{profile.role==="viewer" && <div className="read-only-banner"><ShieldCheck size={17}/> وضع المشاهدة مفعّل. يمكنك الاطلاع على البيانات والتقارير دون تعديلها.</div>}
         <div className="section-view" key={section}>
         {section==="home" ? <>
           

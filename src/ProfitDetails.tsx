@@ -78,7 +78,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
             .select("id,settlement_id,party_type,person_id,profit_base_share,developer_profit_share,net_profit_entitlement,opening_loss_balance,current_loss_share,loss_recovered_from_profit,closing_loss_balance,net_payable,people(full_name)")
             .in("settlement_id", settlementIds),
           supabase.from("settlement_agreement_snapshots")
-            .select("id,settlement_id,person_id,capital_amount,actual_capital_amount,developer_profit_share_pct,people(full_name)")
+            .select("id,settlement_id,person_id,capital_amount,actual_capital_amount,developer_profit_share_pct,people!settlement_agreement_snapshots_person_id_fkey(full_name)")
             .in("settlement_id", settlementIds),
         ]);
         if (a.error) setError("تعذر تحميل توزيع الأرباح: " + a.error.message);

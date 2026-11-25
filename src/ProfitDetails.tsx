@@ -195,30 +195,30 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
               </tr>;
             })}
           </tbody></table></div>}
-        <div className="panel" style={{marginTop:16}}>
-          <h3>تفاصيل مستحقات المطوّر</h3>
+        <details className="panel profit-detail-group" style={{marginTop:16}}>
+          <summary><h3>تفاصيل مستحقات المطوّر</h3></summary>
           <p>الحصة الإضافية من أرباح المستثمرين: <b>{money(totalDeveloperDue)}</b> · المدفوع: <b>{money(totalDeveloperPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalDeveloperDue-totalDeveloperPaid))}</b></p>
           <p>أصل رأس مال المالك المعاد: <b>{money(ownerCapitalPrincipalReturned)}</b></p>
           <p>ربح رأس مال المالك: <b>{money(totalOwnerCapitalDue)}</b> · المدفوع: <b>{money(totalOwnerCapitalPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalOwnerCapitalDue-totalOwnerCapitalPaid))}</b></p>
           <p className="muted">النوعان منفصلان محاسبيًا. لا تُجمع حصة المطوّر الإضافية مع ربح رأس ماله في بند واحد.</p>
-        </div>
-        <div className="panel" style={{marginTop:16}}>
-          <h3>سجل المدفوعات الفعلية</h3>
+        </details>
+        <details className="panel profit-detail-group" style={{marginTop:16}}>
+          <summary><h3>سجل المدفوعات الفعلية</h3></summary>
           {payments.length || developerPayments.length || ownerCapitalPayments.length ? <div className="activity-list">
             {payments.map(p => <article className="activity-item" key={"sp-"+p.id}><div><b>{p.payment_type === "profit_payout" ? "صرف أرباح مستثمر" : "دفعة تسوية أخرى"} · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
             {developerPayments.map(p => <article className="activity-item" key={"dp-"+p.id}><div><b>صرف مستحق المطوّر · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
             {ownerCapitalPayments.map(p => <article className="activity-item" key={"op-"+p.id}><div><b>صرف ربح رأس مال المالك · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
           </div> : <p className="muted">لا توجد مدفوعات مسجلة على التسوية أو مستحقات الإقفال.</p>}
-        </div>
-        <div className="panel" style={{marginTop:16}}>
-          <h3>سجل حركات رأس مال المالك</h3>
+        </details>
+        <details className="panel profit-detail-group" style={{marginTop:16}}>
+          <summary><h3>سجل حركات رأس مال المالك</h3></summary>
           {ownerCapitalMovements.length ? <div className="activity-list">{ownerCapitalMovements.map(m => <article className="activity-item" key={m.id}><div><b>{m.movement_type === "contribution" || m.movement_type === "opening_balance" ? "إضافة رأس مال" : m.movement_type === "withdrawal" ? "رد / سحب من أصل رأس المال" : m.movement_type === "reversal" ? "عكس حركة رأس مال سابقة" : "حركة رأس مال"}</b><p>{date(m.effective_date)} · {m.description || "بدون بيان"}</p></div><strong>{money(Math.abs(Number(m.signed_amount || 0)))}</strong></article>)}</div> : <p className="muted">لا توجد حركات رأس مال للمالك مسجلة.</p>}
-        </div>
-        <div className="panel" style={{marginTop:16}}>
-          <h3>سجل رد رؤوس أموال المستثمرين</h3>
+        </details>
+        <details className="panel profit-detail-group" style={{marginTop:16}}>
+          <summary><h3>سجل رد رؤوس أموال المستثمرين</h3></summary>
           {capitalTransactions.some(t => t.transaction_type === "withdrawal") ? <div className="activity-list">{capitalTransactions.filter(t => t.transaction_type === "withdrawal").map(t => <article className="activity-item" key={t.id}><div><b>رد رأس مال مستثمر · {t.status}</b><p>{date(t.transaction_date)} · {t.description || "بدون بيان"}</p></div><strong>{money(t.amount)}</strong></article>)}</div> : <p className="muted">لا توجد حركات رد رأس مال للمستثمرين مسجلة.</p>}
           <p className="muted">رأس المال المسجل في لقطة الاتفاقية ليس إثباتًا بأنه رُدّ. إثبات الرد هنا يعتمد على حركة سحب نشطة وقيدها المحاسبي، وليس على إنشاء التسوية وحده.</p>
-        </div>
+        </details>
       </>}
       </>}
     </>}

@@ -1798,36 +1798,45 @@ export default function App({ organizationId, organizationRole, organizationName
     if (!currentProject || currentProject.project_type === nextType) return;
     setProjectTypeError("");
     setUpdatingProjectTypeId(projectId);
-    if (nextType !== "real_estate") {
-      const { count, error: unitsError } = await supabase
-        .from("project_units")
-        .select("id", { count: "exact", head: true })
-        .eq("project_id", projectId);
-      if (unitsError) {
-        setProjectTypeError("تعذر التحقق من وحدات المشروع؛ لم يتم تغيير نوعه.");
-        setUpdatingProjectTypeId(null);
+    try {
+      if (nextType !== "real_estate") {
+        const { count, error: unitsError } = await supabase
+          .from("project_units")
+          .select("id", { count: "exact", head: true })
+          .eq("project_id", projectId);
+        if (unitsError) {
+          setProjectTypeError("تعذر التحقق من وحدات المشروع؛ لم يتم تغيير نوعه.");
+          return;
+        }
+        if ((count ?? 0) > 0) {
+          setProjectTypeError("لا يمكن تغيير نوع المشروع إلى غير عقاري طالما توجد وحدات مرتبطة به.");
+          return;
+        }
+      }
+      const { data, error } = await supabase
+        .from("projects")
+        .update({ project_type: nextType })
+        .eq("id", projectId)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        setProjectTypeError("تعذر تحديث نوع المشروع: " + error.message);
         return;
       }
-      if ((count ?? 0) > 0) {
-        setProjectTypeError("لا يمكن تغيير نوع المشروع إلى غير عقاري طالما توجد وحدات مرتبطة به.");
-        setUpdatingProjectTypeId(null);
+      if (!data?.id) {
+        setProjectTypeError("لم يتم تحديث نوع المشروع؛ تحقق من صلاحية التعديل ثم أعد المحاولة.");
         return;
       }
-    }
-    const { error } = await supabase
-      .from("projects")
-      .update({ project_type: nextType })
-      .eq("id", projectId);
-    if (error) {
-      setProjectTypeError("تعذر تحديث نوع المشروع: " + error.message);
-    } else {
       setProjects(current => current.map(project => project.id === projectId ? { ...project, project_type: nextType } : project));
       if (realEstateProjectId === projectId && nextType !== "real_estate") {
         setRealEstateProjectId("");
         setSelectedUnitId("");
       }
+    } catch {
+      setProjectTypeError("حدث خطأ غير متوقع أثناء تحديث نوع المشروع. لم يتم تأكيد التغيير.");
+    } finally {
+      setUpdatingProjectTypeId(null);
     }
-    setUpdatingProjectTypeId(null);
   }
 
   async function createProjectFundsAccount(projectId: string, projectName: string) {

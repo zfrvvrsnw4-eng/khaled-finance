@@ -140,3 +140,46 @@
   .compact-mode .project-row .form-actions>*{flex:1 1 auto}
   .compact-mode .form-actions>*{min-height:34px}
 }
+
+
+/* Compact navigation and form density across every authenticated section. */
+.compact-mode .sidebar{width:238px;padding:18px 14px}
+.compact-mode .main-area{margin-right:238px}
+.app-shell[dir="ltr"].compact-mode .sidebar{right:auto;left:0}
+.app-shell[dir="ltr"].compact-mode .main-area{margin-right:0;margin-left:238px}
+.compact-mode .sidebar-brand{padding-bottom:22px;gap:10px}
+.compact-mode .sidebar nav{gap:3px}
+.compact-mode .nav-link{padding:8px 10px;font-size:11px;gap:9px}
+.compact-mode .nav-caption{padding-bottom:8px}
+.compact-mode .user-chip{margin-top:10px;padding-top:12px}
+.compact-mode .topbar{height:56px}
+.compact-mode .page-content{max-width:1600px}
+.compact-mode .project-form>label{font-size:10px}
+.compact-mode .project-form>input,.compact-mode .project-form>select,.compact-mode .project-form>textarea{font-size:11px;min-height:34px}
+.compact-mode .project-form>textarea{min-height:56px}
+.compact-mode .settlement-details-heading{gap:3px;margin-bottom:9px}
+.compact-mode .settlement-details-heading b{font-size:12px}
+.compact-mode .settlement-details-heading span{font-size:10px}
+.compact-mode .settlement-table{min-width:1040px}
+.compact-mode .settlement-actions-cell{min-width:205px}
+.compact-mode .settlement-payment-details{margin-bottom:7px;padding:7px}
+.compact-mode .settlement-payment-row{padding:6px 0}
+.compact-mode .project-row .person-details p{line-height:1.55}
+.compact-mode .closure-help{margin:8px 0 4px;line-height:1.6;font-size:10px}
+.compact-mode .section-placeholder{padding:42px 18px}
+.compact-mode .section-placeholder h3{font-size:15px}
+.compact-mode .section-placeholder p{line-height:1.7}
+
+@media(max-width:700px){
+  .compact-mode .sidebar{width:275px;padding:20px 15px}
+  .compact-mode .main-area{margin-right:0;margin-left:0}
+  .app-shell[dir="ltr"].compact-mode .sidebar{left:-280px;right:auto}
+  .app-shell[dir="ltr"].compact-mode .sidebar.open{left:0}
+  .app-shell[dir="ltr"].compact-mode .main-area{margin-left:0}
+  .compact-mode .topbar{height:54px;padding:0 10px}
+  .compact-mode .page-content{padding:12px 10px}
+  .compact-mode .project-form{grid-template-columns:minmax(0,1fr);gap:6px;padding:10px}
+  .compact-mode .project-form>label,.compact-mode .project-form>input,.compact-mode .project-form>select,.compact-mode .project-form>textarea,.compact-mode .project-form>.muted,.compact-mode .project-form>.error,.compact-mode .project-form>p,.compact-mode .project-form>.form-actions,.compact-mode .project-form>h3,.compact-mode .project-form>small,.compact-mode .project-form>div{grid-column:1}
+  .compact-mode .project-form>label{margin-top:3px}
+  .compact-mode .settlement-details-panel{padding:9px}
+}

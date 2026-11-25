@@ -2042,29 +2042,34 @@ export default function App({ organizationId, organizationRole, organizationName
     setClosurePreview(null);
     setClosureError("");
     try {
-      const [transactionsResult, ownerMovementsResult, allocationsResult, settlementsResult] = await Promise.all([
+      const [transactionsResult, ownerMovementsResult, allocationsResult, settlementsResult, lossEntriesResult, unitsResult, agreementsResult, ownerSnapshotResult] = await Promise.all([
         supabase.from("transactions").select("person_id,transaction_type,amount,status,transaction_date")
-          .eq("project_id", projectId).eq("status", "active")
-          .in("transaction_type", ["investment", "withdrawal"]),
+          .eq("project_id", projectId).eq("status", "active"),
         supabase.from("project_owner_capital_movements").select("signed_amount,effective_date")
           .eq("project_id", projectId).lte("effective_date", closureDate),
         supabase.from("settlement_allocations")
           .select("id,person_id,party_type,net_payable,project_settlements!inner(project_id,status,period_end)")
           .eq("project_settlements.project_id", projectId)
           .eq("project_settlements.status", "approved"),
-        supabase.from("project_settlements").select("id,status,period_end")
+        supabase.from("project_settlements").select("id,status,period_start,period_end")
           .eq("project_id", projectId),
+        supabase.from("party_loss_ledger").select("id,settlement_id,party_type,person_id,entry_type,amount").eq("project_id", projectId),
+        supabase.from("project_units").select("id,status").eq("project_id", projectId),
+        supabase.from("agreements").select("id,is_terminated,valid_to").eq("project_id", projectId),
+        supabase.from("settlement_owner_capital_snapshots").select("id").eq("settlement_id", closureSettlementId).limit(1),
       ]);
-      const failed = transactionsResult.error || ownerMovementsResult.error || allocationsResult.error || settlementsResult.error;
+      const failed = transactionsResult.error || ownerMovementsResult.error || allocationsResult.error || settlementsResult.error ||
+        lossEntriesResult.error || unitsResult.error || agreementsResult.error || ownerSnapshotResult.error;
       if (failed) throw failed;
-      const unassignedCapitalTransactions = (transactionsResult.data ?? []).filter(row => !row.person_id && Number(row.amount || 0) > 0.01).length;
+      const capitalTransactions = (transactionsResult.data ?? []).filter(row => ["investment", "withdrawal"].includes(row.transaction_type));
+      const unassignedCapitalTransactions = capitalTransactions.filter(row => !row.person_id && Number(row.amount || 0) > 0.01).length;
       const capitalByPerson = new Map<string, number>();
-      for (const row of transactionsResult.data ?? []) {
+      for (const row of capitalTransactions) {
         if (!row.person_id) continue;
         const signed = Number(row.amount || 0) * (row.transaction_type === "investment" ? 1 : -1);
         capitalByPerson.set(row.person_id, (capitalByPerson.get(row.person_id) || 0) + signed);
       }
-      const futureCapitalTransactions = (transactionsResult.data ?? []).filter(row => String(row.transaction_date || "").slice(0, 10) > closureDate).length;
+      const futureTransactions = (transactionsResult.data ?? []).filter(row => String(row.transaction_date || "").slice(0, 10) > closureDate).length;
       const capitalLines = [...capitalByPerson.entries()].map(([personId, amount]) => ({
         personId,
         name: String(people.find(person => String(person.id) === personId)?.full_name || "مستثمر غير معروف"),
@@ -2072,6 +2077,62 @@ export default function App({ organizationId, organizationRole, organizationName
       })).filter(item => Math.abs(item.amount) > 0.01);
       const ownerCapital = Math.round((ownerMovementsResult.data ?? [])
         .reduce((sum, row) => sum + Number(row.signed_amount || 0), 0) * 100) / 100;
+      const approvedSettlementIds = new Set((settlementsResult.data ?? []).filter(row => row.status === "approved").map(row => row.id));
+      const approvedLossEntries = (lossEntriesResult.data ?? []).filter(row => approvedSettlementIds.has(row.settlement_id));
+      const lossEntries = approvedLossEntries.filter(row => row.entry_type === "loss_created");
+      const recoveryEntries = approvedLossEntries.filter(row => row.entry_type === "loss_recovered");
+      let recoveryLinks: Array<Record<string, any>> = [];
+      if (recoveryEntries.length) {
+        const recoveryLinksResult = await supabase.from("party_loss_recovery_links")
+          .select("original_loss_entry_id,recovery_entry_id,amount")
+          .in("recovery_entry_id", recoveryEntries.map(row => row.id));
+        if (recoveryLinksResult.error) throw recoveryLinksResult.error;
+        recoveryLinks = recoveryLinksResult.data ?? [];
+      }
+      const lossKeyById = new Map(lossEntries.map(row => [row.id, String(row.party_type) + ":" + String(row.person_id || "")]));
+      const lossByParty = new Map<string, number>();
+      const recoveredByParty = new Map<string, number>();
+      for (const row of lossEntries) {
+        const key = String(row.party_type) + ":" + String(row.person_id || "");
+        lossByParty.set(key, (lossByParty.get(key) || 0) + Number(row.amount || 0));
+      }
+      for (const link of recoveryLinks) {
+        const key = lossKeyById.get(link.original_loss_entry_id);
+        if (key) recoveredByParty.set(key, (recoveredByParty.get(key) || 0) + Number(link.amount || 0));
+      }
+      const unrecoveredLosses = [...lossByParty.entries()].reduce((sum, [key, amount]) =>
+        sum + Math.max(amount - (recoveredByParty.get(key) || 0), 0), 0);
+      const noOpenUnits = !(unitsResult.data ?? []).some(row => ["available", "reserved"].includes(row.status));
+      const projectUnitIds = (unitsResult.data ?? []).map(row => row.id);
+      let openSalesCount = 0;
+      if (projectUnitIds.length) {
+        const salesResult = await supabase.from("unit_sales").select("id,sale_price,unit_id")
+          .in("unit_id", projectUnitIds).eq("status", "active");
+        if (salesResult.error) throw salesResult.error;
+        const sales = salesResult.data ?? [];
+        if (sales.length) {
+          const receiptsResult = await supabase.from("unit_sale_receipts").select("sale_id,amount")
+            .in("sale_id", sales.map(row => row.id)).eq("status", "completed");
+          if (receiptsResult.error) throw receiptsResult.error;
+          const receivedBySale = new Map<string, number>();
+          for (const receipt of receiptsResult.data ?? []) {
+            receivedBySale.set(receipt.sale_id, (receivedBySale.get(receipt.sale_id) || 0) + Number(receipt.amount || 0));
+          }
+          openSalesCount = sales.filter(row => Number(row.sale_price || 0) >
+            (receivedBySale.get(row.id) || 0) + 0.01).length;
+        }
+      }
+      const noActiveAgreementsAfterDate = !(agreementsResult.data ?? []).some(row =>
+        (!row.is_terminated && row.valid_to === null) || (row.valid_to !== null && String(row.valid_to) > closureDate));
+      const approvedSettlements = (settlementsResult.data ?? []).filter(row => row.status === "approved");
+      const noOverlappingSettlements = !approvedSettlements.some((a, index) =>
+        approvedSettlements.slice(index + 1).some(b => String(a.period_start) <= String(b.period_end) && String(b.period_start) <= String(a.period_end)));
+      const noUnsettledIncomeExpenses = !(transactionsResult.data ?? []).some(row => {
+        const type = String(row.transaction_type || "");
+        if (!["income", "expense"].includes(type) || String(row.transaction_date || "").slice(0, 10) > closureDate) return false;
+        const date = String(row.transaction_date || "").slice(0, 10);
+        return !approvedSettlements.some(settlement => date >= String(settlement.period_start) && date <= String(settlement.period_end));
+      });
       const allocations = allocationsResult.data ?? [];
       const allocationIds = allocations.map(row => row.id);
       let paymentRows: Array<Record<string, any>> = [];
@@ -2140,10 +2201,17 @@ export default function App({ organizationId, organizationRole, organizationName
         projectFundsNotOverfunded: projectFundsBalance <= investorPrincipal + Math.max(ownerCapital, 0) + 0.01,
         projectFundsNormalBalanceValid: projectFundsAccount.normal_balance === "debit",
         capitalBalancesValid: !capitalLines.some(item => item.amount < -0.01) && ownerCapital >= -0.01,
-        noFutureCapitalTransactions: futureCapitalTransactions === 0,
+        noFutureCapitalTransactions: futureTransactions === 0,
         noDraftSettlements: !(settlementsResult.data ?? []).some(row => row.status === "draft"),
         noApprovedSettlementsAfterDate: !(settlementsResult.data ?? []).some(row => row.status === "approved" && String(row.period_end || "") > closureDate),
         noUnassignedCapitalTransactions: unassignedCapitalTransactions === 0,
+        noOpenUnits,
+        noOutstandingUnitSales: openSalesCount === 0,
+        noActiveAgreementsAfterDate,
+        noUnrecoveredLosses: unrecoveredLosses <= 0.01,
+        hasFinalOwnerCapitalSnapshot: (ownerSnapshotResult.data ?? []).length > 0,
+        noOverlappingSettlements,
+        noUnsettledIncomeExpenses,
         generatedAt: new Date().toISOString(),
       });
       if (capitalLines.some(item => item.amount < -0.01) || ownerCapital < -0.01) {
@@ -2170,7 +2238,10 @@ export default function App({ organizationId, organizationRole, organizationName
     if (!closurePreview || closurePreview.projectId !== projectId || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate ||
         !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.projectFundsNormalBalanceValid || !closurePreview.capitalBalancesValid ||
         !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate ||
-        !closurePreview.noUnassignedCapitalTransactions || Date.now() - new Date(closurePreview.generatedAt).getTime() > 120000) {
+        !closurePreview.noUnassignedCapitalTransactions || !closurePreview.noOpenUnits || !closurePreview.noOutstandingUnitSales ||
+        !closurePreview.noActiveAgreementsAfterDate || !closurePreview.noUnrecoveredLosses || !closurePreview.hasFinalOwnerCapitalSnapshot ||
+        !closurePreview.noOverlappingSettlements || !closurePreview.noUnsettledIncomeExpenses ||
+        Date.now() - new Date(closurePreview.generatedAt).getTime() > 120000) {
       setClosureError("أعد معاينة المستحقات؛ لا يمكن الإقفال قبل اكتمال كشف صالح ومطابق للأرصدة الحالية.");
       return;
     }
@@ -2751,6 +2822,13 @@ export default function App({ organizationId, organizationRole, organizationName
   {!closurePreview.noDraftSettlements && <p className="error">توجد تسويات مسودة غير معتمدة؛ يجب تسويتها أو إلغاؤها قبل الإقفال.</p>}
   {!closurePreview.noApprovedSettlementsAfterDate && <p className="error">توجد تسويات معتمدة بتاريخ نهاية بعد تاريخ الإقفال.</p>}
   {!closurePreview.noUnassignedCapitalTransactions && <p className="error">توجد حركات رأس مال دون ربطها بمستثمر؛ يلزم مراجعتها قبل الإقفال.</p>}
+  {!closurePreview.noOpenUnits && <p className="error">توجد وحدات متاحة أو محجوزة لم تتم تسويتها.</p>}
+  {!closurePreview.noOutstandingUnitSales && <p className="error">توجد مبيعات وحدات لم تُحصّل بالكامل.</p>}
+  {!closurePreview.noActiveAgreementsAfterDate && <p className="error">توجد اتفاقيات استثمار سارية بعد تاريخ الإقفال.</p>}
+  {!closurePreview.noUnrecoveredLosses && <p className="error">توجد خسائر سابقة غير مستردة بالكامل؛ لا يمكن الإقفال قبل تسويتها.</p>}
+  {!closurePreview.hasFinalOwnerCapitalSnapshot && <p className="error">التسوية المختارة لا تحتوي على لقطة معتمدة لرأس مال المالك.</p>}
+  {!closurePreview.noOverlappingSettlements && <p className="error">توجد فترات تسوية معتمدة متداخلة.</p>}
+  {!closurePreview.noUnsettledIncomeExpenses && <p className="error">توجد إيرادات أو مصروفات لم تدخل في أي تسوية معتمدة.</p>}
   {Date.now() - new Date(closurePreview.generatedAt).getTime() > 120000 && <p className="error">انتهت صلاحية المعاينة؛ أعد تحميلها قبل التأكيد.</p>}
   <small className="muted">وقت إعداد المعاينة: {new Date(closurePreview.generatedAt).toLocaleString("ar-EG")} · المعاينة لا تنشئ معاملات أو قيودًا ولا تحجز رصيدًا.</small>
 </section>}

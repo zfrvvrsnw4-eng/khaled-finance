@@ -2120,9 +2120,7 @@ export default function App({ organizationId, organizationRole, organizationName
         .eq("journal_entries.status", "posted");
       if (projectFundsLinesResult.error) throw projectFundsLinesResult.error;
       const projectFundsBalance = Number(projectFundsAccount.opening_balance || 0) +
-        (projectFundsAccount.normal_balance === "credit"
-          ? (projectFundsLinesResult.data ?? []).reduce((sum, line) => sum + Number(line.credit || 0) - Number(line.debit || 0), 0)
-          : (projectFundsLinesResult.data ?? []).reduce((sum, line) => sum + Number(line.debit || 0) - Number(line.credit || 0), 0));
+        (projectFundsLinesResult.data ?? []).reduce((sum, line) => sum + Number(line.debit || 0) - Number(line.credit || 0), 0);
       const principalFundingShortfall = Math.max(Math.round((investorPrincipal + Math.max(ownerCapital, 0) - projectFundsBalance) * 100) / 100, 0);
       const investorProfitDue = Math.round(investorProfitLines.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
       const developerAmount = Math.round(developerDue * 100) / 100;
@@ -2139,6 +2137,7 @@ export default function App({ organizationId, organizationRole, organizationName
         cashSufficient: Number(cashAccount.balance || 0) + 0.01 >= totalCashOutflow,
         projectCashReconciles: Math.abs(projectCashBalance - totalCashOutflow) <= 0.01,
         projectFundsNotOverfunded: projectFundsBalance <= investorPrincipal + Math.max(ownerCapital, 0) + 0.01,
+        projectFundsNormalBalanceValid: projectFundsAccount.normal_balance === "debit",
         capitalBalancesValid: !capitalLines.some(item => item.amount < -0.01) && ownerCapital >= -0.01,
         noFutureCapitalTransactions: futureCapitalTransactions === 0,
         noDraftSettlements: !(settlementsResult.data ?? []).some(row => row.status === "draft"),
@@ -2167,7 +2166,7 @@ export default function App({ organizationId, organizationRole, organizationName
       return;
     }
     if (!closurePreview || closurePreview.projectId !== projectId || closurePreview.settlementId !== closureSettlementId || closurePreview.closingDate !== closureDate ||
-        !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.capitalBalancesValid ||
+        !closurePreview.cashSufficient || !closurePreview.projectCashReconciles || !closurePreview.projectFundsNotOverfunded || !closurePreview.projectFundsNormalBalanceValid || !closurePreview.capitalBalancesValid ||
         !closurePreview.noFutureCapitalTransactions || !closurePreview.noDraftSettlements || !closurePreview.noApprovedSettlementsAfterDate) {
       setClosureError("أعد معاينة المستحقات؛ لا يمكن الإقفال قبل اكتمال كشف صالح ومطابق للأرصدة الحالية.");
       return;
@@ -2743,6 +2742,7 @@ export default function App({ organizationId, organizationRole, organizationName
   {!closurePreview.cashSufficient && <p className="error">رصيد حساب الصرف المحدد لا يكفي لتغطية إجمالي الصرف المتوقع.</p>}
   {!closurePreview.projectCashReconciles && <p className="error">إجمالي أرصدة خزائن المشروع لا يطابق إجمالي الصرف المتوقع؛ راجع الأرصدة والحسابات قبل الإقفال.</p>}
   {!closurePreview.projectFundsNotOverfunded && <p className="error">رصيد أموال المشروع أكبر من رأس المال المطلوب رده؛ يلزم تسوية الفرق قبل الإقفال.</p>}
+  {!closurePreview.projectFundsNormalBalanceValid && <p className="error">طبيعة حساب أموال المشروع غير صحيحة؛ يجب أن تكون مدينة.</p>}
   {!closurePreview.capitalBalancesValid && <p className="error">يوجد رصيد رأس مال سالب؛ راجع حركات المستثمرين والمالك.</p>}
   {!closurePreview.noFutureCapitalTransactions && <p className="error">توجد حركات رأس مال بتاريخ بعد تاريخ الإقفال المحدد.</p>}
   {!closurePreview.noDraftSettlements && <p className="error">توجد تسويات مسودة غير معتمدة؛ يجب تسويتها أو إلغاؤها قبل الإقفال.</p>}

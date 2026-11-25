@@ -2894,10 +2894,10 @@ export default function App({ organizationId, organizationRole, organizationName
                   <button className="primary" disabled={costBusy||!costAccountId}>{costBusy?"جارٍ التسجيل...":"تسجيل التكلفة محاسبيًا"}</button>
                 </form>}
                 <div className="project-list">{realEstateCosts.map(cost=><article className="project-row" key={cost.id}><div className="person-details"><b>{({land:"شراء الأرض",construction:"أعمال البناء",engineering:"هندسة وإشراف",permits:"تراخيص ورسوم",utilities:"مرافق",marketing:"تسويق وعمولات",other:"أخرى"} as Record<string,string>)[String(cost.cost_type)] || cost.cost_type} · {Number(cost.amount).toLocaleString("ar-EG")} ج.م</b><p>{cost.description} · {new Date(cost.cost_date).toLocaleDateString("ar-EG")} · {cost.accounts?.account_name||"—"}</p></div></article>)}</div>
-              </section>
+              </details>
               <section className="panel">
-                <div className="panel-head"><div><h3>الوحدات والشقق</h3><p>المتاح: {Number(realEstateSummary?.available_units||0)} · المباع: {Number(realEstateSummary?.sold_units||0)}</p></div>{canManageOperationalRecords && <button className="primary" onClick={()=>setShowUnitForm(v=>!v)}><Plus size={16}/> إضافة وحدة</button>}</div>
-                {canManageOperationalRecords && showUnitForm && <form className="project-form" onSubmit={addRealEstateUnit}>
+                <div className="panel-head"><div><h3>الوحدات والشقق</h3><p>المتاح: {Number(realEstateSummary?.available_units||0)} · المباع: {Number(realEstateSummary?.sold_units||0)}</p></div>{!selectedUnitId && canManageOperationalRecords && <button className="primary" onClick={()=>setShowUnitForm(v=>!v)}><Plus size={16}/> إضافة وحدة</button>}</div>
+                {!selectedUnitId && canManageOperationalRecords && showUnitForm && <form className="project-form" onSubmit={addRealEstateUnit}>
                   <label>رقم أو كود الشقة</label><input value={unitCode} onChange={e=>setUnitCode(e.target.value)} placeholder="مثال: شقة 101" required/>
                   <label>الدور</label><input value={unitFloor} onChange={e=>setUnitFloor(e.target.value)} placeholder="الأول"/>
                   <label>المساحة بالمتر</label><input type="number" min="1" step="0.01" value={unitArea} onChange={e=>setUnitArea(e.target.value)}/>
@@ -2906,10 +2906,10 @@ export default function App({ organizationId, organizationRole, organizationName
                   <div className="form-actions"><button className="primary" disabled={savingUnit}>{savingUnit?"جارٍ الحفظ...":"حفظ الوحدة"}</button><button type="button" className="secondary" onClick={()=>setShowUnitForm(false)}>إلغاء</button></div>
                 </form>}
                 <div className="form-actions">
-                  {canManageOperationalRecords && <button type="button" className="secondary" onClick={()=>setShowReservationForm(v=>!v)}><Plus size={16}/> حجز وحدة</button>}
-                  {canManageOperations && <button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(v=>!v)}><Plus size={16}/> تسجيل بيع شقة</button>}
+                  {!selectedUnitId && canManageOperationalRecords && <button type="button" className="secondary" onClick={()=>setShowReservationForm(v=>!v)}><Plus size={16}/> حجز وحدة</button>}
+                  {!selectedUnitId && canManageOperations && <button type="button" className="secondary" onClick={()=>setShowUnitSaleForm(v=>!v)}><Plus size={16}/> تسجيل بيع شقة</button>}
                 </div>
-                {canManageOperationalRecords && showReservationForm && <form className="project-form" onSubmit={addUnitReservation}>
+                {!selectedUnitId && canManageOperationalRecords && showReservationForm && <form className="project-form" onSubmit={addUnitReservation}>
                   <b>بيانات حجز الوحدة</b>
                   <label>الشقة المتاحة</label><select value={reservationUnitId} onChange={e=>setReservationUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>u.status==="available"&&!realEstateSales.some(s=>s.unit_id===u.id&&s.status==="active")&&!realEstateReservations.some(r=>r.unit_id===u.id&&r.status==="active")).map(u=><option key={u.id} value={u.id}>{u.unit_code}{u.floor_label?" · الدور "+u.floor_label:""}</option>)}</select>
                   <label>اسم العميل</label><input value={reservationCustomer} onChange={e=>setReservationCustomer(e.target.value)} required/>
@@ -2920,7 +2920,7 @@ export default function App({ organizationId, organizationRole, organizationName
                   <small className="muted">تسجيل الحجز يحجز الوحدة فقط. قيمة العربون هنا اتفاق مبدئي وليست إيصال تحصيل أو حركة مالية؛ لا تعتبر أموالًا مستلمة.</small>
                   <div className="form-actions"><button className="primary" disabled={reservationBusy||!reservationUnitId}>{reservationBusy?"جارٍ تسجيل الحجز...":"تأكيد الحجز"}</button><button type="button" className="secondary" onClick={()=>setShowReservationForm(false)}>إلغاء</button></div>
                 </form>}
-                {canManageOperations && showUnitSaleForm && <form className="project-form" onSubmit={recordUnitSale}>
+                {!selectedUnitId && canManageOperations && showUnitSaleForm && <form className="project-form" onSubmit={recordUnitSale}>
                   <label>الشقة</label><select value={saleUnitId} onChange={e=>setSaleUnitId(e.target.value)} required><option value="">اختر شقة متاحة</option>{realEstateUnits.filter(u=>(u.status==="available"||(u.status==="reserved"&&realEstateReservations.some(r=>r.unit_id===u.id&&r.status==="active")))&&!realEstateSales.some(s=>s.unit_id===u.id&&s.status==="active")).map(u=><option key={u.id} value={u.id}>{u.unit_code} {u.floor_label?"· الدور "+u.floor_label:""}{u.status==="reserved"?" · حجز باسم "+(realEstateReservations.find(r=>r.unit_id===u.id&&r.status==="active")?.customer_name||"عميل"):""}</option>)}</select>
                   <label>اسم المشتري</label><input value={saleBuyerName} onChange={e=>setSaleBuyerName(e.target.value)} required/>
                   <label>هاتف المشتري</label><input value={saleBuyerPhone} onChange={e=>setSaleBuyerPhone(e.target.value)}/>

@@ -105,7 +105,7 @@ from public.projects;
 
 -- 7) Current financial account balances for a before/after comparison.
 select a.id, a.account_name, a.account_type, a.currency, a.is_active,
-       coalesce(sum(jl.debit-jl.credit),0) as debit_minus_credit_balance
+       coalesce(sum(jl.debit-jl.credit) filter (where je.status='posted'),0) as debit_minus_credit_balance
 from public.accounts a
 left join public.journal_lines jl on jl.account_id=a.id
 left join public.journal_entries je on je.id=jl.journal_entry_id and je.status='posted'

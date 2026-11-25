@@ -62,7 +62,8 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
       ]);
       if (!alive) return;
       if (closureResult.error) { setError("تعذر تحميل بيانات الإقفال: " + closureResult.error.message); setDetailLoading(false); return; }
-      if (transactionResult.error) { setError("تعذر تحميل حركات رأس المال: " + transactionResult.error.message); setDetailLoading(false); return; }\n      if (ownerMovementResult.error) { setError("تعذر تحميل حركات رأس مال المالك: " + ownerMovementResult.error.message); setDetailLoading(false); return; }
+      if (transactionResult.error) { setError("تعذر تحميل حركات رأس المال: " + transactionResult.error.message); setDetailLoading(false); return; }
+      if (ownerMovementResult.error) { setError("تعذر تحميل حركات رأس مال المالك: " + ownerMovementResult.error.message); setDetailLoading(false); return; }
       const closureRows = closureResult.data || [];
       const settlementIds = [...new Set(closureRows.map((r: Row) => r.final_settlement_id).filter(Boolean))];
       const closureIds = closureRows.map((r: Row) => r.id);
@@ -144,7 +145,8 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
   const totalDeveloperDue = closures.reduce((n, c) => n + Number(c.developer_profit_due || 0), 0);
   const totalDeveloperPaid = developerPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);
   const totalOwnerCapitalDue = closures.reduce((n, c) => n + Number(c.owner_capital_profit_due || 0), 0);
-  const totalOwnerCapitalPaid = ownerCapitalPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);\n  const ownerCapitalPrincipalReturned = ownerCapitalMovements.reduce((n, m) => n + Math.max(0, -Number(m.signed_amount || 0)), 0);
+  const totalOwnerCapitalPaid = ownerCapitalPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);
+  const ownerCapitalPrincipalReturned = ownerCapitalMovements.reduce((n, m) => n + Math.max(0, -Number(m.signed_amount || 0)), 0);
 
   if (loading) return <section className="panel"><p>جارٍ تحميل تفاصيل الأرباح...</p></section>;
   return <section className="panel">
@@ -160,7 +162,8 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
         <div className="stat-card"><span>الأرباح المدفوعة للمستثمرين</span><b>{money(totalProfitPaid)}</b></div>
         <div className="stat-card"><span>مستحق المطوّر الإضافي</span><b>{money(totalDeveloperDue)}</b></div>
         <div className="stat-card"><span>المدفوع للمطوّر</span><b>{money(totalDeveloperPaid)}</b></div>
-        <div className="stat-card"><span>أصل رأس مال المالك المعاد</span><b>{money(ownerCapitalPrincipalReturned)}</b></div>\n        <div className="stat-card"><span>ربح رأس مال المالك</span><b>{money(totalOwnerCapitalDue)}</b></div>
+        <div className="stat-card"><span>أصل رأس مال المالك المعاد</span><b>{money(ownerCapitalPrincipalReturned)}</b></div>
+        <div className="stat-card"><span>ربح رأس مال المالك</span><b>{money(totalOwnerCapitalDue)}</b></div>
         <div className="stat-card"><span>المدفوع من ربح رأس مال المالك</span><b>{money(totalOwnerCapitalPaid)}</b></div>
       </div>}
       {detailLoading ? <p>جارٍ تجميع كشف كل مستثمر...</p> : <>
@@ -184,7 +187,8 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
         <div className="panel" style={{marginTop:16}}>
           <h3>تفاصيل مستحقات المطوّر</h3>
           <p>الحصة الإضافية من أرباح المستثمرين: <b>{money(totalDeveloperDue)}</b> · المدفوع: <b>{money(totalDeveloperPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalDeveloperDue-totalDeveloperPaid))}</b></p>
-          <p>أصل رأس مال المالك المعاد: <b>{money(ownerCapitalPrincipalReturned)}</b></p>\n          <p>ربح رأس مال المالك: <b>{money(totalOwnerCapitalDue)}</b> · المدفوع: <b>{money(totalOwnerCapitalPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalOwnerCapitalDue-totalOwnerCapitalPaid))}</b></p>
+          <p>أصل رأس مال المالك المعاد: <b>{money(ownerCapitalPrincipalReturned)}</b></p>
+          <p>ربح رأس مال المالك: <b>{money(totalOwnerCapitalDue)}</b> · المدفوع: <b>{money(totalOwnerCapitalPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalOwnerCapitalDue-totalOwnerCapitalPaid))}</b></p>
           <p className="muted">النوعان منفصلان محاسبيًا. لا تُجمع حصة المطوّر الإضافية مع ربح رأس ماله في بند واحد.</p>
         </div>
         <div className="panel" style={{marginTop:16}}>

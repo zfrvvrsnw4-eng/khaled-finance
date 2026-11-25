@@ -154,9 +154,9 @@ Before designing the rename migration, the current Production rows were checked:
 
 Migration consequence: the rename must preserve all existing percentage values exactly. The existing `party_type='owner'` allocation must not be silently dropped or treated as an investor allocation; the release must provide an explicit compatibility mapping for the new developer-share model while preserving historical settlement interpretation. No value updates or renames have been applied.
 
-## Final-closure UX item still outstanding
+## Final-closure preview implementation and remaining acceptance
 
-The closure form copy now accurately describes the atomic payout behavior. The execution uses one explicit owner confirmation and one atomic RPC so partial payouts cannot be left behind if closure validation fails. However, the UI still lacks the requested per-person payout preview before confirmation. This is a commercial acceptance blocker: add and reconcile a read-only preview of investor principal/profit, owner principal/owner-capital profit, developer share, selected cash account, and expected remaining amounts before the owner confirms. Do not split payout and closure into separate database transactions.
+The `commercial-v2` UI now provides a read-only pre-confirmation closure preview for investor principal and remaining profit by person, owner principal, developer share, owner-capital profit, selected cash account, project-funds balance, funding shortfall, and expected total cash outflow. The latest UI change also breaks the developer share down by each investor using `settlement_allocations.developer_profit_share`, and blocks confirmation unless the sum matches the separate aggregate developer allocation within EGP 0.01. The preview is informational and expires after two minutes; the final database RPC remains authoritative and revalidates inside one atomic transaction. This UX implementation replaces the earlier missing-preview blocker, but commercial acceptance is still blocked until CLOSE-09, CLOSE-12, and CLOSE-13 pass with controlled test data, including stale-balance and rollback cases. Do not split payout and closure into separate database transactions.
 
 ## Automatic closure principal-funding correction
 

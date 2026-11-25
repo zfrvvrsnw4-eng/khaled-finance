@@ -154,7 +154,7 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
   const reversedOwnerMovementIds = new Set(ownerCapitalMovements.filter(m => m.movement_type === "reversal" && m.reversal_of_movement_id).map(m => m.reversal_of_movement_id));
   const ownerCapitalPrincipalReturned = ownerCapitalMovements.filter(m => m.movement_type === "withdrawal" && !reversedOwnerMovementIds.has(m.id)).reduce((n, m) => n + Number(m.amount || 0), 0);
 
-  if (loading) return <section className="panel"><p>جارٍ تحميل تفاصيل الأرباح...</p></section>;
+  if (loading) return <section className={selectedId ? "panel record-detail-panel" : "panel"}><p>جارٍ تحميل تفاصيل الأرباح...</p></section>;
   return <section className="panel">
     <div className="panel-head"><div><h3>{selectedId ? "تفاصيل أرباح المشروع" : "تفاصيل الأرباح ورؤوس الأموال"}</h3></div>{!selectedId && <span className="status-ok">{projects.length} مشروع</span>}</div>
     {error && <p className="error">{error}</p>}

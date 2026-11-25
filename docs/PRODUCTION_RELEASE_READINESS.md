@@ -171,3 +171,16 @@ A dedicated test matrix is maintained at `docs/PRODUCTION_ACCEPTANCE_TEST_PLAN.m
 A read-only SQL preflight script is now maintained at `supabase/release/production_preflight_readonly.sql`. It inventories migrations, tenant-column coverage, RLS, profiles, core row counts, journal integrity, legacy settlement fields, posted-only account balances, SECURITY DEFINER grants, foreign keys, and RLS policies. It contains no DDL or DML and is intended to be run against a restored Production clone before and after each release phase.
 
 The script's catalog assumptions were checked against live Production in read-only queries: `supabase_migrations.schema_migrations` exists; Production currently has 28 public base tables, 58 public RLS policies, 66 public foreign keys, 21 public SECURITY DEFINER functions, zero `organization_id` columns, and 7 accounts.
+
+
+## Latest UI and preview work (25 November 2026)
+
+- Sidebar navigation now clears nested selections when switching modules. Project, real-estate, people, agreements, settlements, accounts, transactions, journal, reports, completed archive, and profit-detail screens open at their index/list view; selecting a record shows its focused detail view with a return action.
+- Focused record views have separate styling and contextual headings; list counters and list-only controls are hidden while a record is selected.
+- Test records remain in the database. Operational filtering now excludes test projects and their transactions from the dashboard, transaction list, journal, agreements, completed archive, and profit reports. No audit or financial rows were deleted.
+- PostgREST embeds in the settlement, journal, archive, and profit-detail paths now use explicit tenant-scoped foreign keys to avoid ambiguous single-column versus composite tenant relationships.
+- Removed the redundant transaction-form warning about there being no non-test project; project selection and server-side validation remain in place. The exact quoted “hidden test records” notice was not present in the inspected source files.
+- Direct dependency versions are pinned, Wrangler is pinned to 4.168.0, and `wrangler.jsonc` explicitly enables Worker previews while leaving Production disabled.
+- Reusable migration safety check `scripts/check-migration-safety.mjs` runs as the `prebuild` step and in the Commercial v2 workflow. Cloudflare Worker build `033b2e9` completed successfully: 22 migrations checked, migration safety passed, TypeScript/Vite build passed, and `wrangler preview` completed successfully. No Production deployment occurred.
+- The GitHub Actions jobs observed during this work terminated with `runner_id=0` and empty step arrays; the runner never started. This is an Actions runner/availability blocker, not a reported failed code step. Restore GitHub Actions runner availability before treating GitHub checks as green.
+- Latest fully successful Pages Preview at this checkpoint is `https://6691a05b.khaled-finance.pages.dev` (branch `commercial-v2`, commit `b430ee1`). A newer Pages deployment for commit `033b2e9` is building; the Worker build for that commit is already successful.

@@ -255,3 +255,8 @@
 }
 .workspace-project-card .person-details { flex: 1; min-width: 0; }
 .workspace-project-card .person-details p { margin: 4px 0 0; }
+
+
+/* Focused record navigation */
+.project-row[onclick] { cursor: pointer; }
+.project-row[onclick]:hover { border-color: var(--primary, #397bb5); }

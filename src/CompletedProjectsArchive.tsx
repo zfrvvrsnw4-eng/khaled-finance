@@ -161,7 +161,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
       <div className="panel-head"><div><h3>أرشيف المشروعات المنتهية</h3><p>ملف موحد يجمع بيانات المشروع وسجلاته التشغيلية والمالية بعد الإقفال</p></div><span className="status-ok">{projects.length} مشروع</span></div>
       {error && <p className="error">{error}</p>}
       {!projects.length ? <p className="muted">لا توجد مشروعات منتهية ومقفلة حاليًا. بمجرد إقفال أي مشروع سيظهر هنا تلقائيًا.</p> : <>
-        <label>اختر المشروع</label><select value={selectedId} onChange={e => setSelectedId(e.target.value)}>{projects.map(p => <option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
+        {!selectedId ? <div className="project-list">{projects.map(p => <button type="button" className="project-row workspace-project-card" key={p.id} onClick={() => setSelectedId(p.id)}><span className="empty-icon">↗</span><span className="person-details"><b>{p.project_name}</b><small className="muted">مشروع منتهٍ · فتح الأرشيف</small></span><span>فتح الملف ←</span></button>)}</div> : <><div className="form-actions"><button type="button" className="secondary" onClick={() => setSelectedId("")}>← رجوع لقائمة المشروعات</button><b>{project?.project_name || ""}</b></div>
         {project && <div className="stats-grid" style={{ marginTop: 16 }}>
           <div className="stat-card"><span>حالة المشروع</span><b>منتهي ومقفل</b></div>
           <div className="stat-card"><span>تاريخ البداية</span><b>{date(project.start_date || project.created_at)}</b></div>
@@ -194,6 +194,7 @@ export default function CompletedProjectsArchive({ organizationId }: Props) {
           <Group title="تفاصيل أطراف قيود اليومية" rows={data.journalLines || []} render={r => (r.accounts?.account_name || "حساب") + " · مدين " + money(r.debit) + " · دائن " + money(r.credit) + " · " + (r.description || "")} />
           <Group title="أرصدة الخسائر المرحلة" rows={data.losses || []} render={r => (r.people?.full_name || r.party_type) + " · " + r.entry_type + " · " + money(r.amount)} />
           <Group title="لقطات الاتفاقيات المحفوظة مع التسويات" rows={data.snapshots || []} render={r => (r.people?.full_name || "مستثمر") + " · رأس المال الفعلي " + money(r.actual_capital_amount ?? r.capital_amount) + " · حصة المطوّر " + (r.developer_profit_share_pct ?? 0) + "%"} />
+        </>}
         </>}
       </>}
     </section>

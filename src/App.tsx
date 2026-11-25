@@ -3221,11 +3221,11 @@ export default function App({ organizationId, organizationRole, organizationName
             {Math.abs(trialBalanceRows.reduce((s,r)=>s+Number(r.debit_balance),0)-trialBalanceRows.reduce((s,r)=>s+Number(r.credit_balance),0))>0.01 && <p className="error">تنبيه: ميزان المراجعة غير متوازن. راجع الأرصدة الافتتاحية والقيود.</p>}
           </section>}
         </section> : section === "completedArchive" ? <CompletedProjectsArchive organizationId={organizationId}/> : section === "profitDetails" ? <ProfitDetails organizationId={organizationId}/> : section === "settings" ? <section className="panel">
-          <div className="panel-head"><div><h3>{language === "ar" ? "إعدادات البرنامج" : "Application settings"}</h3><p>{language === "ar" ? "خصص طريقة عرض النظام لتناسب استخدامك. تُحفظ الاختيارات على هذا الجهاز." : "Customize the application display. Preferences are saved on this device."}</p></div></div>
+          <div className="panel-head"><div><h3>{language === "ar" ? "إعدادات البرنامج" : "Application settings"}</h3></div></div>
           <div className="project-form">
             <label>{language === "ar" ? "لغة البرنامج" : "Application language"}</label>
             <select value={language} onChange={e=>{const next=e.target.value as "ar"|"en";setLanguage(next);localStorage.setItem("kf-language",next);}}><option value="ar">العربية</option><option value="en">English</option></select>
-            <p className="muted">{language === "ar" ? "تغيير اللغة يحدّث اتجاه الواجهة والقائمة الرئيسية والإعدادات. بعض تفاصيل الشاشات المالية ما زالت بالعربية وتحتاج استكمال ترجمتها قبل اعتماد الإنجليزية كلغة تشغيل كاملة." : "Language selection updates layout direction, main navigation and settings. Some financial screen details remain Arabic and need full localization before English can be considered complete."}</p>
+            
             <label>{language === "ar" ? "طريقة العرض" : "Display density"}</label>
             <select value={compactMode ? "compact" : "comfortable"} onChange={e=>{const next=e.target.value==="compact";setCompactMode(next);localStorage.setItem("kf-compact",String(next));}}><option value="comfortable">{language === "ar" ? "مريحة" : "Comfortable"}</option><option value="compact">{language === "ar" ? "مضغوطة — محتوى أكثر في الشاشة" : "Compact — more content on screen"}</option></select>
             <label>{language === "ar" ? "العملة الأساسية" : "Base currency"}</label><input value={language === "ar" ? "الجنيه المصري (EGP)" : "Egyptian Pound (EGP)"} readOnly />

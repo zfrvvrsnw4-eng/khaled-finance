@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 type Row = Record<string, any>;
 const money = (v: unknown) => Number(v || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " ج.م";
 const date = (v: unknown) => v ? new Date(String(v)).toLocaleDateString("ar-EG") : "—";
+const isCompleted = (p: Row) => !p.reversal_reason && !["reversed", "cancelled", "void"].includes(String(p.status || "").toLowerCase());
 
 export default function ProfitDetails({ organizationId }: { organizationId: string }) {
   const [projects, setProjects] = useState<Row[]>([]);
@@ -11,6 +12,9 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
   const [rows, setRows] = useState<Row[]>([]);
   const [closures, setClosures] = useState<Row[]>([]);
   const [payments, setPayments] = useState<Row[]>([]);
+  const [capitalTransactions, setCapitalTransactions] = useState<Row[]>([]);
+  const [developerPayments, setDeveloperPayments] = useState<Row[]>([]);
+  const [ownerCapitalPayments, setOwnerCapitalPayments] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState("");
@@ -19,13 +23,16 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
     let alive = true;
     (async () => {
       if (!supabase) { setError("قاعدة البيانات غير متصلة."); setLoading(false); return; }
-      setLoading(true);
+      setLoading(true); setError("");
       const { data, error: e } = await supabase.from("projects")
         .select("id,project_name,status").eq("organization_id", organizationId)
         .eq("status", "completed").order("project_name");
       if (!alive) return;
       if (e) setError("تعذر تحميل المشروعات المنتهية: " + e.message);
-      else { setProjects(data || []); setSelectedId(current => current && (data || []).some((p: Row) => p.id === current) ? current : (data?.[0]?.id || "")); }
+      else {
+        setProjects(data || []);
+        setSelectedId(current => current && (data || []).some((p: Row) => p.id === current) ? current : (data?.[0]?.id || ""));
+      }
       setLoading(false);
     })();
     return () => { alive = false; };
@@ -33,92 +40,160 @@ export default function ProfitDetails({ organizationId }: { organizationId: stri
 
   useEffect(() => {
     let alive = true;
-    if (!supabase || !selectedId) { setRows([]); setClosures([]); setPayments([]); return; }
+    if (!supabase || !selectedId) {
+      setRows([]); setClosures([]); setPayments([]); setCapitalTransactions([]);
+      setDeveloperPayments([]); setOwnerCapitalPayments([]);
+      return;
+    }
     (async () => {
       setDetailLoading(true); setError("");
-      const { data: closureRows, error: closureError } = await supabase.from("project_closures")
-        .select("id,project_id,final_settlement_id,closing_date,capital_returned,developer_profit_due,owner_capital_profit_due")
-        .eq("project_id", selectedId);
+      const [closureResult, transactionResult] = await Promise.all([
+        supabase.from("project_closures")
+          .select("id,project_id,final_settlement_id,closing_date,capital_returned,developer_profit_due,owner_capital_profit_due")
+          .eq("project_id", selectedId),
+        supabase.from("transactions")
+          .select("id,person_id,amount,transaction_type,transaction_date,status,request_id,description")
+          .eq("project_id", selectedId).in("transaction_type", ["investment", "withdrawal"])
+          .order("transaction_date", { ascending: true }),
+      ]);
       if (!alive) return;
-      if (closureError) { setError("تعذر تحميل بيانات الإقفال: " + closureError.message); setDetailLoading(false); return; }
-      const settlementIds = [...new Set((closureRows || []).map((r: Row) => r.final_settlement_id).filter(Boolean))];
+      if (closureResult.error) { setError("تعذر تحميل بيانات الإقفال: " + closureResult.error.message); setDetailLoading(false); return; }
+      if (transactionResult.error) { setError("تعذر تحميل حركات رأس المال: " + transactionResult.error.message); setDetailLoading(false); return; }
+      const closureRows = closureResult.data || [];
+      const settlementIds = [...new Set(closureRows.map((r: Row) => r.final_settlement_id).filter(Boolean))];
+      const closureIds = closureRows.map((r: Row) => r.id);
       let allocations: Row[] = [];
       let snapshots: Row[] = [];
       let paymentRows: Row[] = [];
+      let devRows: Row[] = [];
+      let ownerRows: Row[] = [];
       if (settlementIds.length) {
         const [a, s] = await Promise.all([
-          supabase.from("settlement_allocations").select("id,settlement_id,party_type,person_id,profit_base_share,developer_profit_share,net_profit_entitlement,opening_loss_balance,current_loss_share,loss_recovered_from_profit,closing_loss_balance,net_payable,people(full_name)").in("settlement_id", settlementIds),
-          supabase.from("settlement_agreement_snapshots").select("id,settlement_id,person_id,capital_amount,actual_capital_amount,developer_profit_share_pct,people(full_name)").in("settlement_id", settlementIds),
+          supabase.from("settlement_allocations")
+            .select("id,settlement_id,party_type,person_id,profit_base_share,developer_profit_share,net_profit_entitlement,opening_loss_balance,current_loss_share,loss_recovered_from_profit,closing_loss_balance,net_payable,people(full_name)")
+            .in("settlement_id", settlementIds),
+          supabase.from("settlement_agreement_snapshots")
+            .select("id,settlement_id,person_id,capital_amount,actual_capital_amount,developer_profit_share_pct,people(full_name)")
+            .in("settlement_id", settlementIds),
         ]);
         if (a.error) setError("تعذر تحميل توزيع الأرباح: " + a.error.message);
         else allocations = a.data || [];
         if (s.error) setError("تعذر تحميل رؤوس الأموال: " + s.error.message);
         else snapshots = s.data || [];
-        const allocationIds = allocations.map(r => r.id);
-        if (allocationIds.length) {
+        if (allocations.length) {
           const p = await supabase.from("settlement_payments")
             .select("id,allocation_id,amount,payment_date,payment_type,status,reference_number,reversal_reason")
-            .in("allocation_id", allocationIds).order("payment_date", { ascending: false });
-          if (p.error) setError("تعذر تحميل المدفوعات: " + p.error.message);
+            .in("allocation_id", allocations.map(r => r.id)).order("payment_date", { ascending: false });
+          if (p.error) setError("تعذر تحميل مدفوعات التسوية: " + p.error.message);
           else paymentRows = p.data || [];
         }
       }
+      if (closureIds.length) {
+        const [d, o] = await Promise.all([
+          supabase.from("project_closure_payments")
+            .select("id,closure_id,amount,payment_date,status,reference_number,reversal_reason")
+            .in("closure_id", closureIds).order("payment_date", { ascending: false }),
+          supabase.from("project_owner_capital_closure_payments")
+            .select("id,closure_id,amount,payment_date,status,reference_number,reversal_reason")
+            .in("closure_id", closureIds).order("payment_date", { ascending: false }),
+        ]);
+        if (d.error) setError("تعذر تحميل مدفوعات مستحق المطوّر: " + d.error.message);
+        else devRows = d.data || [];
+        if (o.error) setError("تعذر تحميل مدفوعات ربح رأس مال المالك: " + o.error.message);
+        else ownerRows = o.data || [];
+      }
       if (alive) {
         const snapshotByKey = new Map(snapshots.map(s => [s.settlement_id + ":" + s.person_id, s]));
-        const enriched = allocations.map(a => ({ ...a, snapshot: snapshotByKey.get(a.settlement_id + ":" + a.person_id) || null }));
-        setRows(enriched); setClosures(closureRows || []); setPayments(paymentRows); setDetailLoading(false);
+        setRows(allocations.map(a => ({ ...a, snapshot: snapshotByKey.get(a.settlement_id + ":" + a.person_id) || null })));
+        setClosures(closureRows);
+        setPayments(paymentRows);
+        setCapitalTransactions((transactionResult.data || []).filter((t: Row) => t.status === "active"));
+        setDeveloperPayments(devRows);
+        setOwnerCapitalPayments(ownerRows);
+        setDetailLoading(false);
       }
     })();
     return () => { alive = false; };
   }, [selectedId]);
 
-  const paymentTotals = useMemo(() => {
+  const activePayments = useMemo(() => payments.filter(isCompleted), [payments]);
+  const profitPaidByAllocation = useMemo(() => {
     const totals = new Map<string, number>();
-    for (const p of payments) if (!p.reversal_reason && !["reversed", "cancelled", "void"].includes(String(p.status || "").toLowerCase()))
+    for (const p of activePayments) {
+      if (p.payment_type !== "profit_payout") continue;
       totals.set(p.allocation_id, (totals.get(p.allocation_id) || 0) + Number(p.amount || 0));
+    }
     return totals;
-  }, [payments]);
+  }, [activePayments]);
+  const capitalReturnedByPerson = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const t of capitalTransactions) if (t.transaction_type === "withdrawal" && t.person_id)
+      totals.set(t.person_id, (totals.get(t.person_id) || 0) + Number(t.amount || 0));
+    return totals;
+  }, [capitalTransactions]);
   const project = projects.find(p => p.id === selectedId);
-  const totalCapital = rows.filter(r => r.party_type !== "developer").reduce((n, r) => n + Number(r.snapshot?.actual_capital_amount ?? r.snapshot?.capital_amount ?? 0), 0);
+  const totalCapital = rows.filter(r => r.party_type === "investor").reduce((n, r) => n + Number(r.snapshot?.actual_capital_amount ?? r.snapshot?.capital_amount ?? 0), 0);
   const totalProfit = rows.reduce((n, r) => n + Number(r.net_payable || 0), 0);
-  const totalPaid = rows.reduce((n, r) => n + (paymentTotals.get(r.id) || 0), 0);
+  const totalProfitPaid = rows.reduce((n, r) => n + (profitPaidByAllocation.get(r.id) || 0), 0);
+  const totalCapitalReturned = capitalTransactions.filter(t => t.transaction_type === "withdrawal").reduce((n, t) => n + Number(t.amount || 0), 0);
+  const totalDeveloperDue = closures.reduce((n, c) => n + Number(c.developer_profit_due || 0), 0);
+  const totalDeveloperPaid = developerPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);
+  const totalOwnerCapitalDue = closures.reduce((n, c) => n + Number(c.owner_capital_profit_due || 0), 0);
+  const totalOwnerCapitalPaid = ownerCapitalPayments.filter(isCompleted).reduce((n, p) => n + Number(p.amount || 0), 0);
 
   if (loading) return <section className="panel"><p>جارٍ تحميل تفاصيل الأرباح...</p></section>;
   return <section className="panel">
-    <div className="panel-head"><div><h3>تفاصيل الأرباح ورؤوس الأموال</h3><p>كشف موحد لكل مشروع منتهٍ، مع فصل رأس المال عن الأرباح والمدفوعات الفعلية</p></div><span className="status-ok">{projects.length} مشروع</span></div>
+    <div className="panel-head"><div><h3>تفاصيل الأرباح ورؤوس الأموال</h3><p>كشف موحد لكل مشروع منتهٍ، مع فصل أصل رأس المال عن الأرباح والمدفوعات المثبتة</p></div><span className="status-ok">{projects.length} مشروع</span></div>
     {error && <p className="error">{error}</p>}
     {!projects.length ? <p className="muted">لا توجد مشروعات مقفلة بعد. ستظهر تفاصيل كل مشروع هنا بعد إتمام الإقفال النهائي.</p> : <>
       <label>اختر المشروع</label>
       <select value={selectedId} onChange={e => setSelectedId(e.target.value)}>{projects.map(p => <option key={p.id} value={p.id}>{p.project_name}</option>)}</select>
       {project && <div className="stats-grid" style={{ marginTop: 16 }}>
-        <div className="stat-card"><span>إجمالي رأس المال المسجل للمستثمرين</span><b>{money(totalCapital)}</b></div>
-        <div className="stat-card"><span>صافي مستحقات الأرباح بالتسوية النهائية</span><b>{money(totalProfit)}</b></div>
-        <div className="stat-card"><span>مدفوعات التسويات المسجلة</span><b>{money(totalPaid)}</b></div>
-        <div className="stat-card"><span>تاريخ الإقفال</span><b>{date(closures[0]?.closing_date)}</b></div>
+        <div className="stat-card"><span>رأس المال المسجل للمستثمرين</span><b>{money(totalCapital)}</b></div>
+        <div className="stat-card"><span>رأس المال المعاد فعليًا للمستثمرين</span><b>{money(totalCapitalReturned)}</b></div>
+        <div className="stat-card"><span>صافي مستحقات الأرباح</span><b>{money(totalProfit)}</b></div>
+        <div className="stat-card"><span>الأرباح المدفوعة للمستثمرين</span><b>{money(totalProfitPaid)}</b></div>
+        <div className="stat-card"><span>مستحق المطوّر الإضافي</span><b>{money(totalDeveloperDue)}</b></div>
+        <div className="stat-card"><span>المدفوع للمطوّر</span><b>{money(totalDeveloperPaid)}</b></div>
+        <div className="stat-card"><span>ربح رأس مال المالك</span><b>{money(totalOwnerCapitalDue)}</b></div>
+        <div className="stat-card"><span>المدفوع من ربح رأس مال المالك</span><b>{money(totalOwnerCapitalPaid)}</b></div>
       </div>}
       {detailLoading ? <p>جارٍ تجميع كشف كل مستثمر...</p> : <>
         {!rows.length ? <p className="muted">لا توجد توزيعات مرتبطة بالتسوية النهائية لهذا المشروع. راجع اعتماد التسوية قبل اعتبار الأرباح محسوبة.</p> :
-          <div className="table-wrap"><table><thead><tr><th>الشخص</th><th>رأس المال المسجل</th><th>ربح حصته الأساسي</th><th>حصة المطوّر الإضافية</th><th>صافي مستحق الربح</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>
+          <div className="table-wrap"><table><thead><tr><th>الشخص</th><th>رأس المال باللقطة</th><th>رأس المال المعاد</th><th>المتبقي من رأس المال</th><th>ربح الحصة الأساسي</th><th>حصة المطوّر الإضافية</th><th>صافي مستحق الربح</th><th>الربح المدفوع</th><th>المتبقي من الربح</th></tr></thead><tbody>
             {rows.map(r => {
-              const paid = paymentTotals.get(r.id) || 0;
+              const paid = profitPaidByAllocation.get(r.id) || 0;
               const payable = Number(r.net_payable || 0);
-              const capital = r.snapshot ? Number(r.snapshot.actual_capital_amount ?? r.snapshot.capital_amount ?? 0) : 0;
+              const capital = r.party_type === "investor" ? Number(r.snapshot?.actual_capital_amount ?? r.snapshot?.capital_amount ?? 0) : 0;
+              const returned = r.party_type === "investor" && r.person_id ? (capitalReturnedByPerson.get(r.person_id) || 0) : 0;
               return <tr key={r.id}>
-                <td>{r.people?.full_name || (r.party_type === "developer" ? "المطوّر" : "طرف غير محدد")}<small style={{display:"block"}}>{r.party_type === "developer" ? "حساب المطوّر" : "مستثمر"}</small></td>
-                <td>{r.party_type === "developer" ? "—" : money(capital)}</td>
+                <td>{r.people?.full_name || (r.party_type === "developer" || r.party_type === "owner" ? "المطوّر" : r.party_type === "owner_capital" ? "رأس مال المالك" : "طرف غير محدد")}<small style={{display:"block"}}>{r.party_type === "investor" ? "مستثمر" : r.party_type === "owner_capital" ? "ربح رأس مال المالك" : "استحقاق المطوّر"}</small></td>
+                <td>{r.party_type === "investor" ? money(capital) : "—"}</td>
+                <td>{r.party_type === "investor" ? money(returned) : "—"}</td>
+                <td>{r.party_type === "investor" ? money(Math.max(0, capital-returned)) : "—"}</td>
                 <td>{money(r.profit_base_share)}</td><td>{money(r.developer_profit_share)}</td>
                 <td>{money(payable)}</td><td>{money(paid)}</td><td>{money(Math.max(0, payable-paid))}</td>
               </tr>;
             })}
           </tbody></table></div>}
         <div className="panel" style={{marginTop:16}}>
-          <h3>حالة رد رأس المال</h3>
-          <p className="muted">رأس المال الظاهر أعلاه هو رأس المال المثبت في لقطة الاتفاقية وقت التسوية، وليس إثباتًا بأنه رُدّ بالفعل. النظام لن يعتبره مدفوعًا إلا بوجود حركة رد رأس مال موثقة ومربوطة بالشخص والحساب والقيود المحاسبية.</p>
-          {closures.map(c => <p key={c.id}>إجمالي رأس المال المعاد المسجل في الإقفال: <b>{money(c.capital_returned)}</b></p>)}
+          <h3>تفاصيل مستحقات المطوّر</h3>
+          <p>الحصة الإضافية من أرباح المستثمرين: <b>{money(totalDeveloperDue)}</b> · المدفوع: <b>{money(totalDeveloperPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalDeveloperDue-totalDeveloperPaid))}</b></p>
+          <p>ربح رأس مال المالك: <b>{money(totalOwnerCapitalDue)}</b> · المدفوع: <b>{money(totalOwnerCapitalPaid)}</b> · المتبقي: <b>{money(Math.max(0,totalOwnerCapitalDue-totalOwnerCapitalPaid))}</b></p>
+          <p className="muted">النوعان منفصلان محاسبيًا. لا تُجمع حصة المطوّر الإضافية مع ربح رأس ماله في بند واحد.</p>
         </div>
         <div className="panel" style={{marginTop:16}}>
-          <h3>سجل المدفوعات</h3>
-          {payments.length ? <div className="activity-list">{payments.map(p => <article className="activity-item" key={p.id}><div><b>{p.payment_type || "دفعة تسوية"} · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}</p></div><strong>{money(p.amount)}</strong></article>)}</div> : <p className="muted">لا توجد مدفوعات مسجلة على توزيعات التسوية النهائية.</p>}
+          <h3>سجل المدفوعات الفعلية</h3>
+          {payments.length || developerPayments.length || ownerCapitalPayments.length ? <div className="activity-list">
+            {payments.map(p => <article className="activity-item" key={"sp-"+p.id}><div><b>{p.payment_type === "profit_payout" ? "صرف أرباح مستثمر" : "دفعة تسوية أخرى"} · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
+            {developerPayments.map(p => <article className="activity-item" key={"dp-"+p.id}><div><b>صرف مستحق المطوّر · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
+            {ownerCapitalPayments.map(p => <article className="activity-item" key={"op-"+p.id}><div><b>صرف ربح رأس مال المالك · {p.status}</b><p>{date(p.payment_date)}{p.reference_number ? " · مرجع " + p.reference_number : ""}{p.reversal_reason ? " · سبب العكس: " + p.reversal_reason : ""}</p></div><strong>{money(p.amount)}</strong></article>)}
+          </div> : <p className="muted">لا توجد مدفوعات مسجلة على التسوية أو مستحقات الإقفال.</p>}
+        </div>
+        <div className="panel" style={{marginTop:16}}>
+          <h3>سجل رد رؤوس أموال المستثمرين</h3>
+          {capitalTransactions.some(t => t.transaction_type === "withdrawal") ? <div className="activity-list">{capitalTransactions.filter(t => t.transaction_type === "withdrawal").map(t => <article className="activity-item" key={t.id}><div><b>رد رأس مال مستثمر · {t.status}</b><p>{date(t.transaction_date)} · {t.description || "بدون بيان"}</p></div><strong>{money(t.amount)}</strong></article>)}</div> : <p className="muted">لا توجد حركات رد رأس مال للمستثمرين مسجلة.</p>}
+          <p className="muted">رأس المال المسجل في لقطة الاتفاقية ليس إثباتًا بأنه رُدّ. إثبات الرد هنا يعتمد على حركة سحب نشطة وقيدها المحاسبي، وليس على إنشاء التسوية وحده.</p>
         </div>
       </>}
     </>}

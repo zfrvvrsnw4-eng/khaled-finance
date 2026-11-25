@@ -97,3 +97,15 @@ Development currently has two test organizations. Only one has the current Devel
 - Enable leaked-password protection.
 - Verify restore and rollback procedures.
 - Obtain explicit approval before any Production database migration, merge, or Production deployment.
+
+## Read-only ledger integrity checks
+
+A focused read-only consistency pass was run against both Production and Development:
+- Posted journal entries with debit/credit imbalance over EGP 0.01: **0** in each environment.
+- Posted journal entries without journal lines: **0**.
+- Active transactions without a posted journal entry: **0**.
+- Journal lines referencing a missing account: **0**.
+- Journal lines referencing a missing journal entry: **0**.
+- Accounts missing `normal_balance`: **0**.
+
+These checks are a useful baseline, not a substitute for full account-by-account balance reconciliation, a backup restore rehearsal, or business acceptance testing.

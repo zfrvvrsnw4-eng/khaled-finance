@@ -2075,7 +2075,17 @@ export default function App({ organizationId, organizationRole, organizationName
           : "تم إقفال المشروع وتسجيل جميع المستحقات والقيود المحاسبية بنجاح."
       );
     } catch (error) {
-      setClosureError("تعذر إقفال المشروع؛ لم يتم اعتماد الإقفال إذا فشل أي جزء من العملية. " + (error instanceof Error ? error.message : String(error)));
+      const errorRecord = error && typeof error === "object"
+        ? error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown }
+        : null;
+      const errorMessage = [
+        errorRecord?.message,
+        errorRecord?.details,
+        errorRecord?.hint,
+        typeof errorRecord?.code === "string" ? `code: ${errorRecord.code}` : null,
+      ].filter((value): value is string => typeof value === "string" && value.trim().length > 0).join(" — ")
+        || (error instanceof Error ? error.message : String(error));
+      setClosureError("تعذر إقفال المشروع؛ تم إلغاء العملية بالكامل دون اعتمادها. السبب: " + errorMessage);
     } finally {
       setClosureBusy(false);
     }

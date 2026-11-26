@@ -2738,8 +2738,15 @@ export default function App({ organizationId, organizationRole, organizationName
       setSettlementActionError("");
     } else if (step === "closure") {
       setSection("projects");
-      setOwnerCapitalProjectId(project.id);
-      setOwnerCapitalError("");
+      setSelectedProjectId(project.id);
+      setOwnerCapitalProjectId(null);
+      setClosingProjectId(project.id);
+      setClosureSettlementId("");
+      setClosureDate(formatLocalDateInput());
+      setClosureNotes("");
+      setClosureError("");
+      setClosurePreview(null);
+      setClosureRequestId(crypto.randomUUID());
     }
   }
 

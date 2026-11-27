@@ -424,7 +424,8 @@ export default function App({ organizationId, organizationRole, organizationName
           ]);
           if(depositAccountsError)throw depositAccountsError;
           if(refundError)throw refundError;
-          setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:depositAccounts?.find(a=>a.id===d.account_id)?.account_name??null}})));
+          const depositAccountNames=new Map((depositAccounts??[]).map(account=>[account.id,account.account_name]));
+          setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:depositAccountNames.get(d.account_id)??null}})));
           const refundRows=refundData??[];
           if(refundRows.length){
             const refundAccountIds=[...new Set(refundRows.map(x=>x.account_id).filter(Boolean))];
@@ -432,7 +433,8 @@ export default function App({ organizationId, organizationRole, organizationName
               ? await supabase!.from("accounts").select("id,account_name").in("id",refundAccountIds)
               : {data:[],error:null};
             if(refundAccountsError)throw refundAccountsError;
-            setRealEstateReservationRefunds(refundRows.map(x=>({...x,accounts:{account_name:refundAccounts?.find(a=>a.id===x.account_id)?.account_name??null}})));
+            const refundAccountNames=new Map((refundAccounts??[]).map(account=>[account.id,account.account_name]));
+            setRealEstateReservationRefunds(refundRows.map(x=>({...x,accounts:{account_name:refundAccountNames.get(x.account_id)??null}})));
           }else setRealEstateReservationRefunds([]);
         }else {setRealEstateReservationDeposits([]);setRealEstateReservationRefunds([]);}
         const saleIds=saleRows.map(s=>s.id);
@@ -461,9 +463,11 @@ export default function App({ organizationId, organizationRole, organizationName
           ]);
           if(receiptAccountsError)throw receiptAccountsError;
           if(saleRefundAccountsError)throw saleRefundAccountsError;
-          setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:receiptAccounts?.find(a=>a.id===x.account_id)?.account_name??null}})));
+          const receiptAccountNames=new Map((receiptAccounts??[]).map(account=>[account.id,account.account_name]));
+          const saleRefundAccountNames=new Map((saleRefundAccounts??[]).map(account=>[account.id,account.account_name]));
+          setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:receiptAccountNames.get(x.account_id)??null}})));
           setRealEstateInstallments(installmentData??[]);
-          setRealEstateSaleRefunds(saleRefundRows.map(x=>({...x,accounts:{account_name:saleRefundAccounts?.find(a=>a.id===x.account_id)?.account_name??null}})));
+          setRealEstateSaleRefunds(saleRefundRows.map(x=>({...x,accounts:{account_name:saleRefundAccountNames.get(x.account_id)??null}})));
           setRealEstateSaleCancellations(saleCancellationData??[]);
         }else {setRealEstateReceipts([]);setRealEstateInstallments([]);setRealEstateSaleRefunds([]);setRealEstateSaleCancellations([]);}
       }else{

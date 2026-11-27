@@ -34,8 +34,8 @@ export default function CommercialInventory({organizationId,projects,canManage,s
     const failed=[p,c,w,b,m].find(x=>x.error);
     if(failed)setError(failed.error.message||"تعذر تحميل بيانات التجارة.");
     else{setProducts(p.data||[]);setCategories(c.data||[]);setWarehouses(w.data||[]);setBalances(b.data||[]);setMovements(m.data||[]);
-      if(setupProjectId){const pw=(w.data||[]).filter((x:Store)=>x.project_id===setupProjectId);if(!selectedWarehouseId&&pw.length)setSelectedWarehouseId(pw[0].id);onSetupProgress?.(setupProjectId,pw.length>0&&(p.data||[]).length>0&&(b.data||[]).some((x:Balance)=>x.project_id===setupProjectId));}
-      else if(!selectedWarehouseId&&w.data?.length)setSelectedWarehouseId(w.data[0].id);}
+      if(setupProjectId){const pw=(w.data||[]).filter((x:Store)=>x.project_id===setupProjectId);if(!pw.some((x:Store)=>x.id===selectedWarehouseId))setSelectedWarehouseId(pw[0]?.id||"");onSetupProgress?.(setupProjectId,pw.length>0&&(p.data||[]).length>0&&(b.data||[]).some((x:Balance)=>x.project_id===setupProjectId));}
+      else if(!w.data?.some((x:Store)=>x.id===selectedWarehouseId)&&w.data?.length)setSelectedWarehouseId(w.data[0].id);}
     setLoading(false);
   },[organizationId,selectedWarehouseId,setupProjectId]);
   useEffect(()=>{void refresh();},[refresh]);

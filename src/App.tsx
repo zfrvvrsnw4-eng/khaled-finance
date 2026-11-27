@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Activity, ArrowDownLeft, ArrowUpLeft, BriefcaseBusiness, ChartNoAxesCombined,
@@ -6,8 +6,8 @@ import {
   Plus, Settings, ShieldCheck, Users, Wallet, X, Building2, Archive
 } from "lucide-react";
 import { isSupabaseConfigured, supabase, setActiveOrganizationId } from "./lib/supabase";
-import CompletedProjectsArchive from "./CompletedProjectsArchive";
-import ProfitDetails from "./ProfitDetails";
+const CompletedProjectsArchive = lazy(() => import("./CompletedProjectsArchive"));
+const ProfitDetails = lazy(() => import("./ProfitDetails"));
 
 type Profile = { full_name: string; role: "owner" | "accountant" | "operator" | "viewer" };
 type AppProps = { organizationId: string; organizationRole: string; organizationName: string; organizationLegalName: string; fullName: string; onExit: () => void };
@@ -3329,7 +3329,7 @@ export default function App({ organizationId, organizationRole, organizationName
             </div>
             {Math.abs(trialBalanceRows.reduce((s,r)=>s+Number(r.debit_balance),0)-trialBalanceRows.reduce((s,r)=>s+Number(r.credit_balance),0))>0.01 && <p className="error">تنبيه: ميزان المراجعة غير متوازن. راجع الأرصدة الافتتاحية والقيود.</p>}
           </section>}
-        </section> : section === "completedArchive" ? <CompletedProjectsArchive organizationId={organizationId}/> : section === "profitDetails" ? <ProfitDetails organizationId={organizationId}/> : section === "settings" ? <section className="panel">
+        </section> : section === "completedArchive" ? <Suspense fallback={<div className="empty-state">جارٍ تحميل الأرشيف...</div>}><CompletedProjectsArchive organizationId={organizationId}/></Suspense> : section === "profitDetails" ? <Suspense fallback={<div className="empty-state">جارٍ تحميل تفاصيل الأرباح...</div>}><ProfitDetails organizationId={organizationId}/></Suspense> : section === "settings" ? <section className="panel">
           <div className="panel-head"><div><h3>{language === "ar" ? "إعدادات البرنامج" : "Application settings"}</h3></div></div>
           <div className="project-form">
             <label>{language === "ar" ? "لغة البرنامج" : "Application language"}</label>

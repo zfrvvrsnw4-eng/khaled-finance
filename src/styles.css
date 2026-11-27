@@ -502,3 +502,100 @@
   }
   .workflow-guide > .status-row > button { align-self: center; }
 }
+
+
+/* Project details workspace: clear hierarchy, compact metadata and grouped actions. */
+.record-detail-panel > .project-list > article.project-row {
+  display: block;
+  padding: 22px;
+  border: 1px solid #dce6ef;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+}
+.record-detail-panel > .project-list > article.project-row > .empty-icon {
+  display: none;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px 14px;
+  width: 100%;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > b:first-child {
+  grid-column: 1 / -1;
+  color: #173b5a;
+  font-size: 20px;
+  line-height: 1.5;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e8eef4;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > p {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #edf1f5;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #607487;
+  line-height: 1.8;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > .form-actions {
+  grid-column: 1 / -1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 2px 0;
+  padding: 10px 12px;
+  border: 1px solid #edf1f5;
+  border-radius: 11px;
+  background: #fff;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > .form-actions label {
+  margin: 0;
+  color: #607487;
+  font-size: 12px;
+  font-weight: 700;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > .form-actions select {
+  min-width: 170px;
+  max-width: 260px;
+  border: 1px solid #dce4eb;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #fff;
+  color: #243b50;
+  font: inherit;
+  font-size: 12px;
+}
+.record-detail-panel .workflow-guide {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+.record-detail-panel .project-form:not(.workflow-guide):not(.owner-capital-workspace) {
+  margin: 12px 0;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+.record-detail-panel .project-context-actions,
+.record-detail-panel > .form-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .record-detail-panel > .project-list > article.project-row { padding: 14px; }
+  .record-detail-panel > .project-list > article.project-row > .person-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .record-detail-panel > .project-list > article.project-row > .person-details > b:first-child {
+    font-size: 17px;
+  }
+  .record-detail-panel > .project-list > article.project-row > .person-details > .form-actions {
+    padding: 9px;
+  }
+  .record-detail-panel > .project-list > article.project-row > .person-details > .form-actions select {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

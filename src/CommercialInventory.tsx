@@ -13,7 +13,7 @@ const movementLabels: Record<string,string> = { opening:"رصيد افتتاحي
 const money = (v:number) => Number(v||0).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2});
 const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
 
-export default function CommercialInventory({organizationId,projects,canManage}:{organizationId:string;projects:Project[];canManage:boolean}) {
+export default function CommercialInventory({organizationId,projects,canManage,setupProjectId,onContinue,onSetupProgress}:{organizationId:string;projects:Project[];canManage:boolean;setupProjectId?:string|null;onContinue?:(step:string)=>void;onSetupProgress?:(projectId:string,ready:boolean)=>void}) {
   const [tab,setTab]=useState<"balances"|"products"|"movements"|"warehouses">("balances");
   const [products,setProducts]=useState<Product[]>([]),[categories,setCategories]=useState<Category[]>([]),[warehouses,setWarehouses]=useState<Store[]>([]),[balances,setBalances]=useState<Balance[]>([]),[movements,setMovements]=useState<Movement[]>([]);
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[search,setSearch]=useState("");
@@ -33,10 +33,13 @@ export default function CommercialInventory({organizationId,projects,canManage}:
     ]);
     const failed=[p,c,w,b,m].find(x=>x.error);
     if(failed)setError(failed.error.message||"تعذر تحميل بيانات التجارة.");
-    else{setProducts(p.data||[]);setCategories(c.data||[]);setWarehouses(w.data||[]);setBalances(b.data||[]);setMovements(m.data||[]);if(!selectedWarehouseId&&w.data?.length)setSelectedWarehouseId(w.data[0].id);}
+    else{setProducts(p.data||[]);setCategories(c.data||[]);setWarehouses(w.data||[]);setBalances(b.data||[]);setMovements(m.data||[]);
+      if(setupProjectId){const pw=(w.data||[]).filter((x:Store)=>x.project_id===setupProjectId);if(!selectedWarehouseId&&pw.length)setSelectedWarehouseId(pw[0].id);onSetupProgress?.(setupProjectId,pw.length>0&&(p.data||[]).length>0&&(m.data||[]).some((x:Movement)=>x.project_id===setupProjectId));}
+      else if(!selectedWarehouseId&&w.data?.length)setSelectedWarehouseId(w.data[0].id);}
     setLoading(false);
   },[organizationId,selectedWarehouseId]);
   useEffect(()=>{void refresh();},[refresh]);
+  useEffect(()=>{if(setupProjectId)setWarehouseProjectId(setupProjectId);},[setupProjectId]);
 
   const filteredProducts=useMemo(()=>products.filter(p=>!search.trim()||[p.product_name,p.sku,p.barcode].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase()))),[products,search]);
   const totalValue=balances.reduce((s,r)=>s+Number(r.stock_value||0),0);
@@ -72,7 +75,7 @@ export default function CommercialInventory({organizationId,projects,canManage}:
   }
 
   return <section className="panel commercial-inventory" dir="rtl">
-    <div className="panel-head"><div><h3>إدارة النشاط التجاري والمخزون</h3><p>كتالوج أصناف، مخازن، أرصدة، وحركة توريد وبيع مع منع صرف كمية أكبر من المتاح</p></div><button className="secondary" type="button" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={16}/> تحديث</button></div>
+    <div className="panel-head"><div><h3>إدارة النشاط التجاري والمخزون</h3><p>{setupProjectId?"تجهيز مخزون مشروع: "+(projects.find(p=>p.id===setupProjectId)?.project_name||"المشروع"):"كتالوج أصناف، مخازن، أرصدة، وحركة توريد وبيع مع منع صرف كمية أكبر من المتاح"}</p></div><div className="form-actions"><button className="secondary" type="button" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={16}/> تحديث</button>{setupProjectId&&onContinue&&<button className="primary" type="button" onClick={()=>onContinue("expense")}>التالي: المصروفات التشغيلية ←</button>}</div></div>
     <div className="stats-grid commercial-stock-stats">
       <div className="stat-card"><span>الأصناف النشطة</span><b>{products.filter(p=>p.is_active).length.toLocaleString("ar-EG")}</b></div>
       <div className="stat-card"><span>قيمة المخزون الدفترية</span><b>{money(totalValue)} ج.م</b></div>

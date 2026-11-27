@@ -7,7 +7,7 @@ type Project = { id: string; project_name: string; project_type?: string; status
 type Product = { id: string; product_name: string; sku: string | null; barcode: string | null; base_unit: string; purchase_price: number; sale_price: number; reorder_level: number; category_id: string | null; is_active: boolean; track_stock: boolean };
 type Category = { id: string; name: string };
 type Store = { id: string; project_id: string | null; warehouse_name: string; is_active: boolean; is_default: boolean };
-type Balance = { product_id: string; warehouse_id: string; product_name: string; sku: string | null; base_unit: string; reorder_level: number; warehouse_name: string; on_hand: number; stock_value: number; average_cost: number };
+type Balance = { product_id: string; warehouse_id: string; project_id: string | null; product_name: string; sku: string | null; base_unit: string; reorder_level: number; warehouse_name: string; on_hand: number; stock_value: number; average_cost: number };
 type Movement = { id: string; product_id: string; warehouse_id: string; project_id: string | null; movement_type: string; quantity: number; unit_cost: number; movement_date: string; reference: string | null; notes: string | null };
 const movementLabels: Record<string,string> = { opening:"رصيد افتتاحي", purchase:"توريد / شراء", sale:"بيع / صرف", adjustment_in:"تسوية زيادة", adjustment_out:"تسوية عجز", customer_return:"مرتجع عميل", supplier_return:"مرتجع مورد" };
 const money = (v:number) => Number(v||0).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2});

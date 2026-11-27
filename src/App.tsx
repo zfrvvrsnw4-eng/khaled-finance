@@ -3,15 +3,16 @@ import type { FormEvent } from "react";
 import {
   Activity, ArrowDownLeft, ArrowUpLeft, BriefcaseBusiness, ChartNoAxesCombined,
   ChevronLeft, CircleHelp, FileBarChart, LayoutDashboard, LogOut, Menu,
-  Plus, Settings, ShieldCheck, Users, Wallet, X, Building2, Archive
+  Plus, Settings, ShieldCheck, Users, Wallet, X, Building2, Archive, Package
 } from "lucide-react";
 import { isSupabaseConfigured, supabase, setActiveOrganizationId } from "./lib/supabase";
 const CompletedProjectsArchive = lazy(() => import("./CompletedProjectsArchive"));
 const ProfitDetails = lazy(() => import("./ProfitDetails"));
+const CommercialInventory = lazy(() => import("./CommercialInventory"));
 
 type Profile = { full_name: string; role: "owner" | "accountant" | "operator" | "viewer" };
 type AppProps = { organizationId: string; organizationRole: string; organizationName: string; organizationLegalName: string; fullName: string; onExit: () => void };
-type Section = "home" | "projects" | "completedArchive" | "profitDetails" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
+type Section = "home" | "projects" | "commercial" | "completedArchive" | "profitDetails" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
 function visibleTransactions(rows: any[], visibleProjects: any[]) {
@@ -35,6 +36,7 @@ const accountTypeLabels: Record<string, string> = {
 const navItems = [
   { id: "home" as const, label: "الرئيسية", icon: LayoutDashboard },
   { id: "projects" as const, label: "المشروعات", icon: BriefcaseBusiness },
+  { id: "commercial" as const, label: "إدارة التجارة والمخزون", icon: Package },
   { id: "completedArchive" as const, label: "أرشيف المشروعات المنتهية", icon: Archive },
   { id: "profitDetails" as const, label: "تفاصيل الأرباح", icon: ChartNoAxesCombined },
   { id: "realEstate" as const, label: "الوحدات العقارية", icon: Building2 },
@@ -2856,7 +2858,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   if (profileError || !profile) return <div className="setup-screen" dir="rtl"><div className="setup-card"><div className="brand-mark">MD</div><p className="eyebrow">MIZAN DOC</p><h1>تعذر التحقق من الحساب</h1><p className="muted">{profileError || "لم يتم تحميل صلاحيات المستخدم."}</p><button className="primary full" onClick={()=>void signOut()}>تسجيل الخروج والعودة للدخول</button></div></div>;
 
-  const labels = language === "en" ? {home:"Dashboard",projects:"Projects",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",completedArchive:"Completed Projects Archive",profitDetails:"Profit Details",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",completedArchive:"أرشيف المشروعات المنتهية",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",profitDetails:"تفاصيل الأرباح",settings:"الإعدادات"};
+  const labels = language === "en" ? {home:"Dashboard",projects:"Projects",commercial:"Commercial & Inventory",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",completedArchive:"Completed Projects Archive",profitDetails:"Profit Details",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",commercial:"إدارة التجارة والمخزون",completedArchive:"أرشيف المشروعات المنتهية",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",profitDetails:"تفاصيل الأرباح",settings:"الإعدادات"};
   const title = labels[section];
   const roleLabel = profile.role === "owner" ? "مالك المؤسسة" : profile.role === "accountant" ? "محاسب" : profile.role === "viewer" ? "مشاهد" : "مشغّل";
   const canManageAccounting = profile.role === "owner" || profile.role === "accountant";
@@ -2888,7 +2890,7 @@ export default function App({ organizationId, organizationRole, organizationName
           </div>
           <div className="content-grid"><section className="panel"><div className="panel-head"><div><h3>آخر الحركات المالية</h3><p>الحركات النشطة المسجلة في النظام</p></div><button className="text-button" onClick={()=>setSection("transactions")}>عرض الكل <ChevronLeft size={15}/></button></div>
           {dashboardLoading ? <div className="empty-state">جارٍ تحميل الحركات...</div> : dashboardTransactions.length === 0 ? <div className="empty-state"><div className="empty-icon"><Activity/></div><b>لا توجد حركات مالية حتى الآن</b><p>ستظهر الحركات بعد تسجيلها.</p></div> : <div className="project-list">{dashboardTransactions.map(item=><article className="project-row" key={item.id}><div className="empty-icon"><Wallet/></div><div className="person-details"><b>{({income:"إيراد",expense:"مصروف",transfer:"تحويل",investment:"استثمار",withdrawal:"سحب",profit:"ربح",loss:"خسارة"} as Record<string,string>)[item.transaction_type] || item.transaction_type} — {Number(item.amount).toLocaleString("ar-EG")} جنيه</b><p>{item.description || "بدون وصف"} · تاريخ الحركة: {new Date(item.transaction_date).toLocaleString("ar-EG")} · تاريخ التسجيل: {new Date(item.created_at).toLocaleString("ar-EG")}</p></div></article>)}</div>}</section><section className="panel"><div className="panel-head"><div><h3>حالة النظام</h3><p>حسابك وصلاحياتك</p></div><ShieldCheck className="green-icon"/></div><div className="status-row"><span>المستخدم</span><b>{profile?.full_name || "—"}</b></div><div className="status-row"><span>الصلاحية</span><b>{roleLabel}</b></div><div className="status-row"><span>قاعدة البيانات</span><b className="status-ok">متصلة</b></div></section></div>
-        </> : section === "projects" ? <section className={selectedProjectId ? "panel record-detail-panel" : "panel"}>
+        </> : section === "commercial" ? <Suspense fallback={<div className="empty-state">جارٍ تحميل إدارة التجارة...</div>}><CommercialInventory organizationId={organizationId} projects={projects} canManage={canManageOperationalRecords}/></Suspense> : section === "projects" ? <section className={selectedProjectId ? "panel record-detail-panel" : "panel"}>
           <div className="panel-head"><div><h3>{selectedProjectId ? "تفاصيل المشروع" : "المشروعات"}</h3></div>{!selectedProjectId && canManageOperationalRecords && <button className="primary" onClick={()=>{setShowProjectForm(v=>!v);setProjectSaveError("");}}><Plus size={17}/> مشروع جديد</button>}</div>
           {!selectedProjectId && canManageOperationalRecords && showProjectForm && <form className="project-form" onSubmit={addProject}>
             <label>اسم المشروع</label>

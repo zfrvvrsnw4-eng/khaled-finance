@@ -2724,6 +2724,9 @@ export default function App({ organizationId, organizationRole, organizationName
       setSection("transactions");
       setTransactionProjectId(project.id);
       setTransactionType("investment");
+      setTransactionRequestId(crypto.randomUUID());
+      setTransactionAmount("");
+      setTransactionDescription("");
       setTransactionPersonId("");
       setTransactionFromAccountId("");
       setTransactionToAccountId("");
@@ -2737,6 +2740,9 @@ export default function App({ organizationId, organizationRole, organizationName
       setSection("transactions");
       setTransactionProjectId(project.id);
       setTransactionType("expense");
+      setTransactionRequestId(crypto.randomUUID());
+      setTransactionAmount("");
+      setTransactionDescription("");
       setTransactionPersonId("");
       setTransactionFromAccountId("");
       setTransactionToAccountId("");
@@ -2747,6 +2753,9 @@ export default function App({ organizationId, organizationRole, organizationName
       setSection("transactions");
       setTransactionProjectId(project.id);
       setTransactionType("income");
+      setTransactionRequestId(crypto.randomUUID());
+      setTransactionAmount("");
+      setTransactionDescription("");
       setTransactionPersonId("");
       setTransactionFromAccountId("");
       setTransactionToAccountId("");

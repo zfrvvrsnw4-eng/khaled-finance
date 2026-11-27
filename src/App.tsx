@@ -412,17 +412,21 @@ export default function App({ organizationId, organizationRole, organizationName
           const {data:depositData,error:depositError}=await supabase!.from("unit_reservation_deposits").select("*").in("reservation_id",reservationIds).order("receipt_date",{ascending:false});
           if(depositError)throw depositError;
           const depositRows=depositData??[];
+          const depositIds=depositRows.map(d=>d.id);
           const depositAccountIds=[...new Set(depositRows.map(d=>d.account_id).filter(Boolean))];
-          const {data:depositAccounts,error:depositAccountsError}=depositAccountIds.length
-            ? await supabase!.from("accounts").select("id,account_name").in("id",depositAccountIds)
-            : {data:[],error:null};
+          const [{data:depositAccounts,error:depositAccountsError},{data:refundData,error:refundError}]=await Promise.all([
+            depositAccountIds.length
+              ? supabase!.from("accounts").select("id,account_name").in("id",depositAccountIds)
+              : Promise.resolve({data:[],error:null}),
+            depositIds.length
+              ? supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
+              : Promise.resolve({data:[],error:null}),
+          ]);
           if(depositAccountsError)throw depositAccountsError;
+          if(refundError)throw refundError;
           setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:depositAccounts?.find(a=>a.id===d.account_id)?.account_name??null}})));
-          const depositIds=(depositData??[]).map(d=>d.id);
-          if(depositIds.length){
-            const {data:refundData,error:refundError}=await supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false});
-            if(refundError)throw refundError;
-            const refundRows=refundData??[];
+          const refundRows=refundData??[];
+          if(refundRows.length){
             const refundAccountIds=[...new Set(refundRows.map(x=>x.account_id).filter(Boolean))];
             const {data:refundAccounts,error:refundAccountsError}=refundAccountIds.length
               ? await supabase!.from("accounts").select("id,account_name").in("id",refundAccountIds)
@@ -444,19 +448,21 @@ export default function App({ organizationId, organizationRole, organizationName
           if(saleRefundError)throw saleRefundError;
           if(saleCancellationError)throw saleCancellationError;
           const receiptRows=receiptData??[];
+          const saleRefundRows=saleRefundData??[];
           const receiptAccountIds=[...new Set(receiptRows.map(x=>x.account_id).filter(Boolean))];
-          const {data:receiptAccounts,error:receiptAccountsError}=receiptAccountIds.length
-            ? await supabase!.from("accounts").select("id,account_name").in("id",receiptAccountIds)
-            : {data:[],error:null};
+          const saleRefundAccountIds=[...new Set(saleRefundRows.map(x=>x.account_id).filter(Boolean))];
+          const [{data:receiptAccounts,error:receiptAccountsError},{data:saleRefundAccounts,error:saleRefundAccountsError}]=await Promise.all([
+            receiptAccountIds.length
+              ? supabase!.from("accounts").select("id,account_name").in("id",receiptAccountIds)
+              : Promise.resolve({data:[],error:null}),
+            saleRefundAccountIds.length
+              ? supabase!.from("accounts").select("id,account_name").in("id",saleRefundAccountIds)
+              : Promise.resolve({data:[],error:null}),
+          ]);
           if(receiptAccountsError)throw receiptAccountsError;
+          if(saleRefundAccountsError)throw saleRefundAccountsError;
           setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:receiptAccounts?.find(a=>a.id===x.account_id)?.account_name??null}})));
           setRealEstateInstallments(installmentData??[]);
-          const saleRefundRows=saleRefundData??[];
-          const saleRefundAccountIds=[...new Set(saleRefundRows.map(x=>x.account_id).filter(Boolean))];
-          const {data:saleRefundAccounts,error:saleRefundAccountsError}=saleRefundAccountIds.length
-            ? await supabase!.from("accounts").select("id,account_name").in("id",saleRefundAccountIds)
-            : {data:[],error:null};
-          if(saleRefundAccountsError)throw saleRefundAccountsError;
           setRealEstateSaleRefunds(saleRefundRows.map(x=>({...x,accounts:{account_name:saleRefundAccounts?.find(a=>a.id===x.account_id)?.account_name??null}})));
           setRealEstateSaleCancellations(saleCancellationData??[]);
         }else {setRealEstateReceipts([]);setRealEstateInstallments([]);setRealEstateSaleRefunds([]);setRealEstateSaleCancellations([]);}

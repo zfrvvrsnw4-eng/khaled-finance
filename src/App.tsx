@@ -2786,7 +2786,7 @@ export default function App({ organizationId, organizationRole, organizationName
     openProjectWorkflowStep(project, step);
   }
 
-  function isProjectWorkflowStepDone(project: {id:string; status?:string; owner_capital_basis_confirmed?:boolean}, step: string) {
+  function isProjectWorkflowStepDone(project: {id:string; status?:string; project_type?:string; owner_capital_basis_confirmed?:boolean}, step: string) {
     if (step === "owner-capital") return project.owner_capital_basis_confirmed === true;
     if (step === "people") return agreements.some(item => String(item.project_id) === project.id && item.is_terminated !== true)
       || transactions.some(item => String(item.project_id ?? "") === project.id && item.person_id != null);

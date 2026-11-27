@@ -8,7 +8,7 @@ type Product = { id: string; product_name: string; sku: string | null; barcode: 
 type Category = { id: string; name: string };
 type Store = { id: string; project_id: string | null; warehouse_name: string; is_active: boolean; is_default: boolean };
 type Balance = { product_id: string; warehouse_id: string; product_name: string; sku: string | null; base_unit: string; reorder_level: number; warehouse_name: string; on_hand: number; stock_value: number; average_cost: number };
-type Movement = { id: string; product_id: string; warehouse_id: string; movement_type: string; quantity: number; unit_cost: number; movement_date: string; reference: string | null; notes: string | null };
+type Movement = { id: string; product_id: string; warehouse_id: string; project_id: string | null; movement_type: string; quantity: number; unit_cost: number; movement_date: string; reference: string | null; notes: string | null };
 const movementLabels: Record<string,string> = { opening:"رصيد افتتاحي", purchase:"توريد / شراء", sale:"بيع / صرف", adjustment_in:"تسوية زيادة", adjustment_out:"تسوية عجز", customer_return:"مرتجع عميل", supplier_return:"مرتجع مورد" };
 const money = (v:number) => Number(v||0).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2});
 const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };

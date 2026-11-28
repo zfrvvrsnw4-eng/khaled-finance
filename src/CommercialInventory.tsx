@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowDownToLine, ArrowUpFromLine, Boxes, Package, Plus, RefreshCw, Warehouse } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Boxes, Package, Plus, RefreshCw, Warehouse, Users } from "lucide-react";
+import CommercialParties from "./CommercialParties";
 
 type Project = { id: string; project_name: string; project_type?: string; status?: string };
 type Product = { id: string; product_name: string; sku: string | null; barcode: string | null; base_unit: string; purchase_price: number; sale_price: number; reorder_level: number; category_id: string | null; is_active: boolean; track_stock: boolean };
@@ -14,7 +15,7 @@ const money = (v:number) => Number(v||0).toLocaleString("ar-EG",{minimumFraction
 const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
 
 export default function CommercialInventory({organizationId,projects,canManage,setupProjectId,onContinue,onSetupProgress}:{organizationId:string;projects:Project[];canManage:boolean;setupProjectId?:string|null;onContinue?:(step:string)=>void;onSetupProgress?:(projectId:string,ready:boolean)=>void}) {
-  const [tab,setTab]=useState<"balances"|"products"|"movements"|"warehouses">("balances");
+  const [tab,setTab]=useState<"balances"|"products"|"movements"|"warehouses"|"parties">("balances");
   const [products,setProducts]=useState<Product[]>([]),[categories,setCategories]=useState<Category[]>([]),[warehouses,setWarehouses]=useState<Store[]>([]),[balances,setBalances]=useState<Balance[]>([]),[movements,setMovements]=useState<Movement[]>([]);
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[search,setSearch]=useState("");
   const [productName,setProductName]=useState(""),[sku,setSku]=useState(""),[barcode,setBarcode]=useState(""),[unit,setUnit]=useState("قطعة"),[categoryId,setCategoryId]=useState(""),[purchasePrice,setPurchasePrice]=useState("0"),[salePrice,setSalePrice]=useState("0"),[reorderLevel,setReorderLevel]=useState("0"),[trackStock,setTrackStock]=useState(true),[newCategory,setNewCategory]=useState("");
@@ -87,6 +88,7 @@ export default function CommercialInventory({organizationId,projects,canManage,s
       <button type="button" className={tab==="products"?"active":""} onClick={()=>setTab("products")}><Package size={16}/> الأصناف</button>
       <button type="button" className={tab==="movements"?"active":""} onClick={()=>setTab("movements")}><ArrowDownToLine size={16}/> حركة المخزون</button>
       <button type="button" className={tab==="warehouses"?"active":""} onClick={()=>setTab("warehouses")}><Warehouse size={16}/> المخازن</button>
+      <button type="button" className={tab==="parties"?"active":""} onClick={()=>setTab("parties")}><Users size={16}/> العملاء والموردون</button>
     </div>
     {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="success" role="status">{notice}</p>}
     {loading?<div className="empty-state">جارٍ تحميل بيانات الأصناف والمخزون...</div>:<>
@@ -128,6 +130,7 @@ export default function CommercialInventory({organizationId,projects,canManage,s
         </form>}
         <div className="project-list">{movements.map(m=><article className="project-row" key={m.id}><div className="empty-icon">{["sale","adjustment_out","supplier_return"].includes(m.movement_type)?<ArrowUpFromLine/>:<ArrowDownToLine/>}</div><div className="person-details"><b>{movementLabels[m.movement_type]||m.movement_type} · {products.find(p=>p.id===m.product_id)?.product_name||"صنف"}</b><p>{new Date(m.movement_date).toLocaleString("ar-EG")} · {warehouses.find(w=>w.id===m.warehouse_id)?.warehouse_name||"مخزن"} · كمية {Number(m.quantity).toLocaleString("ar-EG")}</p><p>تكلفة الوحدة: {money(Number(m.unit_cost))} · المرجع: {m.reference||"—"}</p>{m.notes&&<p>{m.notes}</p>}</div></article>)}</div>
       </div>}
+      {tab==="parties"&&<CommercialParties organizationId={organizationId} canManage={canManage}/>}
       {tab==="warehouses"&&<div className="commercial-tab-content">
         {canManage&&<form className="project-form commercial-form-grid" onSubmit={saveWarehouse}><h4>إنشاء مخزن</h4><label>اسم المخزن<input value={warehouseName} onChange={e=>setWarehouseName(e.target.value)} required placeholder="المخزن الرئيسي / فرع مدينة نصر"/></label><label>ربط بمشروع تجاري (اختياري)<select value={warehouseProjectId} onChange={e=>setWarehouseProjectId(e.target.value)}><option value="">مخزن عام للمؤسسة</option>{projects.filter(p=>p.project_type==="commercial"&&p.status==="active").map(p=><option value={p.id} key={p.id}>{p.project_name}</option>)}</select></label><div className="form-actions"><button className="primary" disabled={saving||!warehouseName.trim()}><Plus size={16}/> إنشاء المخزن</button></div></form>}
         <div className="project-list">{warehouses.map(w=><article className="project-row" key={w.id}><div className="empty-icon"><Warehouse/></div><div className="person-details"><b>{w.warehouse_name}</b><p>{w.project_id?projects.find(p=>p.id===w.project_id)?.project_name||"مشروع تجاري":"مخزن عام للمؤسسة"}</p></div><span className="status-ok">نشط</span></article>)}</div>

@@ -1,3 +1,5 @@
+begin;
+
 alter table public.people
   add column if not exists party_type text not null default 'general',
   add column if not exists email text,
@@ -19,3 +21,5 @@ end $$;
 
 create index if not exists people_org_party_active_idx
   on public.people (organization_id, party_type, is_active, full_name);
+
+commit;

@@ -19,7 +19,17 @@ export default function CommercialParties({organizationId,canManage}:{organizati
     setLoading(false);
   },[organizationId]);
   useEffect(()=>{void refresh();},[refresh]);
-  const filtered=useMemo(()=>rows.filter(p=>(partyFilter==="both"?p.party_type==="both":p.party_type===partyFilter||p.party_type==="both")&&(!search.trim()||[p.full_name,p.phone,p.email,p.tax_number].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase()))),[rows,partyFilter,search]);
+  const filtered=useMemo(
+    () => rows.filter((p) => {
+      const matchesType = partyFilter === "both"
+        ? p.party_type === "both"
+        : p.party_type === partyFilter || p.party_type === "both";
+      const matchesSearch = !search.trim() || [p.full_name,p.phone,p.email,p.tax_number]
+        .some((v) => String(v || "").toLowerCase().includes(search.trim().toLowerCase()));
+      return matchesType && matchesSearch;
+    }),
+    [rows,partyFilter,search]
+  );
   async function save(e:FormEvent){
     e.preventDefault();if(!supabase||!name.trim())return;
     setSaving(true);setError("");setNotice("");

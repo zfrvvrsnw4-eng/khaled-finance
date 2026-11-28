@@ -9,7 +9,7 @@ const partyLabel:Record<string,string>={customer:"عميل",supplier:"مورد",
 export default function CommercialParties({organizationId,canManage}:{organizationId:string;canManage:boolean}) {
   const [rows,setRows]=useState<Party[]>([]);
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
-  const [search,setSearch]=useState(""),[type,setType]=useState<"customer"|"supplier"|"both">("customer");
+  const [search,setSearch]=useState(""),[type,setType]=useState<"customer"|"supplier"|"both">("customer"),[partyFilter,setPartyFilter]=useState<"customer"|"supplier"|"both">("customer");
   const [name,setName]=useState(""),[phone,setPhone]=useState(""),[email,setEmail]=useState(""),[address,setAddress]=useState(""),[taxNumber,setTaxNumber]=useState(""),[notes,setNotes]=useState("");
   const refresh=useCallback(async()=>{
     if(!supabase){setError("اتصال قاعدة البيانات غير متاح.");setLoading(false);return;}
@@ -19,7 +19,7 @@ export default function CommercialParties({organizationId,canManage}:{organizati
     setLoading(false);
   },[organizationId]);
   useEffect(()=>{void refresh();},[refresh]);
-  const filtered=useMemo(()=>rows.filter(p=>(type==="both"?p.party_type==="both":p.party_type===type||p.party_type==="both")&&(!search.trim()||[p.full_name,p.phone,p.email,p.tax_number].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase()))),[rows,type,search]);
+  const filtered=useMemo(()=>rows.filter(p=>(partyFilter==="both"?p.party_type==="both":p.party_type===partyFilter||p.party_type==="both")&&(!search.trim()||[p.full_name,p.phone,p.email,p.tax_number].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase()))),[rows,partyFilter,search]);
   async function save(e:FormEvent){
     e.preventDefault();if(!supabase||!name.trim())return;
     setSaving(true);setError("");setNotice("");
@@ -53,9 +53,9 @@ export default function CommercialParties({organizationId,canManage}:{organizati
       <div className="form-actions"><button className="primary" disabled={saving||!name.trim()}><Plus size={16}/> حفظ الجهة</button></div>
     </form>}
     <div className="commercial-tabs">
-      <button type="button" className={type==="customer"?"active":""} onClick={()=>setType("customer")}><UserRound size={16}/> العملاء</button>
-      <button type="button" className={type==="supplier"?"active":""} onClick={()=>setType("supplier")}><Truck size={16}/> الموردون</button>
-      <button type="button" className={type==="both"?"active":""} onClick={()=>setType("both")}>العملاء والموردون</button>
+      <button type="button" className={partyFilter==="customer"?"active":""} onClick={()=>setPartyFilter("customer")}><UserRound size={16}/> العملاء</button>
+      <button type="button" className={partyFilter==="supplier"?"active":""} onClick={()=>setPartyFilter("supplier")}><Truck size={16}/> الموردون</button>
+      <button type="button" className={partyFilter==="both"?"active":""} onClick={()=>setPartyFilter("both")}>العملاء والموردون</button>
     </div>
     <input className="commercial-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث بالاسم أو الهاتف أو البريد أو الرقم الضريبي"/>
     {loading?<div className="empty-state">جارٍ تحميل البيانات...</div>:filtered.length===0?<div className="empty-state"><Users/><b>لا توجد جهات مسجلة في هذا التصنيف</b><p>أضف أول عميل أو مورد من النموذج أعلاه.</p></div>:<div className="project-list">{filtered.map(p=><article className="project-row" key={p.id}><div className="empty-icon"><Users/></div><div className="person-details"><b>{p.full_name}</b><p>{partyLabel[p.party_type]||"جهة"} · {p.phone||"بدون هاتف"} · {p.email||"بدون بريد"}</p><p>{p.tax_number?"رقم ضريبي: "+p.tax_number+" · ":""}{p.address||"لا يوجد عنوان"}</p></div><span className={p.is_active?"status-ok":"muted"}>{p.is_active?"نشط":"موقوف"}</span>{canManage&&<button className="secondary" type="button" disabled={saving} onClick={()=>void toggle(p)}>{p.is_active?"إيقاف":"تفعيل"}</button>}</article>)}</div>}

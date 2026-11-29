@@ -142,8 +142,8 @@ Deno.serve(async (req: Request) => {
     const origin = req.headers.get("origin") || "";
     const notificationUrl = `${supabaseUrl}/functions/v1/paymob-webhook`;
     const allowedOrigin = origin === "https://khaled-finance.pages.dev"
+      || /^https:\/\/[a-z0-9-]+\.khaled-finance\.pages\.dev$/i.test(origin)
       || /^http:\/\/localhost:\d+$/i.test(origin);
-      || /^http:\/\/localhost:\\d+$/i.test(origin);
     const redirectUrl = allowedOrigin ? `${origin}/saas?payment=return` : undefined;
 
     const intentionPayload: Record<string, unknown> = {

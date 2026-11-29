@@ -1794,7 +1794,7 @@ export default function App({ organizationId, organizationRole, organizationName
       .select("id, project_name, project_type, description, status, profit_distribution_method, loss_distribution_method, owner_capital_basis_confirmed, owner_capital_opening_amount, owner_capital_basis_effective_date")
       .single();
     if (insertError) {
-      setProjectSaveError("لم نتمكن من حفظ المشروع. قد تكون هناك بيانات إلزامية أخرى أو صلاحية إضافة غير متاحة لهذا الحساب.");
+      setProjectSaveError(/Project limit reached/i.test(insertError.message) ? `وصلت إلى الحد الأقصى للمشروعات في باقتك (${Number(planLimits.projects || 0)}). قم بترقية الاشتراك لإضافة مشروع جديد.` : /does not include real-estate management/i.test(insertError.message) ? "إدارة العقارات غير متاحة في باقتك الحالية. قم بترقية الاشتراك لاستخدامها." : "لم نتمكن من حفظ المشروع: " + insertError.message);
     } else {
       setProjects(current => [data, ...current]);
       setProjectName("");

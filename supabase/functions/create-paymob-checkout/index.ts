@@ -39,11 +39,12 @@ Deno.serve(async (req: Request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || defaultKey("SUPABASE_SECRET_KEYS");
   const paymobSecret = Deno.env.get("PAYMOB_SECRET_KEY");
   const paymobPublic = Deno.env.get("PAYMOB_PUBLIC_KEY");
-  const integrationId = Number(Deno.env.get("PAYMOB_INTEGRATION_ID") || 0);
+  const integrationIds = (Deno.env.get("PAYMOB_INTEGRATION_IDS") || Deno.env.get("PAYMOB_INTEGRATION_ID") || "")
+    .split(",").map((value) => Number(value.trim())).filter((value) => Number.isInteger(value) && value > 0);
   const mode = (Deno.env.get("PAYMOB_MODE") || "test").toLowerCase();
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey) return json({ error: "Payment service is not configured." }, 503);
-  if (!paymobSecret || !paymobPublic || !Number.isInteger(integrationId) || integrationId <= 0) {
+  if (!paymobSecret || !paymobPublic || integrationIds.length === 0) {
     return json({ error: "Paymob test credentials have not been configured by the platform administrator." }, 503);
   }
   if (mode !== "test") return json({ error: "Live payment processing is disabled until production approval." }, 403);
@@ -167,7 +168,7 @@ Deno.serve(async (req: Request) => {
     const intentionPayload: Record<string, unknown> = {
       amount: Number(plan.price_minor),
       currency: "EGP",
-      payment_methods: [integrationId],
+      payment_methods: integrationIds,
       items: [{
         name: `Mizan Doc - ${plan.name}`,
         amount: Number(plan.price_minor),

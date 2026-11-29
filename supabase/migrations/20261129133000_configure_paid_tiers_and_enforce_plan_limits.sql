@@ -1,3 +1,5 @@
+begin;
+
 -- Commercial subscription pricing and server-enforced plan entitlements.
 -- Development/Preview only. Prices are stored in minor currency units (piastres).
 insert into public.subscription_plans
@@ -236,3 +238,5 @@ revoke all on function private.enforce_project_plan_entitlements() from public, 
 revoke all on function private.enforce_member_plan_limit() from public, anon, authenticated;
 revoke all on function private.enforce_invitation_plan_limit() from public, anon, authenticated;
 revoke all on function private.enforce_investment_feature() from public, anon, authenticated;
+
+commit;

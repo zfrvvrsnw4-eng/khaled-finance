@@ -7,7 +7,7 @@ import "./commercial.css";
 
 type Membership = { organization_id: string; role: string; status: string };
 type Organization = { id: string; legal_name: string; display_name: string; default_currency: string; timezone: string; status: string; created_at?: string };
-type Subscription = { status: string; trial_ends_at: string | null; current_period_end: string | null; subscription_plans?: { name: string } | null };
+type Subscription = { status: string; trial_ends_at: string | null; current_period_end: string | null; subscription_plans?: { name: string; code: string; limits: Record<string, number>; features: Record<string, boolean>; billing_interval: string; price_minor: number } | null };
 type BillingWorkspace = { organization: Organization; role: string; subscription?: Subscription; message: string };
 type Invitation = { id: string; organization_id: string; invite_email: string; role: string; expires_at: string };
 
@@ -67,7 +67,7 @@ export default function CommercialPortal() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [subscriptions, setSubscriptions] = useState<Record<string, Subscription>>({});
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-  const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string } | null>(null);
+  const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean> } | null>(null);
   const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -103,8 +103,8 @@ export default function CommercialPortal() {
         ? supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at, status").order("created_at", { ascending: false })
         : supabase.from("organizations").select("id, legal_name, display_name, default_currency, timezone, created_at, status").in("id", ids);
       const subQuery = platformAdmin
-        ? supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").order("created_at", { ascending: false }).order("id", { ascending: false })
-        : supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name)").in("organization_id", ids).order("created_at", { ascending: false }).order("id", { ascending: false });
+        ? supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name,code,limits,features,billing_interval,price_minor)").order("created_at", { ascending: false }).order("id", { ascending: false })
+        : supabase.from("subscriptions").select("organization_id, status, trial_ends_at, current_period_end, subscription_plans(name,code,limits,features,billing_interval,price_minor)").in("organization_id", ids).order("created_at", { ascending: false }).order("id", { ascending: false });
       const [{ data: orgRows, error: orgError }, { data: subRows, error: subError }] = await Promise.all([orgQuery, subQuery]);
       if (orgError) throw orgError;
       if (subError) throw subError;
@@ -300,7 +300,9 @@ export default function CommercialPortal() {
     }
     setBillingWorkspace(null);
     setActiveOrganizationId(organization.id);
-    setActiveWorkspace({ organization, role: membership.role });
+    const rawPlan = subscription?.subscription_plans as any;
+    const plan = Array.isArray(rawPlan) ? rawPlan[0] : rawPlan;
+    setActiveWorkspace({ organization, role: membership.role, planLimits: plan?.limits || {}, planFeatures: plan?.features || {} });
   }
 
   async function signOut() {
@@ -393,6 +395,8 @@ export default function CommercialPortal() {
       organizationName={activeWorkspace.organization.display_name}
       organizationLegalName={activeWorkspace.organization.legal_name}
       fullName={session.user.user_metadata?.full_name || session.user.email || ""}
+      planLimits={activeWorkspace.planLimits}
+      planFeatures={activeWorkspace.planFeatures}
       onExit={() => { setActiveOrganizationId(null); setActiveWorkspace(null); }}
     />;
   }

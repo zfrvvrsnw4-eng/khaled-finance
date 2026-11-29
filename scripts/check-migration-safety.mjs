@@ -27,6 +27,7 @@ const exactSuffixes = [
   "enforce_investment_and_real_estate_plan_features.sql",
   "add_paymob_subscription_checkout_and_payment_ledger.sql",
   "accept_delayed_verified_paymob_payment_callbacks.sql",
+  "prevent_duplicate_pending_subscription_checkouts.sql",
 ];
 
 const selected = readdirSync(directory)

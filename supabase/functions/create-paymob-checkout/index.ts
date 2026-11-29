@@ -119,7 +119,8 @@ Deno.serve(async (req: Request) => {
     if (insertError) throw insertError;
 
     const name = splitName(String(user.user_metadata?.full_name || user.email?.split("@")[0] || "Mizan Customer"));
-    const normalizedPhone = phone.replace(/[\s()-]/g, "");
+    const phoneDigits = phone.replace(/[\s()-]/g, "");
+    const normalizedPhone = phoneDigits.startsWith("+") ? phoneDigits : phoneDigits.startsWith("0") ? `+2${phoneDigits}` : `+${phoneDigits}`;
     const origin = req.headers.get("origin") || "";
     const notificationUrl = `${supabaseUrl}/functions/v1/paymob-webhook`;
     const redirectUrl = origin.startsWith("https://") || origin.startsWith("http://localhost")

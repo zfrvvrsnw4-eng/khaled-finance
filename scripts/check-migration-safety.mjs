@@ -24,6 +24,7 @@ const exactSuffixes = [
   "configure_paid_tiers_and_enforce_plan_limits.sql",
   "allow_trial_owner_bootstrap_before_subscription.sql",
   "run_project_plan_guard_after_tenant_assignment.sql",
+  "enforce_investment_and_real_estate_plan_features.sql",
 ];
 
 const selected = readdirSync(directory)

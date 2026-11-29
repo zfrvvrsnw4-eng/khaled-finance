@@ -4,7 +4,7 @@ This integration is deployed only to the isolated Supabase Development project. 
 
 ## Required Edge Function secrets
 
-Set these in Supabase Dashboard → Project Settings → Edge Functions → Secrets for the Development project only:
+Set these in Supabase Dashboard → Edge Functions → Secrets for the Development project only:
 
 - `PAYMOB_SECRET_KEY`: the Paymob test secret key
 - `PAYMOB_PUBLIC_KEY`: the matching Paymob test public key

@@ -82,8 +82,7 @@ Deno.serve(async (req: Request) => {
       && obj.is_refunded !== true
       && obj.is_voided !== true
       && Number(obj.amount_cents) === Number(paymentOrder.amount_minor)
-      && String(obj.currency || "") === paymentOrder.currency
-      && new Date(paymentOrder.expires_at).getTime() > Date.now();
+      && String(obj.currency || "") === paymentOrder.currency;
 
     const { data: processed, error: processError } = await admin.rpc("process_paymob_subscription_payment", {
       p_payment_order_id: paymentOrder.id,

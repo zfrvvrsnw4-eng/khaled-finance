@@ -54,9 +54,10 @@ Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("PAYMOB_HMAC_SECRET");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || defaultKey("SUPABASE_SECRET_KEYS");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const integrationId = Number(Deno.env.get("PAYMOB_INTEGRATION_ID") || 0);
+  const integrationIds = (Deno.env.get("PAYMOB_INTEGRATION_IDS") || Deno.env.get("PAYMOB_INTEGRATION_ID") || "")
+    .split(",").map((value) => Number(value.trim())).filter((value) => Number.isInteger(value) && value > 0);
   const mode = (Deno.env.get("PAYMOB_MODE") || "test").toLowerCase();
-  if (!secret || !serviceRoleKey || !supabaseUrl || !integrationId) return json({ error: "Webhook is not configured." }, 503);
+  if (!secret || !serviceRoleKey || !supabaseUrl || integrationIds.length === 0) return json({ error: "Webhook is not configured." }, 503);
 
   try {
     const rawBody = await req.text();
@@ -68,7 +69,7 @@ Deno.serve(async (req: Request) => {
     if (body.type && body.type !== "TRANSACTION") return json({ received: true, ignored: true });
     const live = obj.is_live === true;
     if ((mode === "test" && live) || (mode === "live" && !live)) return json({ error: "Payment environment mismatch." }, 400);
-    if (Number(obj.integration_id) !== integrationId) return json({ error: "Integration mismatch." }, 400);
+    if (!integrationIds.includes(Number(obj.integration_id))) return json({ error: "Integration mismatch." }, 400);
 
     const paymobOrderId = String(obj.order?.id || "");
     const transactionId = String(obj.id || "");

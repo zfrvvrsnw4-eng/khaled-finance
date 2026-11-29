@@ -24,6 +24,10 @@ function friendlyError(message: string) {
   if (/Email not confirmed|Email verification required/i.test(message)) return "أكد بريدك الإلكتروني أولاً من رسالة التفعيل.";
   if (/User already registered/i.test(message)) return "هذا البريد مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.";
   if (/An active owned organization already exists/i.test(message)) return "هذا الحساب لديه مؤسسة بالفعل.";
+  if (/User limit reached/i.test(message)) return "وصلت المؤسسة إلى الحد الأقصى للمستخدمين في الباقة الحالية. قم بترقية الاشتراك لإضافة أعضاء آخرين.";
+  if (/Project limit reached/i.test(message)) return "وصلت المؤسسة إلى الحد الأقصى للمشروعات في الباقة الحالية. قم بترقية الاشتراك لإضافة مشروعات أخرى.";
+  if (/does not include real-estate management/i.test(message)) return "إدارة العقارات غير متاحة في الباقة الحالية. يلزم ترقية الاشتراك.";
+  if (/does not include investment management/i.test(message)) return "إدارة الاستثمارات غير متاحة في الباقة الحالية. يلزم ترقية الاشتراك.";
   if (/network|fetch|timeout|connection/i.test(message)) return "تعذر الاتصال بالخدمة. تحقق من الإنترنت وحاول مرة أخرى.";
   return "حدث خطأ أثناء تنفيذ العملية. حاول مرة أخرى، وإذا تكرر الخطأ فتواصل مع الدعم.";
 }

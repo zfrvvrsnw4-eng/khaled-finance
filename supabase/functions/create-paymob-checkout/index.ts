@@ -104,6 +104,23 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Plan changes are available after the current paid period. You can renew the same plan now." }, 409);
     }
 
+    const nowIso = new Date().toISOString();
+    await admin.from("subscription_payment_orders")
+      .update({ status: "expired", updated_at: nowIso })
+      .eq("organization_id", organizationId)
+      .eq("status", "pending")
+      .lt("expires_at", nowIso);
+    const { data: pendingOrder, error: pendingError } = await admin
+      .from("subscription_payment_orders")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("status", "pending")
+      .gt("expires_at", nowIso)
+      .limit(1)
+      .maybeSingle();
+    if (pendingError) throw pendingError;
+    if (pendingOrder) return json({ error: "A payment session is already pending for this organization. Complete it or wait for it to expire before starting another." }, 409);
+
     const paymentOrderId = crypto.randomUUID();
     const specialReference = paymentOrderId;
     const { error: insertError } = await admin.from("subscription_payment_orders").insert({
@@ -116,6 +133,7 @@ Deno.serve(async (req: Request) => {
       currency: plan.currency,
       status: "pending",
     });
+    if (insertError?.code === "23505") return json({ error: "A payment session is already pending for this organization." }, 409);
     if (insertError) throw insertError;
 
     const name = splitName(String(user.user_metadata?.full_name || user.email?.split("@")[0] || "Mizan Customer"));

@@ -29,6 +29,8 @@ function friendlyError(message: string) {
   if (/Project limit reached/i.test(message)) return "وصلت المؤسسة إلى الحد الأقصى للمشروعات في الباقة الحالية. قم بترقية الاشتراك لإضافة مشروعات أخرى.";
   if (/does not include real-estate management/i.test(message)) return "إدارة العقارات غير متاحة في الباقة الحالية. يلزم ترقية الاشتراك.";
   if (/does not include investment management/i.test(message)) return "إدارة الاستثمارات غير متاحة في الباقة الحالية. يلزم ترقية الاشتراك.";
+  if (/Paymob test credentials|Payment service is not configured|Webhook is not configured/i.test(message)) return "بوابة الدفع لم تُجهّز بمفاتيح الاختبار بعد. لم يتم تحصيل أي مبلغ؛ يلزم إعداد بيانات Paymob السرية أولًا.";
+  if (/Plan changes are available after the current paid period/i.test(message)) return "تغيير الباقة متاح بعد نهاية فترة الاشتراك المدفوعة الحالية. يمكنك تجديد نفس الباقة الآن.";
   if (/network|fetch|timeout|connection/i.test(message)) return "تعذر الاتصال بالخدمة. تحقق من الإنترنت وحاول مرة أخرى.";
   return "حدث خطأ أثناء تنفيذ العملية. حاول مرة أخرى، وإذا تكرر الخطأ فتواصل مع الدعم.";
 }
@@ -375,7 +377,9 @@ export default function CommercialPortal() {
       }
       window.location.assign(data.checkout_url);
     } catch (e: any) {
-      setError(friendlyError(e?.message || "تعذر بدء عملية الدفع. تحقق من إعدادات بوابة الدفع."));
+      let message = e?.message || "تعذر بدء عملية الدفع. تحقق من إعدادات بوابة الدفع.";
+      try { const details = await e?.context?.json(); if (details?.error) message = details.error; } catch { /* keep the original error */ }
+      setError(friendlyError(message));
     } finally {
       setCheckoutBusy(false);
     }

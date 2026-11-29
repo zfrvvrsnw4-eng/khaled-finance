@@ -458,6 +458,9 @@ export default function CommercialPortal() {
 
   if (billingWorkspace && session?.user) {
     const subscription = billingWorkspace.subscription;
+    const rawCurrentPlan = subscription?.subscription_plans as any;
+    const currentPlan = Array.isArray(rawCurrentPlan) ? rawCurrentPlan[0] : rawCurrentPlan;
+    const activePaidPeriod = subscription?.status === "active" && Boolean(subscription.current_period_end) && new Date(subscription.current_period_end as string).getTime() > Date.now();
     const expiry = subscription?.status === "trialing" ? subscription.trial_ends_at : subscription?.current_period_end;
     const statusLabel = subscription?.status === "trialing" ? "فترة تجريبية" : subscription?.status === "active" ? "نشط" : subscription?.status === "past_due" ? "متأخر السداد" : subscription?.status || "غير محدد";
     return (
@@ -473,6 +476,7 @@ export default function CommercialPortal() {
             <p>{billingWorkspace.message}</p>
             <div className="kf-org-meta"><span>المؤسسة</span><b>{billingWorkspace.organization.display_name}</b></div>
             <div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div>
+            <div className="kf-org-meta"><span>الباقة الحالية</span><b>{currentPlan?.name || "لا توجد باقة مدفوعة"}</b></div>
             <div className="kf-org-meta"><span>نهاية الفترة الحالية</span><b>{dateLabel(expiry)}</b></div>
             <p>{billingWorkspace.role === "organization_owner" ? "اختر الباقة المناسبة وادفع من خلال صفحة Paymob الآمنة. لن يتم تفعيل أي باقة اعتمادًا على صفحة الرجوع وحدها؛ التأكيد يتم من إشعار الدفع الموثّق." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
             {billingWorkspace.role === "organization_owner" && <>
@@ -485,10 +489,10 @@ export default function CommercialPortal() {
                   <div className="kf-org-meta"><span>الاستثمارات</span><b>{plan.features.investments ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>إدارة العقارات</span><b>{plan.features.real_estate ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>التقارير المتقدمة</span><b>{plan.features.advanced_reports ? "متاحة" : "غير متاحة"}</b></div>
-                  <button className="kf-primary kf-open-org" type="button" disabled={checkoutBusy || !checkoutPhone.trim()} onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : "اختيار الباقة والدفع"}</button>
+                  <button className="kf-primary kf-open-org" type="button" disabled={checkoutBusy || !checkoutPhone.trim() || (activePaidPeriod && currentPlan?.code !== plan.code)} onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : activePaidPeriod && currentPlan?.code !== plan.code ? "متاح بعد نهاية الفترة الحالية" : activePaidPeriod ? "تجديد نفس الباقة" : "اختيار الباقة والدفع"}</button>
                 </article>)}
               </div>
-              <p className="kf-muted">الدفع حاليًا في وضع الاختبار. لن يتم تحصيل أموال حقيقية.</p>
+              <p className="kf-muted">الدفع حاليًا في وضع الاختبار ولن يتم تحصيل أموال حقيقية. الاشتراك مدفوع مقدمًا ولا يتجدد تلقائيًا في هذه المرحلة. أثناء وجود اشتراك مدفوع نشط، يمكنك تجديد نفس الباقة؛ تغيير الباقة متاح بعد نهاية الفترة الحالية.</p>
             </>}
             {billingWorkspace.role === "organization_owner" && <section className="kf-panel" style={{marginTop:18}}>
               <div className="kf-panel-heading"><span className="kf-eyebrow">سجل المدفوعات</span><h3>آخر عمليات الاشتراك</h3></div>

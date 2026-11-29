@@ -3264,6 +3264,10 @@ export type Database = {
         Args: { p_email: string; p_organization_id: string; p_role: string }
         Returns: string
       }
+      admin_activate_subscription: {
+        Args: { p_note: string; p_organization_id: string; p_plan_code: string }
+        Returns: string
+      }
       create_unit_installment_schedule: {
         Args: {
           p_first_due_date: string

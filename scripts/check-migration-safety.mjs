@@ -20,6 +20,10 @@ const exactSuffixes = [
   "grant_people_profile_updates.sql",
   "keep_active_agreements_open_ended.sql",
   "fix_project_closure_capital_funding.sql",
+  "add_owner_only_manual_subscription_activation.sql",
+  "configure_paid_tiers_and_enforce_plan_limits.sql",
+  "allow_trial_owner_bootstrap_before_subscription.sql",
+  "run_project_plan_guard_after_tenant_assignment.sql",
 ];
 
 const selected = readdirSync(directory)

@@ -11,6 +11,7 @@ type Subscription = { status: string; trial_ends_at: string | null; current_peri
 type BillingWorkspace = { organization: Organization; role: string; subscription?: Subscription; message: string };
 type Invitation = { id: string; organization_id: string; invite_email: string; role: string; expires_at: string };
 type SubscriptionPlan = { code: string; name: string; billing_interval: string; price_minor: number; currency: string; limits: Record<string, number>; features: Record<string, boolean>; active: boolean };
+type PaymentOrder = { id: string; amount_minor: number; currency: string; status: string; created_at: string; paid_at: string | null };
 
 const roleLabels: Record<string, string> = {
   organization_owner: "مالك المؤسسة",
@@ -77,6 +78,7 @@ export default function CommercialPortal() {
   const [activationNote, setActivationNote] = useState("");
   const [checkoutPhone, setCheckoutPhone] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [paymentHistory, setPaymentHistory] = useState<PaymentOrder[]>([]);
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean> } | null>(null);
   const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
@@ -324,7 +326,7 @@ export default function CommercialPortal() {
     setActiveWorkspace({ organization, role: membership.role, planLimits: plan?.limits || {}, planFeatures: plan?.features || {} });
   }
 
-  function openBilling(organization: Organization) {
+  async function openBilling(organization: Organization) {
     const membership = memberships.find((item) => item.organization_id === organization.id && item.status === "active");
     if (!membership) return;
     setActiveOrganizationId(null);
@@ -335,8 +337,19 @@ export default function CommercialPortal() {
       subscription: subscriptions[organization.id],
       message: "راجع باقتك الحالية أو اختر باقة أخرى. لن تتغير صلاحيات المؤسسة إلا بعد تأكيد الدفع من بوابة Paymob.",
     });
+    setPaymentHistory([]);
     setError("");
     setNotice("");
+    if (membership.role === "organization_owner" && supabase) {
+      const { data, error: historyError } = await supabase
+        .from("subscription_payment_orders")
+        .select("id,amount_minor,currency,status,created_at,paid_at")
+        .eq("organization_id", organization.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (historyError) setError(friendlyError(historyError.message));
+      else setPaymentHistory((data || []) as PaymentOrder[]);
+    }
   }
 
   async function startPaymobCheckout(planCode: string) {
@@ -456,7 +469,7 @@ export default function CommercialPortal() {
         <section className="kf-content kf-billing-content">
           <section className="kf-panel kf-billing-gate">
             <span className="kf-eyebrow">حالة الاشتراك</span>
-            <h2>لا يمكن فتح البيانات المالية الآن</h2>
+            <h2>إدارة الاشتراك والباقات</h2>
             <p>{billingWorkspace.message}</p>
             <div className="kf-org-meta"><span>المؤسسة</span><b>{billingWorkspace.organization.display_name}</b></div>
             <div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div>
@@ -477,6 +490,13 @@ export default function CommercialPortal() {
               </div>
               <p className="kf-muted">الدفع حاليًا في وضع الاختبار. لن يتم تحصيل أموال حقيقية.</p>
             </>}
+            {billingWorkspace.role === "organization_owner" && <section className="kf-panel" style={{marginTop:18}}>
+              <div className="kf-panel-heading"><span className="kf-eyebrow">سجل المدفوعات</span><h3>آخر عمليات الاشتراك</h3></div>
+              {paymentHistory.length ? paymentHistory.map(payment=><div className="kf-org-meta" key={payment.id}>
+                <span>{dateLabel(payment.created_at)} · {payment.status === "succeeded" ? "مدفوع" : payment.status === "pending" ? "قيد الانتظار" : payment.status === "failed" ? "فشل" : payment.status}</span>
+                <b>{(Number(payment.amount_minor)/100).toLocaleString("ar-EG")} جنيه</b>
+              </div>) : <p className="kf-muted">لا توجد عمليات دفع مسجلة لهذه المؤسسة حتى الآن.</p>}
+            </section>}
             <button className="kf-ghost kf-open-org" type="button" onClick={() => { setBillingWorkspace(null); setActiveOrganizationId(null); }}>العودة إلى المؤسسات</button>
           </section>
         </section>

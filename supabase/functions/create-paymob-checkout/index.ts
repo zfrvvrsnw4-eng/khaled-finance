@@ -121,14 +121,23 @@ Deno.serve(async (req: Request) => {
       .lt("expires_at", nowIso);
     const { data: pendingOrder, error: pendingError } = await admin
       .from("subscription_payment_orders")
-      .select("id")
+      .select("id,failure_reason")
       .eq("organization_id", organizationId)
       .eq("status", "pending")
       .gt("expires_at", nowIso)
       .limit(1)
       .maybeSingle();
     if (pendingError) throw pendingError;
-    if (pendingOrder) return json({ error: "A payment session is already pending for this organization. Complete it or wait for it to expire before starting another." }, 409);
+    if (pendingOrder?.failure_reason) {
+      // The previous checkout received a verified failed attempt; allow the owner to start a fresh session.
+      const { error: closeFailedOrderError } = await admin.from("subscription_payment_orders")
+        .update({ status: "failed", updated_at: nowIso })
+        .eq("id", pendingOrder.id)
+        .eq("status", "pending");
+      if (closeFailedOrderError) throw closeFailedOrderError;
+    } else if (pendingOrder) {
+      return json({ error: "A payment session is already pending for this organization. Complete it or wait for it to expire before starting another." }, 409);
+    }
 
     const paymentOrderId = crypto.randomUUID();
     const specialReference = paymentOrderId;

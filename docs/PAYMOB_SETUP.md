@@ -8,7 +8,7 @@ Set these in Supabase Dashboard → Edge Functions → Secrets for the Developme
 
 - `PAYMOB_SECRET_KEY`: the Paymob test secret key
 - `PAYMOB_PUBLIC_KEY`: the matching Paymob test public key
-- `PAYMOB_INTEGRATION_ID`: the numeric EGP online integration ID that belongs to the same test account
+- `PAYMOB_INTEGRATION_IDS`: comma-separated numeric EGP online integration IDs from the same test account (or use `PAYMOB_INTEGRATION_ID` when there is only one)
 - `PAYMOB_HMAC_SECRET`: the transaction callback HMAC secret
 - `PAYMOB_MODE`: `test`
 

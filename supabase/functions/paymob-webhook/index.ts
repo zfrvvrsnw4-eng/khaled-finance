@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: processed, error: processError } = await admin.rpc("process_paymob_subscription_payment", {
       p_payment_order_id: paymentOrder.id,
-      p_provider_event_id: transactionId,
+      p_provider_event_id: `${transactionId}:${successful ? "success" : "failure"}`,
       p_paymob_order_id: paymobOrderId,
       p_transaction_id: transactionId,
       p_amount_minor: Number(obj.amount_cents),

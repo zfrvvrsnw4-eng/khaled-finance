@@ -1,5 +1,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
+function defaultKey(jsonEnvName: string): string | null {
+  try {
+    const values = JSON.parse(Deno.env.get(jsonEnvName) || "{}");
+    return typeof values.default === "string" ? values.default : null;
+  } catch {
+    return null;
+  }
+}
+
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -43,7 +52,7 @@ async function sha256(value: string) {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const secret = Deno.env.get("PAYMOB_HMAC_SECRET");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || defaultKey("SUPABASE_SECRET_KEYS");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const integrationId = Number(Deno.env.get("PAYMOB_INTEGRATION_ID") || 0);
   const mode = (Deno.env.get("PAYMOB_MODE") || "test").toLowerCase();

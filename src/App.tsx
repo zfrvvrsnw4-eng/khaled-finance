@@ -11,7 +11,7 @@ const ProfitDetails = lazy(() => import("./ProfitDetails"));
 const CommercialInventory = lazy(() => import("./CommercialInventory"));
 
 type Profile = { full_name: string; role: "owner" | "accountant" | "operator" | "viewer" };
-type AppProps = { organizationId: string; organizationRole: string; organizationName: string; organizationLegalName: string; fullName: string; onExit: () => void };
+type AppProps = { organizationId: string; organizationRole: string; organizationName: string; organizationLegalName: string; fullName: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean>; onExit: () => void };
 type Section = "home" | "projects" | "commercial" | "completedArchive" | "profitDetails" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
@@ -50,7 +50,7 @@ const navItems = [
   { id: "settings" as const, label: "الإعدادات", icon: Settings },
 ];
 
-export default function App({ organizationId, organizationRole, organizationName, organizationLegalName, fullName, onExit }: AppProps) {
+export default function App({ organizationId, organizationRole, organizationName, organizationLegalName, fullName, planLimits, planFeatures, onExit }: AppProps) {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const canManageOperations = profile?.role === "owner" || profile?.role === "operator";
@@ -1777,6 +1777,15 @@ export default function App({ organizationId, organizationRole, organizationName
   async function addProject(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !canManageOperationalRecords) return;
+    const projectLimit = Number(planLimits.projects || 0);
+    if (projectLimit > 0 && projects.length >= projectLimit) {
+      setProjectSaveError(`وصلت إلى الحد الأقصى للمشروعات في باقتك (${projectLimit}). قم بترقية الاشتراك لإضافة مشروع جديد.`);
+      return;
+    }
+    if (projectType === "real_estate" && !planFeatures.real_estate) {
+      setProjectSaveError("إدارة العقارات غير متاحة في باقتك الحالية. قم بالترقية لاستخدام هذه الميزة.");
+      return;
+    }
     setSavingProject(true);
     setProjectSaveError("");
     const { data, error: insertError } = await supabase
@@ -2693,7 +2702,8 @@ export default function App({ organizationId, organizationRole, organizationName
   }
 
   function openProjectWorkflowStep(project: {id:string; project_name:string; project_type?:string}, step: string) {
-    if (step === "real-estate" && project.project_type !== "real_estate") return;
+    if (step === "real-estate" && (!planFeatures.real_estate || project.project_type !== "real_estate")) return;
+    if ((step === "agreement" || step === "investment") && !planFeatures.investments) return;
     setWorkflowProjectId(null);
     setSetupWizardProjectId(project.id);
     setSelectedProjectId(project.id);
@@ -2865,6 +2875,11 @@ export default function App({ organizationId, organizationRole, organizationName
 
   const labels = language === "en" ? {home:"Dashboard",projects:"Projects",commercial:"Commercial & Inventory",realEstate:"Real Estate",people:"Investors & People",agreements:"Investment Agreements",settlements:"Settlements",accounts:"Accounts",transactions:"Transactions",journal:"Journal Entries",reports:"Reports",completedArchive:"Completed Projects Archive",profitDetails:"Profit Details",settings:"Settings"} : {home:"الرئيسية",projects:"المشروعات",commercial:"إدارة التجارة والمخزون",completedArchive:"أرشيف المشروعات المنتهية",realEstate:"الوحدات العقارية",people:"المستثمرون والأشخاص",agreements:"اتفاقيات الاستثمار",settlements:"التسويات المالية",accounts:"الحسابات",transactions:"الحركات المالية",journal:"قيود اليومية",reports:"التقارير",profitDetails:"تفاصيل الأرباح",settings:"الإعدادات"};
   const title = labels[section];
+  const visibleNavItems = navItems.filter(item => {
+    if (item.id === "realEstate") return Boolean(planFeatures.real_estate);
+    if (["agreements", "settlements", "profitDetails"].includes(item.id)) return Boolean(planFeatures.investments);
+    return true;
+  });
   const roleLabel = profile.role === "owner" ? "مالك المؤسسة" : profile.role === "accountant" ? "محاسب" : profile.role === "viewer" ? "مشاهد" : "مشغّل";
   const canManageAccounting = profile.role === "owner" || profile.role === "accountant";
 
@@ -2873,7 +2888,7 @@ export default function App({ organizationId, organizationRole, organizationName
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
       <div className="sidebar-brand"><div className="brand-mark">MD</div><div><b>Mizan Doc</b><small>ACCOUNTING MADE EASY</small></div><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X/></button></div>
       <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
-      <nav>{navItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
+      <nav>{visibleNavItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{roleLabel}</small></div><button className="icon-btn" onClick={signOut} title="العودة لمساحات العمل"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main-area">
@@ -3346,7 +3361,7 @@ export default function App({ organizationId, organizationRole, organizationName
             return <article className="project-row" key={entry.id} onClick={()=>setSelectedRecordId(entry.id)}><div className="person-details"><b>قيد رقم {entry.entry_number} · {entry.status==="posted"?"مرحّل":"مسودة"}</b><p>{entry.description || "بدون وصف"} · {new Date(entry.entry_date).toLocaleString("ar-EG")}</p><p>إجمالي المدين: {debit.toLocaleString("ar-EG")} · إجمالي الدائن: {credit.toLocaleString("ar-EG")} جنيه · {Math.abs(debit-credit)<0.005?"متوازن":"غير متوازن"}</p><details><summary>تفاصيل القيد ({lines.length} سطر)</summary><div className="project-list">{lines.map((line:any)=><div className="status-row" key={line.id}><b>{line.accounts?.account_name || "حساب غير معروف"}</b><span>مدين: {Number(line.debit||0).toLocaleString("ar-EG")} · دائن: {Number(line.credit||0).toLocaleString("ar-EG")} جنيه</span></div>)}</div></details></div></article>;
           })}</div>}{selectedRecordId && <div className="form-actions"><button type="button" className="secondary" onClick={()=>setSelectedRecordId("")}>← رجوع لقائمة القيود</button></div>}
         </section> : section === "reports" ? <section className={selectedReportProjectId || selectedTrialBalanceAccountId ? "panel record-detail-panel" : "panel"}>
-          <div className="panel-head"><div><h3>{selectedReportProjectId ? "تفاصيل نتيجة المشروع" : selectedTrialBalanceAccountId ? "تفاصيل رصيد الحساب" : "التقارير المالية"}</h3></div>{!selectedReportProjectId && !selectedTrialBalanceAccountId && <div className="form-actions"><button type="button" className={reportMode === "projects" ? "primary" : "secondary"} onClick={()=>{setReportMode("projects");setSelectedTrialBalanceAccountId("");}}>نتائج المشروعات</button><button type="button" className={reportMode === "trialBalance" ? "primary" : "secondary"} onClick={()=>{setReportMode("trialBalance");setSelectedReportProjectId("");}}>ميزان المراجعة</button></div>}</div>
+          <div className="panel-head"><div><h3>{selectedReportProjectId ? "تفاصيل نتيجة المشروع" : selectedTrialBalanceAccountId ? "تفاصيل رصيد الحساب" : "التقارير المالية"}</h3></div>{!selectedReportProjectId && !selectedTrialBalanceAccountId && <div className="form-actions"><button type="button" className={reportMode === "projects" ? "primary" : "secondary"} onClick={()=>{setReportMode("projects");setSelectedTrialBalanceAccountId("");}}>نتائج المشروعات</button>{planFeatures.advanced_reports && <button type="button" className={reportMode === "trialBalance" ? "primary" : "secondary"} onClick={()=>{setReportMode("trialBalance");setSelectedReportProjectId("");}}>ميزان المراجعة</button>}</div>}</div>
           {!selectedReportProjectId && !selectedTrialBalanceAccountId && <form className="project-form" onSubmit={e=>{e.preventDefault();setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");void loadFinancialReport();}}>
             <label>من تاريخ</label><input type="date" value={reportFrom} onChange={e=>setReportFrom(e.target.value)} required/>
             <label>إلى تاريخ</label><input type="date" value={reportTo} onChange={e=>setReportTo(e.target.value)} min={reportFrom} required/>
@@ -3360,7 +3375,7 @@ export default function App({ organizationId, organizationRole, organizationName
             <Stat icon={<ChartNoAxesCombined/>} label="صافي النتيجة" value={reportRows.filter(r=>!selectedReportProjectId||r.id===selectedReportProjectId).reduce((s,r)=>s+r.net,0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م"} tone="blue"/>
           </div>{selectedReportProjectId && <div className="form-actions"><button type="button" className="secondary" onClick={()=>setSelectedReportProjectId("")}>← رجوع لقائمة المشروعات</button></div>}<div className="project-list">{reportRows.filter(row=>!selectedReportProjectId || row.id===selectedReportProjectId).map(row=><article className="project-row" key={row.id} onClick={()=>{setSelectedReportProjectId(row.id);setSelectedTrialBalanceAccountId("");}}><div className="person-details"><b>{row.name}</b><p>الإيرادات: {row.revenue.toLocaleString("ar-EG")} · المصروفات: {row.expenses.toLocaleString("ar-EG")} · الصافي: {row.net.toLocaleString("ar-EG")} جنيه</p></div></article>)}</div></>}
           {reportMode === "projects" && reportRows.length===0 && !reportLoading && <div className="empty-state"><div className="empty-icon"><FileBarChart/></div><b>حدد الفترة ثم اعرض التقرير</b><p>سيتم عرض نتيجة كل مشروع خلال الفترة المختارة.</p></div>}
-          {reportMode === "trialBalance" && !selectedReportProjectId && trialBalanceRows.length > 0 && <section className="panel">
+          {reportMode === "trialBalance" && !planFeatures.advanced_reports && <p className="muted">ميزان المراجعة المتقدم متاح في باقتي Professional وBusiness.</p>}{reportMode === "trialBalance" && planFeatures.advanced_reports && !selectedReportProjectId && trialBalanceRows.length > 0 && <section className="panel">
             <div className="panel-head"><div><h3>{selectedTrialBalanceAccountId ? "تفاصيل رصيد الحساب" : "ميزان المراجعة"}</h3></div></div>
             {selectedTrialBalanceAccountId && <div className="form-actions"><button type="button" className="secondary" onClick={()=>setSelectedTrialBalanceAccountId("")}>← رجوع لقائمة الحسابات</button></div>}<div className="project-list">{trialBalanceRows.filter(row=>!selectedTrialBalanceAccountId || row.id===selectedTrialBalanceAccountId).map(row=><article className="project-row" key={row.id} onClick={()=>{setSelectedTrialBalanceAccountId(row.id);setSelectedReportProjectId("");}}><div className="person-details"><b>{row.account_name}</b><p>مدين: {Number(row.debit_balance).toLocaleString("ar-EG",{maximumFractionDigits:2})} · دائن: {Number(row.credit_balance).toLocaleString("ar-EG",{maximumFractionDigits:2})} جنيه</p></div></article>)}</div>
             <div className="stats-grid">

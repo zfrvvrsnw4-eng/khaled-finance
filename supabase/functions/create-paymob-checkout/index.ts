@@ -90,6 +90,20 @@ Deno.serve(async (req: Request) => {
     if (orgError) throw orgError;
     if (!organization) return json({ error: "Organization is not active." }, 400);
 
+    const { data: currentSubscription, error: subscriptionError } = await admin
+      .from("subscriptions")
+      .select("plan_id,status,current_period_end")
+      .eq("organization_id", organizationId)
+      .maybeSingle();
+    if (subscriptionError) throw subscriptionError;
+    const currentPeriodEnd = currentSubscription?.current_period_end
+      ? new Date(currentSubscription.current_period_end).getTime()
+      : 0;
+    if (currentSubscription?.status === "active" && currentPeriodEnd > Date.now()
+        && currentSubscription.plan_id !== plan.id) {
+      return json({ error: "Plan changes are available after the current paid period. You can renew the same plan now." }, 409);
+    }
+
     const paymentOrderId = crypto.randomUUID();
     const specialReference = paymentOrderId;
     const { error: insertError } = await admin.from("subscription_payment_orders").insert({

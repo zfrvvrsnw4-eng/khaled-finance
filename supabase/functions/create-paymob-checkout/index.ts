@@ -6,6 +6,15 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+function defaultKey(jsonEnvName: string): string | null {
+  try {
+    const values = JSON.parse(Deno.env.get(jsonEnvName) || "{}");
+    return typeof values.default === "string" ? values.default : null;
+  } catch {
+    return null;
+  }
+}
+
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -26,8 +35,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || defaultKey("SUPABASE_PUBLISHABLE_KEYS");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || defaultKey("SUPABASE_SECRET_KEYS");
   const paymobSecret = Deno.env.get("PAYMOB_SECRET_KEY");
   const paymobPublic = Deno.env.get("PAYMOB_PUBLIC_KEY");
   const integrationId = Number(Deno.env.get("PAYMOB_INTEGRATION_ID") || 0);

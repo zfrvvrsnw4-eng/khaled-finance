@@ -75,6 +75,8 @@ export default function CommercialPortal() {
   const [activationOrganizationId, setActivationOrganizationId] = useState("");
   const [activationPlanCode, setActivationPlanCode] = useState("professional_monthly");
   const [activationNote, setActivationNote] = useState("");
+  const [checkoutPhone, setCheckoutPhone] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean> } | null>(null);
   const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
@@ -88,17 +90,14 @@ export default function CommercialPortal() {
     if (adminError) throw adminError;
     const platformAdmin = Boolean(adminRow);
     setIsPlatformAdmin(platformAdmin);
-    if (platformAdmin) {
-      const { data: planRows, error: planError } = await supabase
-        .from("subscription_plans")
-        .select("code,name,billing_interval,price_minor,currency,limits,features,active")
-        .eq("active", true)
-        .order("price_minor", { ascending: true });
-      if (planError) throw planError;
-      setSubscriptionPlans((planRows || []) as SubscriptionPlan[]);
-    } else {
-      setSubscriptionPlans([]);
-    }
+    const { data: planRows, error: planError } = await supabase
+      .from("subscription_plans")
+      .select("code,name,billing_interval,price_minor,currency,limits,features,active")
+      .eq("active", true)
+      .gt("price_minor", 0)
+      .order("price_minor", { ascending: true });
+    if (planError) throw planError;
+    setSubscriptionPlans((planRows || []) as SubscriptionPlan[]);
 
     const { data: memberRows, error: memberError } = await supabase
       .from("organization_members")
@@ -325,6 +324,50 @@ export default function CommercialPortal() {
     setActiveWorkspace({ organization, role: membership.role, planLimits: plan?.limits || {}, planFeatures: plan?.features || {} });
   }
 
+  function openBilling(organization: Organization) {
+    const membership = memberships.find((item) => item.organization_id === organization.id && item.status === "active");
+    if (!membership) return;
+    setActiveOrganizationId(null);
+    setActiveWorkspace(null);
+    setBillingWorkspace({
+      organization,
+      role: membership.role,
+      subscription: subscriptions[organization.id],
+      message: "راجع باقتك الحالية أو اختر باقة أخرى. لن تتغير صلاحيات المؤسسة إلا بعد تأكيد الدفع من بوابة Paymob.",
+    });
+    setError("");
+    setNotice("");
+  }
+
+  async function startPaymobCheckout(planCode: string) {
+    if (!supabase || !billingWorkspace || billingWorkspace.role !== "organization_owner") return;
+    if (!checkoutPhone.trim()) {
+      setError("اكتب رقم هاتف صحيحًا مع مفتاح الدولة لإكمال بيانات الدفع.");
+      return;
+    }
+    setCheckoutBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data, error: checkoutError } = await supabase.functions.invoke("create-paymob-checkout", {
+        body: {
+          organizationId: billingWorkspace.organization.id,
+          planCode,
+          phone: checkoutPhone.trim(),
+        },
+      });
+      if (checkoutError) throw checkoutError;
+      if (!data?.checkout_url || !String(data.checkout_url).startsWith("https://accept.paymob.com/")) {
+        throw new Error(data?.error || "تعذر إنشاء رابط دفع آمن.");
+      }
+      window.location.assign(data.checkout_url);
+    } catch (e: any) {
+      setError(friendlyError(e?.message || "تعذر بدء عملية الدفع. تحقق من إعدادات بوابة الدفع."));
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
+
   async function activateOrganizationSubscription(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !activationOrganizationId || !activationPlanCode || activationNote.trim().length < 5) return;
@@ -418,8 +461,23 @@ export default function CommercialPortal() {
             <div className="kf-org-meta"><span>المؤسسة</span><b>{billingWorkspace.organization.display_name}</b></div>
             <div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div>
             <div className="kf-org-meta"><span>نهاية الفترة الحالية</span><b>{dateLabel(expiry)}</b></div>
-            <p>{billingWorkspace.role === "organization_owner" ? "بصفتك مالك المؤسسة، يمكنك التواصل مع إدارة Mizan Doc لتفعيل الاشتراك أو تجديده." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
-            <button className="kf-primary kf-open-org" type="button" onClick={() => { setBillingWorkspace(null); setActiveOrganizationId(null); }}>العودة إلى المؤسسات</button>
+            <p>{billingWorkspace.role === "organization_owner" ? "اختر الباقة المناسبة وادفع من خلال صفحة Paymob الآمنة. لن يتم تفعيل أي باقة اعتمادًا على صفحة الرجوع وحدها؛ التأكيد يتم من إشعار الدفع الموثّق." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
+            {billingWorkspace.role === "organization_owner" && <>
+              <label className="kf-form">رقم الهاتف للتواصل وإتمام الدفع<input type="tel" value={checkoutPhone} onChange={e=>setCheckoutPhone(e.target.value)} placeholder="+2010xxxxxxxx" autoComplete="tel"/></label>
+              <div className="kf-org-list">
+                {subscriptionPlans.map(plan=><article className="kf-org-card" key={plan.code}>
+                  <div className="kf-org-head"><span className="kf-org-icon"><WalletCards/></span><span><b>{plan.name} · {plan.billing_interval === "year" ? "سنوي" : "شهري"}</b><small>{(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه مصري</small></span></div>
+                  <div className="kf-org-meta"><span>المستخدمون</span><b>{plan.limits.users ?? "—"}</b></div>
+                  <div className="kf-org-meta"><span>المشروعات</span><b>{plan.limits.projects ?? "—"}</b></div>
+                  <div className="kf-org-meta"><span>الاستثمارات</span><b>{plan.features.investments ? "متاحة" : "غير متاحة"}</b></div>
+                  <div className="kf-org-meta"><span>إدارة العقارات</span><b>{plan.features.real_estate ? "متاحة" : "غير متاحة"}</b></div>
+                  <div className="kf-org-meta"><span>التقارير المتقدمة</span><b>{plan.features.advanced_reports ? "متاحة" : "غير متاحة"}</b></div>
+                  <button className="kf-primary kf-open-org" type="button" disabled={checkoutBusy || !checkoutPhone.trim()} onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : "اختيار الباقة والدفع"}</button>
+                </article>)}
+              </div>
+              <p className="kf-muted">الدفع حاليًا في وضع الاختبار. لن يتم تحصيل أموال حقيقية.</p>
+            </>}
+            <button className="kf-ghost kf-open-org" type="button" onClick={() => { setBillingWorkspace(null); setActiveOrganizationId(null); }}>العودة إلى المؤسسات</button>
           </section>
         </section>
       </main>
@@ -513,6 +571,7 @@ export default function CommercialPortal() {
               {isPlatformAdmin && <div className="kf-admin-note"><ShieldCheck/> حساب إدارة المنصة</div>}
               <div className="kf-org-list">{organizations.map(org=>{const member=memberships.find(m=>m.organization_id===org.id);const sub=subscriptions[org.id];return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>الدور</span><b>{roleLabels[member?.role || ""] || member?.role}</b></div><div className="kf-org-meta"><span>الاشتراك</span><b>{sub?.status === "trialing" ? "فترة تجريبية" : sub?.status === "active" ? "نشط" : sub?.status || "غير محدد"}</b></div>{sub?.trial_ends_at && <div className="kf-org-meta"><span>نهاية التجربة</span><b>{dateLabel(sub.trial_ends_at)}</b></div>}<div className="kf-org-meta"><span>العملة</span><b>{org.default_currency}</b></div>
                 <button className="kf-primary kf-open-org" type="button" disabled={!member} onClick={()=>openOrganization(org)}>فتح مساحة العمل<ArrowLeft size={16}/></button>
+                {member?.role === "organization_owner" && <button className="kf-ghost kf-open-org" type="button" onClick={()=>openBilling(org)}>إدارة الاشتراك والباقات</button>}
                 {member?.role === "organization_owner" && <form className="kf-invite-form" onSubmit={(event)=>createInvitation(event,org.id)}><b>إضافة عضو للفريق</b><input type="email" value={inviteEmail} onChange={event=>setInviteEmail(event.target.value)} required placeholder="البريد الإلكتروني للعضو"/><select value={inviteRole} onChange={event=>setInviteRole(event.target.value as "accountant"|"operator"|"viewer")}><option value="accountant">محاسب</option><option value="operator">مشغّل</option><option value="viewer">مشاهد</option></select><button className="kf-primary" disabled={busy}>{busy ? "جارٍ إنشاء الدعوة…" : "إنشاء دعوة"}</button></form>}
               </article>;})}</div>
               {invitations.length > 0 && <div className="kf-invitation-panel"><h3>الدعوات المعلقة</h3>{invitations.map(inv => <article className="kf-invitation-row" key={inv.id}><span><b>{inv.invite_email}</b><small>{roleLabels[inv.role] || inv.role} · تنتهي {dateLabel(inv.expires_at)}</small></span>{memberships.some(m=>m.organization_id===inv.organization_id && m.role==="organization_owner") && <button className="kf-ghost" type="button" onClick={()=>revokeInvitation(inv.id)} disabled={busy}>إلغاء</button>}{inv.invite_email.toLowerCase()===session.user.email?.toLowerCase() && <button className="kf-primary kf-invite-action" type="button" onClick={()=>acceptInvitation(inv.id)} disabled={busy}>قبول الدعوة</button>}</article>)}</div>}

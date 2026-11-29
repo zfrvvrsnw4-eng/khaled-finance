@@ -10,6 +10,7 @@ type Organization = { id: string; legal_name: string; display_name: string; defa
 type Subscription = { status: string; trial_ends_at: string | null; current_period_end: string | null; subscription_plans?: { name: string; code: string; limits: Record<string, number>; features: Record<string, boolean>; billing_interval: string; price_minor: number } | null };
 type BillingWorkspace = { organization: Organization; role: string; subscription?: Subscription; message: string };
 type Invitation = { id: string; organization_id: string; invite_email: string; role: string; expires_at: string };
+type SubscriptionPlan = { code: string; name: string; billing_interval: string; price_minor: number; currency: string; limits: Record<string, number>; features: Record<string, boolean>; active: boolean };
 
 const roleLabels: Record<string, string> = {
   organization_owner: "مالك المؤسسة",
@@ -66,6 +67,10 @@ export default function CommercialPortal() {
   const [inviteRole, setInviteRole] = useState<"accountant" | "operator" | "viewer">("accountant");
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [subscriptions, setSubscriptions] = useState<Record<string, Subscription>>({});
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
+  const [activationOrganizationId, setActivationOrganizationId] = useState("");
+  const [activationPlanCode, setActivationPlanCode] = useState("professional_monthly");
+  const [activationNote, setActivationNote] = useState("");
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean> } | null>(null);
   const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
@@ -79,6 +84,17 @@ export default function CommercialPortal() {
     if (adminError) throw adminError;
     const platformAdmin = Boolean(adminRow);
     setIsPlatformAdmin(platformAdmin);
+    if (platformAdmin) {
+      const { data: planRows, error: planError } = await supabase
+        .from("subscription_plans")
+        .select("code,name,billing_interval,price_minor,currency,limits,features,active")
+        .eq("active", true)
+        .order("price_minor", { ascending: true });
+      if (planError) throw planError;
+      setSubscriptionPlans((planRows || []) as SubscriptionPlan[]);
+    } else {
+      setSubscriptionPlans([]);
+    }
 
     const { data: memberRows, error: memberError } = await supabase
       .from("organization_members")
@@ -305,6 +321,24 @@ export default function CommercialPortal() {
     setActiveWorkspace({ organization, role: membership.role, planLimits: plan?.limits || {}, planFeatures: plan?.features || {} });
   }
 
+  async function activateOrganizationSubscription(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !activationOrganizationId || !activationPlanCode || activationNote.trim().length < 5) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: activationError } = await supabase.rpc("admin_activate_subscription", {
+        p_organization_id: activationOrganizationId,
+        p_plan_code: activationPlanCode,
+        p_note: activationNote.trim(),
+      });
+      if (activationError) throw activationError;
+      await loadWorkspace(session.user.id);
+      setActivationNote("");
+      setNotice("تم تفعيل الاشتراك يدويًا وتسجيل العملية في سجل التدقيق. لم يتم تحصيل أي مبلغ عبر بوابة دفع.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر تفعيل الاشتراك.")); }
+    finally { setBusy(false); }
+  }
+
   async function signOut() {
     if (!supabase) return;
     setActiveOrganizationId(null);
@@ -437,6 +471,25 @@ export default function CommercialPortal() {
           : isPlatformAdmin ? (
             <><div className="kf-panel-heading"><span className="kf-eyebrow">لوحة إدارة المنصة</span><h2>نظرة عامة على العملاء</h2><p>عرض مركزي للمؤسسات والاشتراكات. صلاحيات الإدارة منفصلة عن بيانات العملاء المالية.</p></div>
               <div className="kf-admin-stats"><article><small>إجمالي المؤسسات</small><b>{organizations.length}</b></article><article><small>فترات تجريبية</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="trialing").length}</b></article><article><small>اشتراكات نشطة</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="active").length}</b></article></div>
+              <section className="kf-panel" style={{marginTop:18}}>
+                <div className="kf-panel-heading"><span className="kf-eyebrow">خطط الاشتراك المعتمدة</span><h3>الأسعار والحدود والمميزات</h3><p>الأسعار بالجنيه المصري. التفعيل اليدوي يسجل في سجل التدقيق ولا يمثل تحصيلًا إلكترونيًا.</p></div>
+                <div className="kf-org-list">{subscriptionPlans.map(plan=><article className="kf-org-card" key={plan.code}>
+                  <div className="kf-org-head"><span className="kf-org-icon"><WalletCards/></span><span><b>{plan.name} · {plan.billing_interval === "year" ? "سنوي" : "شهري"}</b><small>{(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه</small></span></div>
+                  <div className="kf-org-meta"><span>حد المستخدمين</span><b>{plan.limits.users}</b></div>
+                  <div className="kf-org-meta"><span>حد المشروعات</span><b>{plan.limits.projects}</b></div>
+                  <div className="kf-org-meta"><span>إدارة الاستثمارات</span><b>{plan.features.investments ? "متاحة" : "غير متاحة"}</b></div>
+                  <div className="kf-org-meta"><span>إدارة العقارات</span><b>{plan.features.real_estate ? "متاحة" : "غير متاحة"}</b></div>
+                  <div className="kf-org-meta"><span>التقارير المتقدمة</span><b>{plan.features.advanced_reports ? "متاحة" : "غير متاحة"}</b></div>
+                  <div className="kf-org-meta"><span>الدعم ذو الأولوية</span><b>{plan.features.priority_support ? "متاح" : "غير متاح"}</b></div>
+                </article>)}</div>
+                <form className="kf-form" onSubmit={activateOrganizationSubscription}>
+                  <h3>تفعيل اشتراك لمؤسسة</h3>
+                  <label>المؤسسة<select value={activationOrganizationId} onChange={e=>setActivationOrganizationId(e.target.value)} required><option value="">اختر المؤسسة</option>{organizations.map(org=><option key={org.id} value={org.id}>{org.display_name}</option>)}</select></label>
+                  <label>الباقة<select value={activationPlanCode} onChange={e=>setActivationPlanCode(e.target.value)} required>{subscriptionPlans.map(plan=><option key={plan.code} value={plan.code}>{plan.name} — {plan.billing_interval === "year" ? "سنوي" : "شهري"} — {(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه</option>)}</select></label>
+                  <label>سبب التفعيل / مرجع السداد<input value={activationNote} onChange={e=>setActivationNote(e.target.value)} minLength={5} maxLength={500} required placeholder="اكتب سبب التفعيل أو مرجع التحويل"/></label>
+                  <button className="kf-primary" disabled={busy || !activationOrganizationId || activationNote.trim().length < 5}>{busy ? "جارٍ التفعيل…" : "تفعيل الاشتراك يدويًا"}</button>
+                </form>
+              </section>
               <div className="kf-org-list">{organizations.map(org=>{const sub=subscriptions[org.id];const plan=sub?.subscription_plans as any;const planName=Array.isArray(plan)?plan[0]?.name:plan?.name;return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>حالة الاشتراك</span><b>{sub?.status==="trialing"?"تجريبي":sub?.status==="active"?"نشط":sub?.status||"غير محدد"}</b></div><div className="kf-org-meta"><span>الخطة</span><b>{planName||"—"}</b></div><div className="kf-org-meta"><span>نهاية التجربة</span><b>{dateLabel(sub?.trial_ends_at)}</b></div><div className="kf-org-meta"><span>تاريخ الإنشاء</span><b>{dateLabel(org.created_at)}</b></div></article>;})}</div>
               {organizations.length===0 && <p className="kf-muted">لا توجد مؤسسات مسجلة حتى الآن.</p>}
               <div className="kf-admin-note"><ShieldCheck/> هذه الشاشة للمتابعة فقط؛ إدارة الفوترة والتعليق ستُفعّل بعد استكمال إجراءات التدقيق.</div>

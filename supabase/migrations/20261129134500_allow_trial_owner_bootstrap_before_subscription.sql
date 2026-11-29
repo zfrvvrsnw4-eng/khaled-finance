@@ -1,3 +1,5 @@
+begin;
+
 create or replace function private.enforce_member_plan_limit()
 returns trigger language plpgsql security definer
 set search_path = public, private, pg_temp as $$
@@ -26,3 +28,5 @@ begin
   if v_count >= v_limit then raise exception 'User limit reached for your subscription plan (maximum % users)', v_limit using errcode = '23514'; end if;
   return new;
 end; $$;
+
+commit;

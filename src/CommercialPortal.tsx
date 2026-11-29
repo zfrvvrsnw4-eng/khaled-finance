@@ -493,6 +493,10 @@ export default function CommercialPortal() {
                   <div className="kf-org-meta"><span>الاستثمارات</span><b>{plan.features.investments ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>إدارة العقارات</span><b>{plan.features.real_estate ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>التقارير المتقدمة</span><b>{plan.features.advanced_reports ? "متاحة" : "غير متاحة"}</b></div>
+                  <div className="kf-org-meta"><span>سجل المراجعة</span><b>{plan.features.audit_log ? "متاح" : "غير متاح"}</b></div>
+                  <div className="kf-org-meta"><span>إدارة الفريق</span><b>{plan.features.team_management ? "متاحة" : "غير متاحة"}</b></div>
+                  <div className="kf-org-meta"><span>الدعم ذو الأولوية</span><b>{plan.features.priority_support ? "متاح" : "غير متاح"}</b></div>
+                  <div className="kf-org-meta"><span>المساعدة في الإعداد</span><b>{plan.features.onboarding_support ? "متاحة" : "غير متاحة"}</b></div>
                   <button className="kf-primary kf-open-org" type="button" disabled={checkoutBusy || !checkoutPhone.trim() || (activePaidPeriod && currentPlan?.code !== plan.code)} onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : activePaidPeriod && currentPlan?.code !== plan.code ? "متاح بعد نهاية الفترة الحالية" : activePaidPeriod ? "تجديد نفس الباقة" : "اختيار الباقة والدفع"}</button>
                 </article>)}
               </div>

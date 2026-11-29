@@ -77,7 +77,12 @@ Deno.serve(async (req: Request) => {
     if (!paymentOrder) return json({ error: "Unknown subscription payment order." }, 404);
 
     if (obj.pending === true) return json({ received: true, pending: true });
+    // An authorization-only callback is not a completed payment. Wait for the capture/standalone event.
+    if (obj.success === true && obj.is_auth === true && obj.is_capture !== true && obj.is_standalone_payment !== true) {
+      return json({ received: true, awaiting_capture: true });
+    }
     const successful = obj.success === true
+      && (obj.is_capture === true || obj.is_standalone_payment === true)
       && obj.error_occured !== true
       && obj.is_refunded !== true
       && obj.is_voided !== true

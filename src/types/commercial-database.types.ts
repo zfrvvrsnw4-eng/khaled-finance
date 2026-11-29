@@ -2048,6 +2048,88 @@ export type Database = {
           },
         ]
       }
+      subscription_payment_orders: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          created_by: string
+          currency: string
+          expires_at: string
+          failure_reason: string | null
+          id: string
+          organization_id: string
+          paid_at: string | null
+          paymob_intention_id: string | null
+          paymob_order_id: string | null
+          provider: string
+          provider_transaction_id: string | null
+          plan_id: string
+          special_reference: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          created_by: string
+          currency?: string
+          expires_at?: string
+          failure_reason?: string | null
+          id?: string
+          organization_id: string
+          paid_at?: string | null
+          paymob_intention_id?: string | null
+          paymob_order_id?: string | null
+          provider?: string
+          provider_transaction_id?: string | null
+          plan_id: string
+          special_reference: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expires_at?: string
+          failure_reason?: string | null
+          id?: string
+          organization_id?: string
+          paid_at?: string | null
+          paymob_intention_id?: string | null
+          paymob_order_id?: string | null
+          provider?: string
+          provider_transaction_id?: string | null
+          plan_id?: string
+          special_reference?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payment_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payment_orders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payment_orders_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transaction_audit_log: {
         Row: {
           action: string

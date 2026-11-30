@@ -184,3 +184,48 @@ The script's catalog assumptions were checked against live Production in read-on
 - Reusable migration safety check `scripts/check-migration-safety.mjs` runs as the `prebuild` step and in the Commercial v2 workflow. Cloudflare Worker build `033b2e9` completed successfully: 22 migrations checked, migration safety passed, TypeScript/Vite build passed, and `wrangler preview` completed successfully. No Production deployment occurred.
 - The GitHub Actions jobs observed during this work terminated with `runner_id=0` and empty step arrays; the runner never started. This is an Actions runner/availability blocker, not a reported failed code step. Restore GitHub Actions runner availability before treating GitHub checks as green.
 - Latest fully successful Pages Preview at this checkpoint is `https://6691a05b.khaled-finance.pages.dev` (branch `commercial-v2`, commit `b430ee1`). A newer Pages deployment for commit `033b2e9` is building; the Worker build for that commit is already successful.
+
+
+## Verification update — 2026-11-30
+
+This section supersedes the older Preview deployment identifiers above; the historical Production database and migration blockers remain applicable.
+
+### Latest Development Preview
+
+- Latest verified Preview commit: `19bc39a5943688d9a35074547cf773856ec4f973`.
+- Cloudflare Preview deployment: `22adf27c-e353-46ec-96b7-0fcb8641e4f5`.
+- Preview URL: `https://22adf27c.khaled-finance.pages.dev`.
+- Cloudflare queued, initialize, clone, build, and deploy stages all completed successfully.
+- The latest UI change translates Paymob pending-session and failed-attempt conflicts into actionable Arabic messages. It does not change Production.
+
+### Current Paymob readiness
+
+- Development `create-paymob-checkout` is ACTIVE, version 10, with JWT verification enabled.
+- Development `paymob-webhook` is ACTIVE, version 6, with provider HMAC verification; webhook JWT verification is intentionally disabled because Paymob is the caller.
+- The callback remains `https://buvaukrdvsxvfynwyoku.supabase.co/functions/v1/paymob-webhook`.
+- Paymob test credentials have not been configured and no sandbox end-to-end payment has been performed.
+- No real payment has been performed and no money has moved.
+- A verified callback is the only activation source; the browser redirect is not trusted.
+- The checkout guard prevents opening a second session while a valid pending session exists, including a pending order with a recorded failed attempt.
+- A distinct second successful Paymob transaction against an already-succeeded order is not automatically refunded. It is currently acknowledged without extending the subscription again; a dedicated duplicate-charge review/alert and refund operating procedure remain open before live payments.
+
+### Current Development security advisor
+
+- `private.project_cash_opening_balance_reversals` has RLS enabled and no policies. It is intentionally fail-closed and must not receive broad client policies just to clear an informational warning.
+- `public.admin_activate_subscription` is callable by authenticated users as SECURITY DEFINER, but is intentionally restricted by its platform-owner authorization check and audit note. Do not revoke without replacing the admin UI flow.
+- Supabase Auth leaked-password protection remains disabled. Enable it in the Development project and later in Production before public onboarding.
+- Health advisor currently reports no lints.
+
+### Remaining go-live gates
+
+1. Complete Paymob sandbox tests: success, decline, pending, retry, delayed success, duplicate callback, wrong amount/currency/order/integration, invalid HMAC, and session expiry.
+2. Add duplicate-success charge review/alert and document the manual refund/chargeback workflow before enabling live mode.
+3. Configure and verify a branded transactional email sender, including signup confirmation, password reset, and invitation delivery.
+4. Enable leaked-password protection and verify redirect URLs, allowed origins, and email templates on the intended production domain.
+5. Publish reviewed Terms of Service, Privacy Policy, cancellation/refund policy, support contact, and company/legal identity before accepting customers.
+6. Run the acceptance test plan with separate owner, operator/accountant, and viewer accounts in an isolated tenant; record evidence.
+7. Reconcile and isolate Development test records; never copy Development financial data into Production.
+8. Finish the Production-specific schema/tenant migration rehearsal against a restorable Production clone, verify backup restore, and prepare rollback.
+9. Obtain explicit approval before any Production migration, merge, live Paymob configuration, or Production deployment.
+
+**Release decision remains: NOT APPROVED for Production or live payments.** The Preview build is deployed successfully, but this does not prove end-to-end payment, Production migration safety, legal readiness, or operational support readiness.

@@ -130,12 +130,11 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (pendingError) throw pendingError;
     if (pendingOrder?.failure_reason) {
-      // The previous checkout received a verified failed attempt; allow the owner to start a fresh session.
-      const { error: closeFailedOrderError } = await admin.from("subscription_payment_orders")
-        .update({ status: "failed", updated_at: nowIso })
-        .eq("id", pendingOrder.id)
-        .eq("status", "pending");
-      if (closeFailedOrderError) throw closeFailedOrderError;
+      // A failed attempt does not close the Paymob intention. It may still be retried,
+      // and a delayed success callback must not race with a second checkout.
+      return json({
+        error: "The previous payment attempt failed, but its Paymob session is still valid. Retry from the existing checkout or wait for it to expire before starting another session.",
+      }, 409);
     } else if (pendingOrder) {
       return json({ error: "A payment session is already pending for this organization. Complete it or wait for it to expire before starting another." }, 409);
     }

@@ -31,6 +31,9 @@ function friendlyError(message: string) {
   if (/does not include investment management/i.test(message)) return "إدارة الاستثمارات غير متاحة في الباقة الحالية. يلزم ترقية الاشتراك.";
   if (/Paymob test credentials|Payment service is not configured|Webhook is not configured/i.test(message)) return "بوابة الدفع لم تُجهّز بمفاتيح الاختبار بعد. لم يتم تحصيل أي مبلغ؛ يلزم إعداد بيانات Paymob السرية أولًا.";
   if (/Plan changes are available after the current paid period/i.test(message)) return "تغيير الباقة متاح بعد نهاية فترة الاشتراك المدفوعة الحالية. يمكنك تجديد نفس الباقة الآن.";
+  if (/previous payment attempt failed|existing checkout|wait for it to expire/i.test(message)) return "محاولة الدفع السابقة تعثرت، لكن جلسة Paymob ما زالت صالحة. ارجع إلى صفحة الدفع السابقة وأعد المحاولة منها، أو انتظر انتهاء صلاحيتها قبل بدء محاولة جديدة؛ لا تنشئ عملية دفع ثانية الآن.";
+  if (/payment session is already pending|already pending for this organization/i.test(message)) return "لديك عملية دفع معلّقة بالفعل. أكمل الدفع من صفحة Paymob المفتوحة، أو انتظر انتهاء صلاحية الجلسة قبل إنشاء عملية جديدة.";
+  if (/Could not start the payment session/i.test(message)) return "تعذر إنشاء جلسة الدفع لدى Paymob. لم يتم تأكيد أي خصم؛ حاول مرة أخرى بعد قليل، وإذا استمرت المشكلة تواصل مع الدعم.";
   if (/network|fetch|timeout|connection/i.test(message)) return "تعذر الاتصال بالخدمة. تحقق من الإنترنت وحاول مرة أخرى.";
   return "حدث خطأ أثناء تنفيذ العملية. حاول مرة أخرى، وإذا تكرر الخطأ فتواصل مع الدعم.";
 }

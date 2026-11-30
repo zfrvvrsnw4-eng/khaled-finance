@@ -39,3 +39,34 @@ The checkout function also sends this URL in each payment intention's `notificat
 - Refund handling and automated renewal reminders are not part of this first integration stage.
 - Keep `PAYMOB_MODE=test` until end-to-end sandbox tests pass and production activation is separately approved.
 - Never paste Paymob secrets into GitHub or chat.
+
+
+## Verified status on 2026-11-30
+
+- The Development checkout function is ACTIVE at version 10 with JWT verification enabled.
+- The Development webhook is ACTIVE at version 6. JWT verification is disabled for this provider callback; the handler verifies the Paymob HMAC-SHA512 signature before processing the event.
+- The checkout UI now explains pending sessions and failed attempts that still have a valid Paymob session.
+- Paymob test credentials are not configured in the Development project yet. No sandbox end-to-end payment has been run.
+- No real payment has been performed. Do not change `PAYMOB_MODE` to `live` as part of setup or testing.
+
+## Sandbox acceptance checklist
+
+Run only after the test credentials have been added directly in Supabase Edge Function Secrets. Use a dedicated test organization and a non-production Paymob account.
+
+- [ ] Successful captured/standalone payment activates the selected plan once.
+- [ ] Declined payment does not activate or extend a subscription.
+- [ ] Pending payment does not activate a subscription.
+- [ ] Failed attempt can be retried safely using the still-open Paymob checkout.
+- [ ] Delayed verified success after a failure activates the subscription once.
+- [ ] Repeated callback for the same transaction is idempotent.
+- [ ] Wrong amount, currency, Paymob order ID, or integration ID is rejected.
+- [ ] Invalid or modified HMAC is rejected.
+- [ ] Expired checkout cannot be treated as payable.
+- [ ] A second distinct successful transaction for an already-succeeded order is escalated for manual duplicate-charge review; it must not extend the subscription a second time.
+- [ ] The browser return URL without a verified webhook does not activate the subscription.
+
+Record the Paymob test transaction reference and the matching redacted payment-order/billing-event evidence for every scenario. Do not use actual customer cards or real money in this test stage.
+
+## Live-payment release gate
+
+Live processing must remain disabled until the sandbox checklist passes, the duplicate-charge/refund operating procedure is staffed, the live integration and HMAC secrets are configured directly in the Production Supabase project, and a separate written Production release approval is recorded. Never store secrets in this repository.

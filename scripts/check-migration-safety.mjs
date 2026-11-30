@@ -29,6 +29,8 @@ const exactSuffixes = [
   "accept_delayed_verified_paymob_payment_callbacks.sql",
   "prevent_duplicate_pending_subscription_checkouts.sql",
   "keep_failed_paymob_attempts_retryable_until_expiry.sql",
+  "optimize_subscription_payment_order_rls_and_indexes.sql",
+  "harden_paymob_payment_processor_search_path.sql",
 ];
 
 const selected = readdirSync(directory)

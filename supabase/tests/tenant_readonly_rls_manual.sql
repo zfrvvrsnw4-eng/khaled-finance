@@ -50,8 +50,8 @@ where n.nspname='public' and p.proname in ('reverse_transaction_journal','prepar
 set local role authenticated;
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000001',true);
 select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000001"}',true);
-insert into public.projects(id,project_name,description)
-values('51000000-0000-4000-8000-000000000001','Tenant A private project','created through tenant-scoped RLS');
+insert into public.projects(id,project_name,description,project_type)
+values('51000000-0000-4000-8000-000000000001','Tenant A private project','created through tenant-scoped RLS','real_estate');
 insert into public.people(id,full_name)
 values('61000000-0000-4000-8000-000000000001','QA Person A');
 insert into public.project_settlements(id,project_id,period_start,period_end)
@@ -69,8 +69,8 @@ from public.project_settlements where id='71000000-0000-4000-8000-000000000001';
 
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000002',true);
 select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000002"}',true);
-insert into public.projects(id,project_name)
-values('51000000-0000-4000-8000-000000000002','Tenant B private project');
+insert into public.projects(id,project_name,project_type)
+values('51000000-0000-4000-8000-000000000002','Tenant B private project','real_estate');
 insert into public.project_units(id,project_id,unit_code)
 values('62000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000002','QA-B-01');
 insert into public.unit_sales(id,unit_id,buyer_name,sale_price)

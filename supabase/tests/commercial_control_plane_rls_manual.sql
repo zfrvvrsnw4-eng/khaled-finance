@@ -23,16 +23,16 @@ insert into public.organizations(id,legal_name,display_name) values
 ('40000000-0000-4000-8000-000000000001','QA Tenant A','Tenant A'),
 ('40000000-0000-4000-8000-000000000002','QA Tenant B','Tenant B');
 
--- Membership creation is guarded by the tenant's active plan; seed QA trials first.
-insert into public.subscriptions(organization_id,plan_id,status,trial_started_at,trial_ends_at)
-select o.id,sp.id,'trialing',now(),now()+interval '14 days'
+-- Membership creation is guarded by the tenant's active plan; seed QA subscriptions first.
+insert into public.subscriptions(organization_id,plan_id,status,current_period_start,current_period_end,provider)
+select o.id,sp.id,'active',now(),now()+interval '1 month','manual'
 from public.organizations o
 cross join public.subscription_plans sp
 where o.id in (
   '40000000-0000-4000-8000-000000000001',
   '40000000-0000-4000-8000-000000000002'
 )
-and sp.code='trial';
+and sp.code='professional_monthly';
 
 insert into public.platform_admins(user_id,role) values
 ('30000000-0000-4000-8000-000000000007','owner'),

@@ -13,6 +13,17 @@ insert into public.organizations(id,legal_name,display_name) values
 ('81000000-0000-4000-8000-000000000002','Context Org B','Context B'),
 ('81000000-0000-4000-8000-000000000003','Not A Member','Not Member');
 
+-- Seed active plans before membership rows so the plan-limit trigger can validate fixtures.
+insert into public.subscriptions(organization_id,plan_id,status,current_period_start,current_period_end,provider)
+select o.id,sp.id,'active',now(),now()+interval '1 month','manual'
+from public.organizations o
+cross join public.subscription_plans sp
+where o.id in (
+  '81000000-0000-4000-8000-000000000001',
+  '81000000-0000-4000-8000-000000000002'
+)
+and sp.code='professional_monthly';
+
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('81000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000001','organization_owner','active'),
 ('81000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000001','accountant','active'),

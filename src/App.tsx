@@ -1,4 +1,4 @@
-import { lazy, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Activity, ArrowDownLeft, ArrowUpLeft, BriefcaseBusiness, ChartNoAxesCombined,

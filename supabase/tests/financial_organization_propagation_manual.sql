@@ -9,6 +9,11 @@ values
 insert into public.organizations(id,legal_name,display_name) values
 ('62000000-0000-4000-8000-000000000011','Propagation Org A','Propagation A'),
 ('62000000-0000-4000-8000-000000000012','Propagation Org B','Propagation B');
+insert into public.subscriptions(organization_id,plan_id,status,current_period_start,current_period_end,provider)
+select o.id,sp.id,'active',now(),now()+interval '1 month','manual'
+from public.organizations o cross join public.subscription_plans sp
+where o.id in ('62000000-0000-4000-8000-000000000011','62000000-0000-4000-8000-000000000012')
+and sp.code='professional_monthly';
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('62000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','organization_owner','active');
 set local role service_role;

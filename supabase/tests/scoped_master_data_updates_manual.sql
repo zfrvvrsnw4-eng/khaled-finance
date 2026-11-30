@@ -12,20 +12,19 @@ VALUES
 
 INSERT INTO public.organizations(id,legal_name,display_name)
 VALUES ('66000000-0000-4000-8000-000000000041','Update QA Org','Update QA');
+INSERT INTO public.subscriptions(organization_id,plan_id,status,current_period_start,current_period_end,provider)
+SELECT '66000000-0000-4000-8000-000000000041',id,'active',now(),now()+interval '1 month','manual'
+FROM public.subscription_plans WHERE code='professional_monthly';
 INSERT INTO public.organization_members(organization_id,user_id,role,status) VALUES
 ('66000000-0000-4000-8000-000000000041','56000000-0000-4000-8000-000000000001','organization_owner','active'),
 ('66000000-0000-4000-8000-000000000041','56000000-0000-4000-8000-000000000002','operator','active'),
 ('66000000-0000-4000-8000-000000000041','56000000-0000-4000-8000-000000000003','viewer','active');
-INSERT INTO public.subscriptions(organization_id,plan_id,status,trial_started_at,trial_ends_at)
-SELECT '66000000-0000-4000-8000-000000000041',id,'trialing',now(),now()+interval '14 days'
-FROM public.subscription_plans WHERE code='trial';
-
 SELECT set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"sub":"56000000-0000-4000-8000-000000000001","email":"update-owner@kfinvalid.test"}',true);
 SELECT set_config('request.headers','{"x-organization-id":"66000000-0000-4000-8000-000000000041"}',true);
 
-INSERT INTO public.projects(id,project_name,organization_id)
-VALUES ('66000000-0000-4000-8000-000000000042','Update QA Project','66000000-0000-4000-8000-000000000041');
+INSERT INTO public.projects(id,project_name,organization_id,project_type)
+VALUES ('66000000-0000-4000-8000-000000000042','Update QA Project','66000000-0000-4000-8000-000000000041','real_estate');
 INSERT INTO public.people(id,full_name,organization_id)
 VALUES ('66000000-0000-4000-8000-000000000043','Update QA Person','66000000-0000-4000-8000-000000000041');
 INSERT INTO public.accounts(id,account_name,account_type,organization_id)

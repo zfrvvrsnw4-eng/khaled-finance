@@ -114,3 +114,47 @@ This section supersedes conflicting earlier deployment, tenant-schema, and relea
 - Database-level onboarding, tenant isolation, owner accounting, operator transaction entry, and viewer write denial have passed rollback-only smoke tests.
 - This does **not** replace authenticated browser E2E tests or full project settlement/closure and real-estate lifecycle acceptance tests.
 - Keep the two real-company pilot on hold until Supabase Auth custom-domain redirect settings and reliable Auth/invitation email delivery are configured and verified. The leaked-password protection warning remains open; paid plans and Paymob remain disabled.
+
+
+## Final continuation update — production cutover and workflow verification (2026-12-01 19:58 UTC)
+
+This addendum supersedes earlier statements in this document that Production had not been changed, that customer tables still contained legacy test rows, or that no Production Edge Functions were deployed.
+
+### Current live deployment
+- Cloudflare Pages project: `khaled-finance`, production branch `main`.
+- Active hostnames: `https://mizandoc.site`, `https://www.mizandoc.site`, and `https://khaled-finance.pages.dev`.
+- Production Pages environment is configured for Supabase project `vfjplrmaduoxhgpcwtsr`; Preview remains isolated on Development project `buvaukrdvsxvfynwyoku`.
+- The latest documentation-only deployment was queued at the time of this update; the previously verified production deployment remains live while that build completes.
+
+### Final Production database state
+- 46 public base tables are present; the four general-stock/inventory tables remain intentionally absent.
+- 41 public tables contain `organization_id`; all 41 have RLS enabled and zero rows with a null organization ID.
+- In-scope table/column presence, data types, and nullability match Development. In-scope constraints and index definitions were reconciled; the missing owner-capital snapshot settlement uniqueness constraint was added.
+- Production RLS policies were aligned with the validated Development policy set. Legacy broad write grants on accounts, agreements, projects, units, reservations, and receipts were removed; only approved column-level edits and RPC-backed ledger writes remain.
+- One active organization (Mizan Doc), two active members (organization owner and operator), two confirmed Auth identities, one active 14-day trial, and one organization-settings row remain.
+- Trial limits: 2 users and 3 projects. Trial features include accounting, projects, audit log, investments, real estate, reports, and team management. Paid plans remain inactive pending commercial approval.
+- `platform_admins` currently contains zero rows. No tenant user has been promoted to platform-owner/platform-admin privileges.
+
+### Rollback-only Production smoke tests completed
+All created records were inside explicit transactions that were rolled back. Final business-table counts remain zero.
+
+- Owner and operator authenticated-context checks: correct organization role resolution, active subscription access, and tenant-scoped reads.
+- Cross-tenant RLS check: a temporary second organization/member was created; the first organization's owner could not select the second organization or its membership, and the invalid organization header resolved to null. The transaction was rolled back.
+- Accounting workflow: temporary real-estate/other projects and cash/revenue/expense accounts; income transaction posting; exactly two balanced journal lines; same request UUID replay returned the same transaction; mismatched payload replay was rejected; direct transaction-table insert was denied.
+- Edit/cancel workflow: transaction edit created a superseding replacement, cancellation succeeded, and both actions were recorded in the transaction audit trail.
+- Real-estate workflow: unit and reservation creation, reservation deposit posting, sale-to-reservation link, installment schedule, sale receipt allocation, and receipt refund/reversal all completed successfully.
+- Invitation RPC: database invitation creation succeeded when the plan limit was temporarily raised inside a rollback-only test. Under the live trial limit of two users, a third member invitation is correctly blocked.
+- These are database/RLS smoke tests. They do not replace authenticated browser E2E or a complete adversarial write-RPC UUID-substitution matrix.
+
+### Edge Functions and external services
+- Production Edge Functions are now deployed and ACTIVE: `send-organization-invitation`, `create-paymob-checkout`, and `paymob-webhook`.
+- The frontend still shares invitations manually and does not invoke the invitation-email function.
+- Invitation email delivery is not verified; the function requires a configured mail provider (including `RESEND_API_KEY` and `INVITATION_FROM_EMAIL`).
+- The Paymob checkout button remains disabled and paid plans remain inactive. No sandbox payment round-trip or live Paymob credentials were verified. Keep payment collection and live mode disabled.
+- Auth SMTP delivery, custom-domain Site URL/redirect allow-list, and password-reset/signup confirmation flows still require dashboard verification.
+
+### Security and release gates
+- Supabase Security Advisor currently reports one warning: leaked-password protection is disabled. Performance Advisor reports unused indexes in the intentionally empty business database; do not remove indexes without representative workload data.
+- No public `SECURITY DEFINER` function is executable by `anon` or `authenticated`; the Paymob payment processor is service-role-only. Trigger-only functions are not directly executable by client roles.
+- Do not run `supabase db push`, migration repair, or bulk replay of Development history against Production. Migration histories remain divergent; continue with reviewed forward-only Production changes only.
+- Public commercial launch remains conditional on Auth email/redirect configuration, leaked-password protection, authenticated browser E2E, pricing approval, and a deliberate decision about platform-owner access.

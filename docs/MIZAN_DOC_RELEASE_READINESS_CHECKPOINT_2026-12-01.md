@@ -85,3 +85,16 @@ This addendum supersedes any conflicting counts, migration references, or deploy
 
 ### Owner instruction for this continuation
 The owner asked to continue without running additional manual tests. Previously completed Development validation remains recorded as historical evidence; this continuation does not claim new manual test execution. Automated deployment/build stages may still run as a normal consequence of a branch commit.
+
+
+## Continuation update — migration queue hygiene (2026-12-01 17:03 UTC)
+
+- Latest branch commit: `009fe4408dc168ecd44f3e4f543cd19361b78ae7`.
+- Current migration directory: 188 SQL files; no duplicate 14-digit version prefixes.
+- Development live migration ledger remains at `20261201162511`; 15 later migration files remain pending and unapplied. This is a branch-vs-live queue, not a claim that these migrations have been installed.
+- The duplicate version prefix was resolved by renaming the investor-payable reversal migration to `20261201290100_reactivate_investor_payable_after_payout_reversal.sql`.
+- Two pending migrations that granted/restored client access to retired commercial inventory were removed. The final retirement migration remains pending; historical tables and records are not dropped.
+- Latest Preview for the branch head is queued/building at https://745bdef3.khaled-finance.pages.dev. The previous verified completed Preview remains https://a8b6d31f.khaled-finance.pages.dev for commit `be0b74629ce2c04f7f84116928c372eb89559783`.
+- The automatic migration-safety check for the latest commit passed. Frontend build and Cloudflare deployment were still in progress at the time of this note.
+- No manual tests were run and no Supabase database was modified in this continuation.
+- Production remains untouched; PR #1 remains Draft/unmerged.

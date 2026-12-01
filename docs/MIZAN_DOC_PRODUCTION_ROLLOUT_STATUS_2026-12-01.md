@@ -158,3 +158,19 @@ All created records were inside explicit transactions that were rolled back. Fin
 - No public `SECURITY DEFINER` function is executable by `anon` or `authenticated`; the Paymob payment processor is service-role-only. Trigger-only functions are not directly executable by client roles.
 - Do not run `supabase db push`, migration repair, or bulk replay of Development history against Production. Migration histories remain divergent; continue with reviewed forward-only Production changes only.
 - Public commercial launch remains conditional on Auth email/redirect configuration, leaked-password protection, authenticated browser E2E, pricing approval, and a deliberate decision about platform-owner access.
+
+
+### Real-estate sale/refund regression and service-role correction
+- Production and Development were missing full trusted-backend CRUD/execute grants on objects created by the `postgres` migration role. Restored `service_role` privileges on existing public tables, sequences, and public functions, and restored matching default privileges for future public objects. No privileges were added to `anon` or `authenticated`; the service-role key is not present in Cloudflare frontend environment variables.
+- Verified service-role table grants now match Development for every in-scope Production object (the 35-grant difference is exactly five retired stock tables absent from Production). All 69 in-scope Production public functions are executable by `service_role`; no public function is executable by `anon`.
+- Found a real accounting defect in `unit_installment_balances`: a refunded sale receipt remained in `unit_installment_allocations` and was still counted as paid. Before the fix, a fully refunded EGP 200 receipt left EGP 200 marked paid and EGP 800 remaining on a EGP 1,000 sale.
+- Added and applied `20261201190002_fix_unit_installment_balances_after_refunds.sql` to both Development and Production. The view now counts allocations only when their linked receipt is still `completed`, scopes joins by organization, and remains `security_invoker=true`.
+- Re-ran the exact rollback-only refund regression: after receipt status became `reversed`, paid installments correctly returned to EGP 0 and remaining installments to EGP 1,000. The allocation history is retained for audit.
+- Added `supabase/tests/unit_installment_refund_balance_manual.sql` as a rollback-only regression test.
+
+### Full real-estate lifecycle smoke test (Production, rollback-only)
+- Created a temporary real-estate project, unit, buyer reservation, cash account, reservation-liability account, and revenue account.
+- Recorded an EGP 100 reservation deposit, converted the matching reservation into an EGP 1,000 sale, generated two installments, recorded an EGP 200 sale receipt, refunded that receipt, cancelled the sale, and refunded the original EGP 100 reservation deposit.
+- Verified the sale ended cancelled, the reservation returned to active, the unit returned to reserved, the sale receipt was reversed, and one sale refund, one sale cancellation, one deposit refund, and one deposit-application reversal were recorded.
+- Verified installment paid/remaining values after the EGP 200 receipt refund were EGP 100 / EGP 800 (the original EGP 100 deposit remained applied until sale cancellation), and final cash and reservation-liability balances both returned to EGP 0.
+- Project-linked posted journal debits and credits both totalled EGP 500. All temporary records were rolled back.

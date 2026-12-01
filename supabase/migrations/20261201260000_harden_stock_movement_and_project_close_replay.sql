@@ -103,7 +103,7 @@ BEGIN
   v_new:=$new$WHERE project_id=p_project_id AND organization_id=v_org_id
   FOR UPDATE;$new$;
   IF position(v_old in v_definition)=0 THEN RAISE EXCEPTION 'Project close existing closure lookup not found'; END IF;
-  v_definition:=replace(v_old,v_new);
+  v_definition:=replace(v_definition,v_old,v_new);
 
   v_old:=$old$IF v_closure.final_settlement_id IS DISTINCT FROM p_final_settlement_id
        OR v_closure.closing_date IS DISTINCT FROM p_closing_date THEN$old$;

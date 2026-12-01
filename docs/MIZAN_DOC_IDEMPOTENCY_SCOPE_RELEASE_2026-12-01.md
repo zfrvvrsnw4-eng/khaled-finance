@@ -224,3 +224,12 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Reusing that request UUID with a changed reference number was rejected.
 - No data was changed (rollback-only test).
 - First-time unit-sale refund execution remains untested: the existing receipt's cash/bank account currently has zero available balance, and the associated project is already completed, so a legitimate funding transaction cannot be introduced through the normal posting RPC. No balances or project status were altered to force this test.
+
+
+## Owner-capital movement workflow test (Development)
+
+- Used the active second test organization and its active project.
+- In one rollback-only authenticated owner transaction, created a temporary bank account with EGP 1,000 opening balance and a project-funds account, transferred EGP 1,000 into project funds, and confirmed a zero opening owner-capital basis.
+- Recorded an EGP 100 owner-capital contribution, repeated the exact request and received the same movement ID, then retried the same request UUID with EGP 101 and confirmed rejection.
+- Reversed the contribution with a new request ID and next-day effective date. The contribution and reversal summed to zero signed owner-capital movement; the reversal journal was posted and balanced.
+- Verified rollback left zero temporary accounts, transactions, owner-capital movements, or journals.

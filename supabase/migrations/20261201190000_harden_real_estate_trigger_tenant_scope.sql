@@ -1,4 +1,5 @@
 -- Harden real-estate receipt allocation and reservation conversion against cross-organization joins.
+BEGIN;
 -- This migration is intended for Development/CI validation first. Do not apply to Production
 -- until the documented production-preserving migration rehearsal is complete.
 
@@ -196,6 +197,20 @@ BEGIN
       RAISE EXCEPTION 'حساب التزام العربون غير صالح أو غير نشط';
     END IF;
 
+    SELECT v_liability.opening_balance + COALESCE(SUM(jl.credit - jl.debit), 0)
+      INTO v_liability_balance
+      FROM public.journal_lines jl
+      JOIN public.journal_entries je
+        ON je.id = jl.journal_entry_id
+       AND je.organization_id = NEW.organization_id
+     WHERE jl.account_id = v_liability.id
+       AND jl.organization_id = NEW.organization_id
+       AND je.status = 'posted';
+
+    IF v_liability_balance < v_apply THEN
+      RAISE EXCEPTION 'رصيد التزام العربون غير كافٍ لترحيله إلى عقد البيع';
+    END IF;
+
     SELECT *
       INTO v_revenue
       FROM public.accounts
@@ -288,3 +303,5 @@ $function$;
 -- Keep trigger functions callable by PostgreSQL's trigger executor, not by API clients.
 REVOKE ALL ON FUNCTION public.allocate_unit_receipt_to_installments() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.convert_active_reservations_on_unit_sale() FROM PUBLIC, anon, authenticated;
+
+COMMIT;

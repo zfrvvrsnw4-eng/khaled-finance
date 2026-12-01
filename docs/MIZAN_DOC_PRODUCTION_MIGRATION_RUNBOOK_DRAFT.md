@@ -64,6 +64,26 @@ Accounting controls:
 - Production has no owner-capital movement/closure ledger or owner-capital settlement snapshots. For each of the four existing projects, derive any opening owner-capital basis only from reconciled source records and explicit owner confirmation; do not infer a nonzero opening balance.
 - The real-estate workflow tables in Production are currently empty, and some lifecycle tables present in Development are missing in Production. Create/port the required sale-refund, sale-cancellation, reservation-application-reversal, and reservation-to-sale link structures only after schema/FK review, with no synthetic historical rows.
 
+
+## Exact table inventory reconciliation
+Read-only catalog comparison on 2026-12-01: Development has 50 public tables/views reported by the table inventory; Production has 28. There are no Production-only names. Development-only inventory is:
+
+**Core SaaS tenancy and subscription (9):** `organizations`, `organization_members`, `platform_admins`, `subscription_plans`, `subscriptions`, `billing_events`, `organization_settings`, `platform_audit_logs`, `organization_invitations`.
+
+**Real-estate / owner-capital lifecycle (7):** `project_owner_capital_movements`, `settlement_owner_capital_snapshots`, `project_owner_capital_closure_payments`, `unit_sale_refunds`, `unit_sale_cancellations`, `unit_reservation_deposit_application_reversals`, `unit_sale_reservation_links`.
+
+**Commercial inventory tables (4):** `commercial_product_categories`, `commercial_products`, `commercial_warehouses`, `commercial_stock_movements`. These are outside the approved Mizan Doc scope and MUST NOT be ported to Production.
+
+**Payment provider operations (2):** `subscription_payment_orders`, `paymob_duplicate_charge_alerts`. Keep disabled and out of the launch migration until a genuine Paymob sandbox-to-webhook reconciliation is completed and explicitly approved.
+
+Thus 16 Development-only tables are within SaaS, owner-capital, and real-estate lifecycle scope, but their creation must be staged after tenant foundations and authorization. Two payment-provider tables remain deferred; four commercial inventory tables remain excluded.
+
+Important column-level differences on shared tables:
+- `projects`: Production has `baba_loss_share_pct`; Development has `legacy_developer_loss_share_pct` and additional project type / owner-capital basis fields. Preserve the existing numeric values through a reviewed rename or compatibility migration; do not reset them.
+- `settlement_allocations`: Production uses `baba_profit_cut`; Development uses `developer_profit_share` and adds `organization_id`. Preserve historical settlement snapshots and values; reconcile this naming change before function/view migration.
+- `accounts`, `people`, `agreements`, `transactions`, `journal_entries`, `journal_lines`, `project_settlements`, `settlement_allocations`, `settlement_payments`, and the real-estate tables all need organization_id backfill before their new NOT NULL/FK/RLS contract can be enabled.
+- Existing `unit_sales` and other real-estate tables are empty in the captured Production baseline, but their columns and trigger behavior still need to be reconciled; do not assume emptiness makes schema replacement safe.
+
 ## Stage 1 — Schema reconciliation
 Latest live catalog comparison: Production has 28 public base tables (plus public views), all 28 with RLS enabled, and none of its 33 observed public relations exposes an `organization_id` column. Development has 50 public base tables (plus public views), all 50 with RLS enabled; 45 base tables are tenant-scoped and five are global: organizations, platform_admins, platform_audit_logs, subscription_plans, user_profiles. Development also has tenant-scoped support tables and new finance/owner-capital structures that do not exist in Production. These are materially different schemas, not a simple missing-migration tail.
 1. Compare all 28 Production tables to Development table-by-table and column-by-column.

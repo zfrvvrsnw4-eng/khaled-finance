@@ -1,4 +1,4 @@
-# Khaled Finance — Production Release Readiness
+> **Historical snapshot — superseded.** This document describes the pre-cutover state as of 2026-11-25 and is retained for audit history only. For the current Production state, use [MIZAN_DOC_PRODUCTION_ROLLOUT_STATUS_2026-12-01.md](MIZAN_DOC_PRODUCTION_ROLLOUT_STATUS_2026-12-01.md). Do not follow the old no-change/no-deploy instructions below as current status.\n\n---\n\n# Khaled Finance — Production Release Readiness
 
 Last reviewed: 2026-11-25  
 Target application branch: `commercial-v2`  

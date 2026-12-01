@@ -92,3 +92,29 @@ A fresh read-only check confirms:
 - The same 13 Production-applied versions listed above remain absent from the current branch. Their exact original SQL is still not recovered.
 
 The Development project has progressed substantially since the historical 43-migration snapshot in the original review. This does not resolve Production's missing migration source history. Do not infer equivalence from the larger Development count or apply all 170 files to Production. Preserve the exact Production schema and recover the 13 authoritative migration bodies before designing a production-specific forward-only chain. All checks were read-only.
+
+
+## Branch-vs-live Development queue reconciliation — 2026-12-01 16:56 UTC
+
+A further read-only comparison of the current `commercial-v2` migration directory against the latest Development migration ledger identified a queue that must be resolved before any more migrations are applied.
+
+- Live Development migration history still ends at `20261201162511` (119 applied versions).
+- The current branch contains 170 SQL migration files.
+- There are **17 branch migration files with versions later than the live Development head**. These are repository files only; this review does not claim they are applied to Development.
+- The 17 pending files include two different files with the same version prefix, `20261201290000`:
+  - `20261201290000_grant_authenticated_stock_movement_rpc.sql`
+  - `20261201290000_reactivate_investor_payable_after_payout_reversal.sql`
+- Supabase migration versions must be unique. This duplicate prefix is a release blocker and must be resolved before applying the pending queue to any environment. Because neither file is recorded as applied in the current Development ledger, the version can be corrected on the branch after confirming the live ledger once more; do not rewrite an already-applied migration.
+- The pending queue also contains an apparent access-policy reversal: `20261201300000_restore_commercial_inventory_authenticated_access.sql` restores client access, while the later `20261201320000_retire_commercial_inventory_client_access.sql` revokes it again. The final approved Mizan Doc scope retires general commercial inventory. Review whether the restore migration is still needed as historical sequencing or should be removed/squashed before the queue is applied; do not apply an intermediate migration that temporarily restores retired product access.
+- The pending queue includes changes to idempotency/replay guards, payout reversal, unit-sale cancellation, transaction editing, stock movement, and people updates. Each must be reviewed against current function signatures and the actual app callers before being applied. The owner's instruction to continue without additional manual tests is not permission to apply unreviewed database migrations.
+
+### Immediate safe sequence
+
+1. Keep all 17 pending files unapplied while reviewing them.
+2. Resolve the duplicate `20261201290000` version prefix before any Supabase migration command.
+3. Decide the final intended commercial-inventory access state and remove conflicting intermediate access changes if no longer needed.
+4. Confirm each pending migration is still needed by the current app and approved product scope.
+5. Apply to Development only in a controlled batch after the migration queue is deterministic; do not run against Production.
+6. Update this ledger with the exact applied version after each approved Development batch.
+
+No database writes or manual tests were performed for this addendum.

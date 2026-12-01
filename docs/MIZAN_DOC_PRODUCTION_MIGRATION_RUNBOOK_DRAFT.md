@@ -25,6 +25,39 @@ Status: Planning only. No Production changes authorized or executed.
 3. Create an isolated rehearsal database from a genuine Production backup. A Supabase development branch alone is not acceptable because it does not include Production data.
 4. Record row counts and accounting control totals before any rehearsal migration: cash/bank balances, investor capital, project funds, posted journal debits/credits, open settlements, active reservations, contract totals, receipts, refunds, and installment balances.
 
+
+## Read-only Production baseline snapshot (2026-12-01)
+These are exact row counts captured from Production for migration rehearsal planning. No Production data was changed.
+
+| Table | Rows |
+|---|---:|
+| accounts | 7 |
+| people | 2 |
+| projects | 4 |
+| agreements | 2 |
+| transactions | 9 |
+| journal_entries | 13 |
+| journal_lines | 26 |
+| project_settlements | 1 |
+| settlement_allocations | 2 |
+| settlement_payments | 0 |
+| project_units | 0 |
+| unit_reservations | 0 |
+| unit_sales | 0 |
+| unit_sale_receipts | 0 |
+| unit_installments | 0 |
+| unit_installment_allocations | 0 |
+| unit_reservation_deposits | 0 |
+| unit_reservation_deposit_applications | 0 |
+| unit_reservation_deposit_refunds | 0 |
+
+Accounting controls:
+- 12 posted journal entries / 24 posted journal lines: total debits EGP 50,131.00; total credits EGP 50,131.00; difference EGP 0.00.
+- One draft journal entry / two draft lines is not posted; its current draft debit-credit difference is EGP 1,000.00. Do not silently post, delete, or rewrite it during tenant migration; preserve draft state and separately review it.
+- There are no unit sales, reservations, receipts, installments, or deposit rows in this snapshot, but Production's real-estate schema must still be preserved and reconciled.
+- Production does not currently contain `unit_sale_refunds`; Development has this capability. Also compare the additional owner-capital, sale-cancellation, reservation-application reversal, and reservation-to-sale link structures before planning any additions.
+- The row counts are a point-in-time baseline only; re-capture them immediately before any approved migration and compare them after migration.
+
 ## Stage 1 — Schema reconciliation
 Latest live catalog comparison: Production has 28 public base tables (plus public views), all 28 with RLS enabled, and none of its 33 observed public relations exposes an `organization_id` column. Development has 50 public base tables (plus public views), all 50 with RLS enabled; 45 base tables are tenant-scoped and five are global: organizations, platform_admins, platform_audit_logs, subscription_plans, user_profiles. Development also has tenant-scoped support tables and new finance/owner-capital structures that do not exist in Production. These are materially different schemas, not a simple missing-migration tail.
 1. Compare all 28 Production tables to Development table-by-table and column-by-column.

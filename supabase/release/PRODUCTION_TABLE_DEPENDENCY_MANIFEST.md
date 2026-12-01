@@ -97,3 +97,18 @@ Phase 07 read-only postflight script: `supabase/release/production_cutover_07_po
 - `reverse_transaction_journal` is intentionally not directly executable by authenticated users. Privileged edit/cancel functions call it only after their own authorization and tenant checks.
 - `prepare_project_settlement(uuid)` public wrapper is not executable by authenticated users in Development. Confirm whether the product uses a trusted Edge Function path before copying its grant model to Production.
 - Production-specific legacy RPC port remains blocked until all 27 tenant assignment triggers, financial role checks, subscription gates, views, and function grants are derived from exact live Development definitions and validated on a restored clone.
+
+
+## Production legacy RPC hardening blocker
+
+Production Security Issues reports 14 authenticated-callable public SECURITY DEFINER functions. A catalog check confirms all 14 use the legacy `public.current_user_role()` helper, do not reference `organization_id`, and have explicit but pre-SaaS search paths. The helper reads the global legacy `user_profiles` table.
+
+Do not promote this Production RPC layer to multi-tenant service as-is. Port the Development sequence that:
+1. moves the tenant-aware role resolver into `private`;
+2. changes `public.current_user_role()` into a SECURITY INVOKER wrapper that resolves the active organization's membership role;
+3. moves financial SECURITY DEFINER implementations into `private` and exposes only SECURITY INVOKER wrappers;
+4. adds record-level organization guards and subscription-aware authorization;
+5. preserves idempotent RPC signatures and least-privilege grants.
+
+Read-only audit: `supabase/release/production_cutover_09_legacy_role_and_definer_gap_readonly.sql`.
+No Production schema or data changes have been made.

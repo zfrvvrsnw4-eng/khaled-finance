@@ -467,3 +467,19 @@ Decision:
 - The Commercial Portal separately requires the actual project ref to equal the approved Development ref `buvaukrdvsxvfynwyoku`; otherwise it renders the environment configuration guard rather than the application.
 - This prevents the current preview build from silently connecting to Production even if a wrong project URL is supplied. Environment-specific Pages settings remain the source of the actual injected values; their secret/key values were not exposed.
 - Read-only source review only; no environment variables, secrets, or deployments were changed.
+
+
+## Production trigger-chain tenant isolation findings (read-only, 2026-12-01)
+
+Further read-only inspection of Production project `vfjplrmaduoxhgpcwtsr` expanded the previously recorded tenant-isolation blocker:
+
+- `public.allocate_unit_receipt_to_installments()` is a SECURITY DEFINER AFTER INSERT trigger on `public.unit_sale_receipts`. It allocates receipt value by `sale_id` and locks installments, but contains no explicit `auth.uid()`, organization-membership, or tenant-ownership check. It relies on the invoking insert path and table policy.
+- The Production `unit_sale_receipts` INSERT policy validates a global `current_user_role()` of owner/operator and matching sale/transaction/account/project fields, but none of those joins prove that the caller is an active member of the organization owning the sale/project.
+- `public.convert_active_reservations_on_unit_sale()` is a SECURITY DEFINER trigger on unit_sales. It checks a global owner/operator role and validates several project/account/amount conditions, but it does not resolve or enforce organization membership for the sale, reservation, unit, accounts, or generated transactions.
+- `public.protect_user_profile_role()` is also SECURITY DEFINER and authorizes role changes through the legacy global `current_user_role() = 'owner'` helper rather than an organization-scoped membership check.
+- The associated Production tables grant authenticated INSERT/UPDATE/SELECT privileges where listed, while their RLS policies use the same global role resolver. Production base tables still lack `organization_id` columns as recorded in the main Production security audit.
+
+Release decision:
+- Treat these trigger paths as part of the Production tenant-isolation remediation, not as isolated trigger patches. A safe forward-only plan must first map each existing row to an organization, then enforce organization membership in the complete call/trigger chain and all linked records.
+- Do not patch only these triggers or add organization columns with guessed mappings. Do not apply Dev migrations to Production wholesale.
+- Production inspection was read-only. No Production DDL/DML, data changes, or role changes were made.

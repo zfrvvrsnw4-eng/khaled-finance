@@ -47,3 +47,20 @@ Code under test: `c6a0b2fe71b040f063757b8390e4261328e2c345` on `commercial-v2`.
 - Invitation security policy was rechecked directly: owner/platform-admin/invitee read policy is present; invitation acceptance requires a confirmed Auth email and exact invitee email match. No new database migration was needed for the UI change.
 - This is database-level QA and CI evidence, not a live browser signup/invitation test. The user-facing signup confirmation email and real Paymob Sandbox checkout/callback still require external setup and end-to-end verification.
 - No Production database, data, branch, or deployment was modified.
+
+
+## Real-estate trigger tenant-scope hardening — 2026-12-01
+
+Migration: `20261201190000_harden_real_estate_trigger_tenant_scope.sql`  
+Commit: `72b630209acbd8acf48716898f179b423d7cf21f`
+
+- Added explicit active-organization checks to reservation-to-sale conversion and receipt-to-installment allocation.
+- Scoped reservation, deposit, refund, application, reversal, receipt, installment, account, transaction, and journal queries to the active organization where applicable.
+- Preserved the liability-account balance guard before transferring a reservation deposit into sale revenue.
+- Restricted direct API execution of the trigger functions; PostgreSQL trigger execution remains intact.
+- Applied and recorded the migration on Development only as `harden_real_estate_trigger_tenant_scope` (version `20261201183358`).
+- Post-migration catalog verification confirmed both functions remain SECURITY DEFINER with a fixed search_path and are not executable by PUBLIC, anon, or authenticated.
+- Post-migration integrity checks returned zero mismatches for sale/unit organization, receipt/sale organization, allocation/installment organization, and allocation/receipt organization.
+- GitHub Actions for commit `72b630209acbd8acf48716898f179b423d7cf21f`: Commercial v2 migration-safety and frontend build both **success**.
+- Supabase Development security/performance/health checks completed. The remaining warning in this pass is leaked-password protection being disabled; enable it in Auth settings before production release.
+- This verification is not a cross-tenant adversarial browser E2E test and does not authorize Production migration or deployment.

@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Scope idempotency keys to the active organization.
 -- Existing global request_id uniqueness is replaced with tenant-scoped uniqueness.
 -- Preflight is safe because existing global unique indexes/constraint already prevent duplicate request IDs.
@@ -507,5 +509,7 @@ BEGIN
 END;
 $function$
 ;
+
+COMMIT;
 
 COMMIT;

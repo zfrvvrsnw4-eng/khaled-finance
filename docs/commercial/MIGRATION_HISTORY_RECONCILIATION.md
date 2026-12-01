@@ -127,3 +127,14 @@ No database writes or manual tests were performed for this addendum.
 - The live Development migration ledger was not changed; it still ends at `20261201162511`. The 17 files with later versions remain pending and unapplied.
 - The conflicting commercial inventory restore/retire sequence remains under review. No migration in the pending queue was applied as part of this correction.
 - No database writes and no manual tests were performed.
+
+
+### Product-scope cleanup of pending migrations — 2026-12-01 17:02 UTC
+
+The two pending migrations that temporarily restored client access to retired commercial inventory have been removed from the branch because they were not present in the live Development migration ledger and conflict with the approved Mizan Doc scope:
+- `20261201290000_grant_authenticated_stock_movement_rpc.sql`
+- `20261201300000_restore_commercial_inventory_authenticated_access.sql`
+
+The later `20261201320000_retire_commercial_inventory_client_access.sql` remains as the single final access-retirement migration. Historical commercial tables and records remain preserved; only client privileges/RPC execution are retired when that migration is eventually applied to Development.
+
+The live Development ledger remains unchanged at `20261201162511`. No migrations were applied, and no manual tests were run. The remaining pending queue still requires review before application.

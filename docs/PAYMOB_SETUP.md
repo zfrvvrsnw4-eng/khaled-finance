@@ -77,3 +77,8 @@ Live processing must remain disabled until the sandbox checklist passes, the dup
 The Mizan Doc platform-owner dashboard lists duplicate-capture alerts. Review decisions are audited. A platform owner may record that a refund request was manually submitted through the Paymob merchant dashboard, then record the refund transaction reference and amount only after verifying Paymob reports success. This dashboard does **not** initiate refunds itself.
 
 Paymob's documented refund API is `https://accept.paymob.com/api/acceptance/void_refund/refund`; it requires a secret-key Token authorization header, the original transaction ID, and the refund amount in cents. Use the official [Paymob Refund API documentation](https://developers.paymob.com/paymob-docs/developers/manage-payment-apis/refund). Never send live refunds from Development.
+
+
+## Platform-owner duplicate-capture review
+
+The platform-owner dashboard provides a review queue for duplicate-capture alerts. It records review decisions and can record a refund transaction reference and amount only after a human verifies successful processing in Paymob. The application does not initiate the refund itself and does not infer a refund from a request being submitted. The manual regression test is `supabase/tests/paymob_duplicate_alert_admin_manual.sql` (rollback-only, Development only).

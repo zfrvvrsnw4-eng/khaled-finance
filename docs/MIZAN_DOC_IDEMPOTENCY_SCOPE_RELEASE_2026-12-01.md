@@ -126,3 +126,11 @@ Executed using the real `authenticated` database role and organization membershi
 4. Post-rollback checks returned zero persisted test transactions, zero test accounts, and zero test audit rows.
 
 These tests cover authenticated RPC execution, exact replay, changed-payload rejection, and cross-tenant request-ID reuse for transaction posting/editing. They do not yet cover simultaneous concurrent requests, inventory movements, payouts, settlement approval, project close, or reversal of a real existing payout.
+
+
+## Additional Development access checks
+
+- The authenticated role has SELECT but no direct INSERT/UPDATE/DELETE grants on transactions, journal entries/lines, settlement payments/allocations, loss ledger, owner-capital closure payouts, project closure payouts, project costs, reservation deposits/refunds, or unit-sale receipts/refunds. `project_settlements` is the exception with INSERT only (tenant RLS policy); it has no direct UPDATE/DELETE grant.
+- All reviewed financial ledger tables have RLS enabled. The reviewed tables expose SELECT-only policies except the tenant-scoped project-settlement INSERT policy.
+- The current Development membership sample contains two active memberships, both `organization_owner`, and no accountant/operator membership. No membership was changed. Before release, explicitly decide whether this role distribution is intentional and verify operator/accountant permissions with dedicated test accounts.
+- Latest Development Security Advisor remains at one warning: leaked-password protection disabled. Health Advisor reports no lints.

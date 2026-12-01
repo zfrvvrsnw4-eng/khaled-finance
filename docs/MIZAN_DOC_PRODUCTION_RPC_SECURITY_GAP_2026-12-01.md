@@ -104,3 +104,16 @@ The current `src/App.tsx` frontend calls the following RPCs directly:
 - `reverse_project_owner_closure_payment(p_payment_id,p_reason)`
 
 This confirms the UI uses `prepare_project_settlement_v2`, not the older `prepare_project_settlement` function. The Production port must retain these exact public RPC names and parameter names/types, unless a coordinated frontend change is made and tested. The Development private implementations are not to be called directly from the browser.
+
+
+## Phase 10 — tenant assignment trigger draft
+
+Added `supabase/release/production_cutover_10_tenant_assignment_triggers_draft.sql` (draft only, not executed).
+
+- The trigger body is sourced from the live Development definition of `private.assign_financial_organization_id()`.
+- Its parent-record lookup helper `private.financial_record_organization_id(text,uuid)` is included in the draft with the Development allowlist of supported parent tables. Dynamic SQL is constrained by that fixed allowlist and uses `format('%I', p_table)` plus a bound UUID parameter.
+- The draft installs `BEFORE INSERT OR UPDATE` triggers on the 27 existing tenant-scoped financial/real-estate tables plus the new `project_owner_capital_closure_payments` table (28 total), matching the live Development trigger inventory.
+- Production read-only preflight verified that every legacy column referenced by the trigger body exists in the current Production schema (no missing required columns). The new table is created in Phase 04.
+- The trigger's role check is intentionally upgraded to `private.has_financial_role(...)` rather than copying Development's older `private.has_org_role(...)`, so Phase 06 subscription entitlement gating applies to new writes too.
+- Guarded on the restored clone: required helpers, all 28 tables, `organization_id` on each table, and absence of pre-existing trigger names. It does not backfill or rewrite existing rows.
+- No Production DDL/DML was executed. The draft still requires a complete restored-clone rehearsal, including parent/child organization mismatch tests and INSERT/UPDATE tests for each relationship family.

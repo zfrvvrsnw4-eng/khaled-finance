@@ -306,3 +306,30 @@ This section supersedes older preview identifiers and older Paymob duplicate-ale
 6. Obtain explicit approval before any Production migration, merge, live payment configuration, or Production deployment.
 
 **Release decision remains: NOT APPROVED for Production or live payments.** No Production resources were changed in this checkpoint.
+
+
+## Live catalog refresh — 2026-12-01
+
+A new read-only catalog query was run against the current Development and Production projects after the latest Preview build. This snapshot supersedes older raw catalog counts in this document; it does not change the release decision.
+
+| Catalog measure | Production | Development |
+|---|---:|---:|
+| Recorded Supabase migrations | 63 | 119 |
+| Public base tables | 28 | 50 |
+| Public base tables with RLS enabled | 28 | 50 |
+| Public RLS policies | 58 | 74 |
+| Public foreign-key constraints | 66 | 208 |
+| Public tables with `organization_id` | 0 | 45 |
+| Public SECURITY DEFINER functions | 21 | 8 |
+
+Interpretation and safeguards:
+
+- Production still has no tenant-scoped public tables, while Development has 45. The gap has grown as Development's schema evolved; it is not evidence that Production can safely replay the Development migration list.
+- All currently counted public base tables have RLS enabled in both environments. RLS enabled is not equivalent to correct tenant isolation; Production still has no `organization_id` layer.
+- The 21 Production public SECURITY DEFINER functions are a total catalog count, not a claim that all 21 are authenticated-callable. The earlier review of 14 authenticated-callable legacy financial functions remains the relevant authorization-review scope until a fresh per-function ACL inventory is completed.
+- Development's public SECURITY DEFINER count is 8; implementations intentionally moved into the private schema are not included in this public-schema count.
+- Development Security Advisor currently reports only the leaked-password-protection warning; Health Advisor reports no lints. The leaked-password setting is unavailable on the current Free project tier and remains a documented onboarding limitation.
+- Development Edge Functions remain ACTIVE: `create-paymob-checkout` version 15 with JWT verification enabled, and `paymob-webhook` version 11 with JWT verification disabled for provider callbacks.
+- No database writes, migrations, financial data changes, Production deployments, or Production configuration changes were made during this catalog refresh.
+
+The migration count difference (63 versus 119) and tenant-schema difference reinforce the existing requirement: design and rehearse a Production-specific forward-only upgrade against a restorable Production clone, never replay Development migration history wholesale.

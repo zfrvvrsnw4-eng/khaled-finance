@@ -278,3 +278,20 @@ Combined release implication:
 - Production has 13 applied versions missing from the branch; Development has 47 applied versions missing from the branch.
 - Do not attempt to solve this by bulk replay or by marking all versions applied. Build a canonical, reviewed baseline/reconciliation plan that accounts for both environments' schema and historical data.
 - No Production or Development database writes were performed for this comparison.
+
+
+## Runtime verification of the applied-only financial lookup migration (2026-12-01)
+
+The Development database was inspected read-only for the applied-only version `20261201160124 restrict_direct_financial_org_lookup`. The current runtime definition of `private.financial_record_organization_id(text,uuid)` was retrieved and confirms:
+
+- The function is `SECURITY DEFINER` with a fixed search_path.
+- It rejects table names outside an explicit allowlist of financial parent tables.
+- It dynamically selects only `organization_id` by the requested record ID, using a bound UUID parameter.
+- Direct EXECUTE is denied to both `authenticated` and `anon`.
+- The function is used internally by `private.require_financial_record_org`, which checks the returned organization against `private.require_current_organization()` before allowing access.
+
+This establishes that the security behavior represented by the missing applied-only migration is present in the live Development schema, but it does **not** recover the original SQL file or prove its exact historical contents. Keep the original version classified as applied-but-source-missing; do not fabricate a replacement historical migration or mark it again.
+
+The same live inspection also confirmed `private.current_organization_id()` validates an explicit organization header against active membership and otherwise resolves an organization only when the authenticated user has exactly one active membership. `private.require_current_organization()` additionally requires active financial access and an allowed organization role.
+
+No database writes, migration repairs, or manual tests were performed during this inspection.

@@ -454,3 +454,24 @@ A focused catalog review was run against Development after the migration-history
 - This catalog check does not prove every RLS policy or every SECURITY DEFINER RPC is correct. Continue the function-by-function authorization review and negative cross-tenant tests before release.
 - The Production upgrade must be designed against the actual Production schema and rehearsed against a restorable Production clone. Do not apply Development migrations wholesale, and do not invent tenant backfill mappings for existing Production financial rows.
 - Release remains NOT APPROVED for Production or live Paymob payments. Explicit approval is still required before any Production migration, merge, or deployment.
+
+
+## Authenticated SECURITY DEFINER function inventory — 2026-12-01
+
+A read-only Development catalog inventory enumerated the SECURITY DEFINER functions executable by `authenticated`. The review is an inventory and targeted guard inspection, not a full line-by-line security certification.
+
+Targeted checks:
+- `private.create_customer_organization` requires an authenticated, email-confirmed account, validates organization names, and creates the owner membership and trial subscription in one function transaction. The unique partial index `one_active_owned_organization_per_user` enforces one active owned organization per user under concurrency.
+- `private.accept_organization_invitation` requires a verified email matching the invite, an active organization, a non-expired/unrevoked/unaccepted invitation, and rejects an existing membership before accepting.
+- `private.reverse_project_owner_capital_movement` requires authentication, selects the movement only within `private.current_organization_id()`, and delegates to the guarded capital-movement posting function.
+- The primary financial authorization helpers require a verified active organization context, active financial subscription access, and an allowed organization role. Record-scoped financial operations additionally compare the record's organization with the current organization.
+- In the observed Development ACL snapshot, authenticated had no EXECUTE on these SECURITY DEFINER functions through anon; anon had no EXECUTE on any of the inventoried functions.
+
+Important limitation:
+- This inspection does not establish whether the `private` schema is included in the project's PostgREST exposed-schema configuration, and it does not prove every callable wrapper/function is safe. Confirm API schema exposure and continue per-function wrapper and negative cross-tenant authorization tests before production release.
+- No SQL writes, data changes, migrations, or Production operations were performed.
+
+Preview verification:
+- Commit `356b0c1f0817ae0b50f6cee11bf429347cde28e9` completed both GitHub workflows successfully: Build Khaled Finance and Commercial v2 checks.
+- Cloudflare Pages Preview deployment `84e01b70-63f6-4499-b35f-945a6be0d943` reached `deploy: success`.
+- Preview URL: https://84e01b70.khaled-finance.pages.dev

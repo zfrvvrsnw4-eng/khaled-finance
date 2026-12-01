@@ -561,3 +561,17 @@ Read-only runtime checks for four further same-slug candidates:
 | `20261125040747` | `20261125041001_add_owner_safe_opening_balance_reversal.sql` | Private reversal ledger table and private reversal routine exist; public/private entry points are EXECUTE-granted to authenticated. The private reversal table is not client-exposed; routine-level owner and tenant checks are present in the branch candidate. |
 
 These checks establish the presence of the expected objects, policy predicates, and RPC grant surface in Development. For the opening-balance reversal, object/grant presence alone does not prove every historical predicate is byte-identical; treat this as runtime-object corroboration, not historical SQL identity. No function, policy, table, grant, ledger entry, or financial row was changed. No manual tests were run.
+
+
+## Additional applied-only migration mappings with different branch slugs (2026-12-01)
+
+Two of the five applied-only Development versions without a same-slug filename now have a differently named branch candidate with corroborating live state:
+
+| Applied Development version | Applied name | Branch candidate | Live Development evidence |
+|---|---|---|---|
+| `20261125123757` | `grant_authenticated_account_delete_with_rls` | `20261125153000_grant_authenticated_delete_on_accounts.sql` | `authenticated` has table-level DELETE on `public.accounts`; the separate existing RLS policy limits rows to archived, zero-opening-balance accounts in the active organization and organization-owner role. `anon` has no DELETE grant. |
+| `20261201004621` | `explicit_private_reversal_deny_policy` | `20261201017000_explicitly_deny_client_access_to_private_reversals.sql` | The exact deny-all policy exists on `private.project_cash_opening_balance_reversals` for both anon and authenticated, with USING and WITH CHECK both false. |
+
+This reduces the unresolved no-same-slug source-recovery set to three entries: two historical inventory-access migrations intentionally excluded because the Mizan Doc scope retires commercial inventory, and `20261201160124 restrict_direct_financial_org_lookup`, whose runtime behavior is already corroborated elsewhere in this report but whose original migration source remains unavailable. These mappings are runtime corroboration only; no historical SQL file was recreated or migration version repaired.
+
+The live account DELETE privilege and RLS policy, and the private reversal deny policy, were inspected read-only. No grants, policies, tables, migrations, or records were changed.

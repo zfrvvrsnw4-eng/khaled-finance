@@ -74,7 +74,7 @@ This section supersedes conflicting earlier deployment, tenant-schema, and relea
 
 ### Current Production tenant schema and organization
 - Production has 46 public base tables. Four retired general-stock tables intentionally remain absent: `commercial_product_categories`, `commercial_products`, `commercial_stock_movements`, and `commercial_warehouses`.
-- All 530 Development columns for the 46 in-scope public tables match Production by table/column presence, type, and nullability; no in-scope Development column is missing from Production.
+- All 487 columns across the 46 in-scope Production public tables match the corresponding Development columns by table/column presence, type, and nullability. The four retired general-stock tables (43 Development columns) are intentionally absent from Production.
 - All 399 Development constraints for in-scope public tables exist in Production. Production additionally has 34 organization-scoped unique constraints used by tenant composite foreign keys.
 - Production has 41 tenant-scoped public tables with an `organization_id` column; all 41 have RLS enabled.
 - Current Production has one active organization, **Mizan Doc**, with two active members (organization owner and operator), one organization settings row, and one active 14-day trial subscription. The trial limits are 2 users and 3 projects.

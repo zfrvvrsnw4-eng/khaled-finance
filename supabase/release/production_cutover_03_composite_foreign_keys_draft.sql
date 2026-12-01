@@ -17,8 +17,9 @@ declare
   v_sql text;
 begin
   if (select count(*) from information_schema.columns
-      where table_schema='public' and column_name='organization_id') <> 27 then
-    raise exception 'Expected organization_id on exactly 27 Production tables after phase 02';
+      where table_schema='public' and column_name='organization_id'
+        and table_name = any(array['accounts','agreements','audit_logs','journal_entries','journal_lines','party_loss_ledger','party_loss_recovery_links','people','project_closure_payments','project_closures','project_cost_entries','project_settlements','project_units','projects','settlement_agreement_snapshots','settlement_allocations','settlement_payments','transaction_audit_log','transactions','unit_installment_allocations','unit_installments','unit_reservation_deposit_applications','unit_reservation_deposit_refunds','unit_reservation_deposits','unit_reservations','unit_sale_receipts','unit_sales'])) <> 27 then
+    raise exception 'Expected organization_id on all 27 legacy Production tables after phase 02';
   end if;
 
   for v_fk in

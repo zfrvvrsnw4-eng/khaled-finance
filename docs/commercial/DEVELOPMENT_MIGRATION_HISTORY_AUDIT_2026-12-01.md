@@ -400,3 +400,20 @@ Decision:
 - These three intended runtime effects are already present in Development; do not apply these files merely to repeat them.
 - This is runtime-effect equivalence, not proof of byte-for-byte historical SQL identity. Preserve migration-history provenance and do not repair/mark versions based only on this comparison.
 - Inspection was read-only. No database writes, migration repairs, or manual tests were performed.
+
+
+## Additional Development runtime reconciliation — settlement and reservation replay (2026-12-01)
+
+A fourth read-only comparison reviewed four more branch-only migrations against the applied Development versions and live function/constraint definitions:
+
+| Branch migration file | Applied Development version | Runtime finding |
+|---|---|---|
+| `20261201170000_strict_payment_replay_payloads.sql` | `20261201125718` | Live investor settlement payout and developer/owner closure payout routines already compare the payment date when explicitly supplied, plus normalized reference number and notes, in addition to allocation/closure, account, amount, and payment type. |
+| `20261201180000_scope_unit_reservation_idempotency.sql` | `20261201130053` | Live reservation-deposit and deposit-refund routines already use organization-scoped advisory locks/lookups, compare amount/date/notes and linked IDs, and reject request IDs already used by another financial transaction in the same organization. |
+| `20261201200000_harden_owner_capital_closure_payment_replay.sql` | `20261201130315` | Live owner-capital closure payout routine already uses the organization-scoped request lock/lookup and compares closure, account, amount, optional payment date, normalized reference number, and notes. |
+| `20261201210000_scope_legacy_request_id_constraints.sql` | `20261201130539` | All five affected tables already have `UNIQUE (organization_id, request_id)` constraints, and their legacy global request-ID unique constraints are absent. |
+
+Decision:
+- These four intended runtime effects are already present in Development; do not apply these files merely to repeat them.
+- This remains runtime-effect verification, not proof of historical SQL byte identity. Do not mark migration versions repaired based on this inspection.
+- Inspection was read-only. No database writes, migration repairs, or manual tests were performed.

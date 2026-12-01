@@ -30,7 +30,7 @@ No Production data, schema, payment configuration, or deployment was changed.
 
 ## Duplicate-capture alert hardening — 2026-12-01
 
-- Added Development migration `20261201010000_detect_paymob_duplicate_charges.sql` and committed the same migration to `commercial-v2`.
+- Added Development migration `20261201003506_detect_paymob_duplicate_charges.sql` and committed the same migration to `commercial-v2`.
 - A distinct second successful transaction against an already-succeeded payment order is now recorded as `duplicate_charge_detected` in `billing_events` and creates one row in `paymob_duplicate_charge_alerts` with status `requires_review`.
 - The processor returns `duplicate_charge=true`, an alert ID, and `action_required=manual_reconciliation`; it does not extend the subscription again or replace the original captured transaction ID.
 - The alert table has RLS enabled, no direct SELECT privilege for `anon` or `authenticated`, and service-role-only table access. No public customer-facing access or automatic refund action is exposed.

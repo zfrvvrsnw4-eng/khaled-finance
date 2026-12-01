@@ -103,3 +103,14 @@ This is a tenant-isolated development rehearsal with selected scoped writes enab
 The isolated development baseline now includes 28 financial tables, 66 original foreign keys, 59 additional indexes, 46 public function definitions, 20 triggers, and five security-invoker views. Twenty-seven tenant-owned tables have nullable `organization_id` columns, 59 same-organization composite foreign keys, parent-derived scope triggers, and selected-organization RLS. Eighteen customer-facing SECURITY DEFINER financial RPC implementations have been moved behind private-schema boundaries and tenant-guarded wrappers. Rollback-only tests verify core role isolation, cross-tenant reference rejection, and a balanced within-tenant transfer.
 
 Do not apply any of these changes to production yet. Release still requires: a verified production backup/restore rehearsal; an approved legacy organization and owner identity; a data-only backfill plan with row-count and balance reconciliation; non-null enforcement after backfill; exhaustive tests of every financial RPC and all role actions; a successful fresh CI build; production Auth email/leaked-password settings; invitation email delivery; billing lifecycle; and a reviewed deployment/rollback plan.
+
+
+## Current status update — 2026-12-01
+
+This section supersedes historical Development counts and earlier test totals above:
+- Development currently has **119 applied migrations**, **45 public tenant-scoped base tables with non-null `organization_id`**, and the tenant composite-FK structure described in the current release-readiness report.
+- Existing rollback-only Development suites now record **90/90 passing checks** across tenant isolation, organization context, financial RPC authorization, control-plane roles, invitations, subscription lifecycle/limits, and platform subscription activation.
+- Production remains at **63 applied migrations**, **28 public base tables**, all 28 with RLS enabled, but **zero** public tables with `organization_id`. Its 14 authenticated-callable public SECURITY DEFINER functions still use the legacy authorization model.
+- Production ledger integrity snapshot: zero unbalanced posted journals, zero posted journals without lines, and zero active transactions without a posted journal.
+- The 13 Production-applied migration versions listed in `MIGRATION_HISTORY_RECONCILIATION.md` remain unrecovered from the repository.
+- No Production schema/data has been modified. This remains a rehearsal plan, not approval to run migrations.

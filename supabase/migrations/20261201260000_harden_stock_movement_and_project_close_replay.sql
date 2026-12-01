@@ -34,9 +34,9 @@ BEGIN
        or v_existing.warehouse_id is distinct from p_warehouse_id
        or v_existing.project_id is distinct from p_project_id
        or v_existing.movement_type is distinct from p_movement_type
-       or v_existing.quantity is distinct from p_quantity
+       or v_existing.quantity is distinct from round(p_quantity, 3)
        or (p_movement_type in ('opening','purchase','adjustment_in','customer_return')
-           and v_existing.unit_cost is distinct from p_unit_cost)
+           and v_existing.unit_cost is distinct from round(p_unit_cost, 2))
        or (p_movement_date is not null and v_existing.movement_date is distinct from p_movement_date)
        or v_existing.reference is distinct from nullif(trim(p_reference), '')
        or v_existing.notes is distinct from nullif(trim(p_notes), '') then

@@ -298,7 +298,7 @@ export default function CommercialPortal() {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: inviteError } = await supabase.rpc("create_organization_invitation", {
+      const { data: invitationId, error: inviteError } = await supabase.rpc("create_organization_invitation", {
         p_organization_id: organizationId,
         p_email: inviteEmail.trim(),
         p_role: inviteRole,
@@ -306,7 +306,17 @@ export default function CommercialPortal() {
       if (inviteError) throw inviteError;
       await loadWorkspace(session.user.id);
       setInviteEmail("");
-      setNotice("تم إنشاء الدعوة وحفظها لمدة 7 أيام. اضغط «نسخ تفاصيل الدعوة» وشارك الرسالة مع المدعو؛ يجب أن يسجل أو يدخل بنفس البريد المدعو ثم يقبل الدعوة من حسابه.");
+
+      // The invitation is persisted before attempting email delivery. If the provider
+      // is unavailable, keep the invitation usable and let the owner share it manually.
+      const { data: emailResult, error: emailError } = await supabase.functions.invoke("send-organization-invitation", {
+        body: { invitationId },
+      });
+      if (emailError || !emailResult?.sent) {
+        setNotice("تم إنشاء الدعوة وحفظها لمدة 7 أيام، لكن تعذر إرسال البريد تلقائيًا. استخدم «نسخ تفاصيل الدعوة» لمشاركتها يدويًا.");
+      } else {
+        setNotice("تم إنشاء الدعوة وإرسالها إلى البريد الإلكتروني بنجاح. ويمكنك أيضًا نسخ تفاصيلها ومشاركتها يدويًا.");
+      }
     } catch (e: any) { setError(friendlyError(e.message || "تعذر إنشاء الدعوة.")); }
     finally { setBusy(false); }
   }

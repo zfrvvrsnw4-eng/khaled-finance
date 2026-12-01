@@ -208,3 +208,11 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Verified organization B could not read organization A's product, could not see its stock-balance view row, and an attempted product update affected zero rows.
 - Verified an attempted insert explicitly assigning organization A's organization_id while organization B was active was rejected by RLS.
 - Rolled back all temporary inventory records.
+
+
+## Owner-capital closure payout replay and reversal test (Development)
+
+- As the authenticated organization owner, replayed the existing completed owner-capital closure payout using its exact original payload and request UUID; the original payout ID was returned.
+- Reusing that request UUID with different notes was rejected.
+- Executed `reverse_project_owner_capital_closure_payment` inside a rollback-only transaction. The generated reversal journal was posted, balanced, and contained at least two lines; the payout transitioned to `reversed` within the transaction.
+- After rollback, the original payout remained `completed` and no test reversal journal persisted.

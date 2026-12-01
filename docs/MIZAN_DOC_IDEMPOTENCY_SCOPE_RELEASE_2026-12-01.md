@@ -76,6 +76,6 @@ These are schema and function-definition verifications only. Authenticated repla
 
 ## Cancellation retry hardening
 
-Migration `harden_unit_sale_cancellation_replay` was applied to Development (Supabase version 20261201130742). The unit-sale cancellation function now scopes its existing-cancellation lookup to the active organization and only returns the prior cancellation when both `request_id` and normalized cancellation reason match. Reusing the same sale cancellation with a different request ID or reason now raises an explicit error instead of silently returning the prior cancellation.
+Migration `harden_unit_sale_cancellation_replay` was applied to Development (Supabase version 20261201130746). The unit-sale cancellation function now scopes its existing-cancellation lookup to the active organization and only returns the prior cancellation when both `request_id` and normalized cancellation reason match. Reusing the same sale cancellation with a different request ID or reason now raises an explicit error instead of silently returning the prior cancellation.
 
 Post-change function-definition verification confirmed the organization-scoped lookup and both replay comparisons. This remains a definition-level check, not an authenticated end-to-end cancellation test.

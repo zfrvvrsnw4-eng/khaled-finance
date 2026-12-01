@@ -349,4 +349,50 @@ revoke insert, update, delete on public.billing_events from anon, authenticated;
 revoke insert, update, delete on public.platform_audit_logs from anon, authenticated;
 revoke insert, delete on public.organization_settings from anon, authenticated;
 
+
+-- Bootstrap the first tenant and map the two existing authenticated identities.
+-- No new Auth users are created. The old financial test rows are handled separately.
+do $mizan_doc_bootstrap$
+declare
+  v_org_id uuid;
+  v_trial_plan_id uuid;
+begin
+  if (select count(*) from public.organizations where legal_name='Mizan Doc' and display_name='Mizan Doc') > 0 then
+    raise exception 'Mizan Doc organization already exists; refusing duplicate bootstrap';
+  end if;
+
+  insert into public.organizations(legal_name,display_name,country_code,default_currency,timezone,status)
+  values('Mizan Doc','Mizan Doc','EG','EGP','Africa/Cairo','active')
+  returning id into v_org_id;
+
+  insert into public.organization_members(organization_id,user_id,role,status)
+  select v_org_id, up.user_id,
+         case up.role when 'owner' then 'organization_owner' when 'operator' then 'operator' end,
+         'active'
+  from public.user_profiles up
+  where up.role in ('owner','operator');
+
+  if (select count(*) from public.organization_members where organization_id=v_org_id and status='active') <> 2
+     or not exists(select 1 from public.organization_members where organization_id=v_org_id and role='organization_owner')
+     or not exists(select 1 from public.organization_members where organization_id=v_org_id and role='operator') then
+    raise exception 'Mizan Doc bootstrap failed to map exactly one owner and one operator';
+  end if;
+
+  insert into public.organization_settings(organization_id,settings)
+  values(v_org_id,'{}'::jsonb);
+
+  select id into v_trial_plan_id from public.subscription_plans
+  where code='trial' and active=true;
+  if v_trial_plan_id is null then
+    raise exception 'Active trial plan is missing; cannot initialize organization subscription';
+  end if;
+
+  insert into public.subscriptions(
+    organization_id,plan_id,status,trial_started_at,trial_ends_at
+  ) values (
+    v_org_id,v_trial_plan_id,'trialing',clock_timestamp(),clock_timestamp()+interval '14 days'
+  );
+end;
+$mizan_doc_bootstrap$;
+
 commit;

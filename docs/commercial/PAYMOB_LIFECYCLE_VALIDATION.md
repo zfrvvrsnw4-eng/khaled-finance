@@ -48,3 +48,11 @@ No Production data, schema, payment configuration, or deployment was changed.
 - The workflow does not call Paymob or send money. Operators must first process the refund through the Paymob merchant dashboard/API and verify its successful result. No automatic refund or customer-visible refund claim is made.
 - RPC functions check `auth.uid()` and `private.is_platform_owner()`; execute is revoked from PUBLIC/anon and granted only to authenticated users. The underlying alert table remains inaccessible to direct anon/authenticated table reads.
 - Development rollback-only role/flow QA is being run before considering the frontend preview complete. Production remains untouched.
+
+
+## Admin workflow regression after security hardening — 2026-12-01
+
+- Added `supabase/tests/paymob_duplicate_alert_admin_manual.sql` for repeatable rollback-only Development validation.
+- Post-hardening regression: **5/5 PASS** — platform-owner list access through a SECURITY INVOKER public RPC; manual review plus provider-referenced partial refund confirmation; audit trail writes; denial of direct authenticated table reads; non-owner denial; and rejection of a refunded state without provider evidence.
+- SECURITY DEFINER implementations now reside in the non-exposed `private` schema with an `auth.uid()` and platform-owner guard. Public RPC endpoints are SECURITY INVOKER wrappers. The alert table has an explicit deny-all client policy as defense in depth.
+- No Paymob API request or real refund was issued. Refund initiation remains a manual Paymob Dashboard/API step; the app records the verified provider reference only.

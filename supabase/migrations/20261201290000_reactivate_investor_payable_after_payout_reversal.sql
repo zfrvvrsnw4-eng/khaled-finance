@@ -95,11 +95,11 @@ BEGIN
     AND organization_id = v_org_id;
 
   INSERT INTO public.transaction_audit_log (
-    transaction_id, action, old_data, new_data, reason, performed_by
+    transaction_id, action, old_data, new_data, reason, performed_by, organization_id
   ) VALUES (
     v_transaction.id, 'cancelled', to_jsonb(v_transaction),
     jsonb_build_object('status', 'cancelled', 'reversal_journal_entry_id', v_reversal_entry_id, 'settlement_payment_id', p_payment_id),
-    btrim(p_reason), auth.uid()
+    btrim(p_reason), auth.uid(), v_org_id
   );
 
   RETURN v_reversal_entry_id;

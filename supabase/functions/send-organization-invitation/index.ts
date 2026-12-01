@@ -1,11 +1,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://khaled-finance.pages.dev",
+  "Access-Control-Allow-Origin": "https://mizandoc.site",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-organization-id",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
+
+function isAllowedOrigin(origin: string): boolean {
+  return origin === "https://mizandoc.site" ||
+    origin === "https://www.mizandoc.site" ||
+    origin === "https://khaled-finance.pages.dev" ||
+    /^https:\/\/[a-z0-9-]+\.khaled-finance\.pages\.dev$/i.test(origin) ||
+    /^http:\/\/localhost:\d+$/.test(origin);
+}
 
 function defaultKey(jsonEnvName: string): string | null {
   try {
@@ -17,11 +25,7 @@ function defaultKey(jsonEnvName: string): string | null {
 }
 
 function json(data: unknown, status = 200, origin?: string) {
-  const allowedOrigin = origin && (
-    origin === "https://khaled-finance.pages.dev" ||
-    /^https:\/\/[a-z0-9-]+\.khaled-finance\.pages\.dev$/i.test(origin) ||
-    /^http:\/\/localhost:\d+$/.test(origin)
-  ) ? origin : "https://khaled-finance.pages.dev";
+  const allowedOrigin = isAllowedOrigin(origin) ? origin : "https://mizandoc.site";
   return new Response(JSON.stringify(data), {
     status,
     headers: { ...corsHeaders, "Access-Control-Allow-Origin": allowedOrigin, "Content-Type": "application/json" },
@@ -38,10 +42,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   if (req.method === "OPTIONS") return new Response("ok", {
     headers: { ...corsHeaders, "Access-Control-Allow-Origin": (
-      origin === "https://khaled-finance.pages.dev" ||
-      /^https:\/\/[a-z0-9-]+\.khaled-finance\.pages\.dev$/i.test(origin) ||
-      /^http:\/\/localhost:\d+$/.test(origin)
-    ) ? origin : "https://khaled-finance.pages.dev" },
+      isAllowedOrigin(origin) ? origin : "https://mizandoc.site" },
   });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
 
@@ -51,7 +52,7 @@ Deno.serve(async (req: Request) => {
   const resendKey = Deno.env.get("RESEND_API_KEY");
   const fromEmail = Deno.env.get("INVITATION_FROM_EMAIL");
   if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "Invitation service is not configured." }, 503, origin);
-  if (!resendKey || !fromEmail) return json({ error: "Email delivery is not configured. Add RESEND_API_KEY and INVITATION_FROM_EMAIL to Development Edge Function secrets." }, 503, origin);
+  if (!resendKey || !fromEmail) return json({ error: "Email delivery is not configured. Add RESEND_API_KEY and INVITATION_FROM_EMAIL to the Edge Function secrets." }, 503, origin);
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json({ error: "Authentication required." }, 401, origin);
@@ -92,9 +93,7 @@ Deno.serve(async (req: Request) => {
     if (membershipError) throw membershipError;
     if (!membership) return json({ error: "Only an active organization owner can send this invitation." }, 403, origin);
 
-    const allowedOrigin = origin === "https://khaled-finance.pages.dev" ||
-      /^https:\/\/[a-z0-9-]+\.khaled-finance\.pages\.dev$/i.test(origin) ||
-      /^http:\/\/localhost:\d+$/.test(origin);
+    const allowedOrigin = isAllowedOrigin(origin);
     if (!allowedOrigin) return json({ error: "Unapproved application origin." }, 400, origin);
 
     const organization = Array.isArray(invitation.organizations) ? invitation.organizations[0] : invitation.organizations;

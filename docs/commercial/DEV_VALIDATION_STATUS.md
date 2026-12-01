@@ -387,3 +387,12 @@ This update records the latest confirmed Development-only work and supersedes ea
 - This verifies server-side entitlement enforcement in addition to the UI's existing feature-aware navigation and action guards. It does not constitute a browser end-to-end test.
 - All synthetic Auth, organization, membership, subscription, project, and transaction records were rolled back.
 - Explicitly reported Development SQL assertions: **127** (122 previously recorded plus these five). Production remains untouched.
+
+### Subscription project-count enforcement regression — 2026-12-01
+
+- Added `supabase/tests/subscription_project_limits_manual.sql` and ran it on Development with rollback-only fixtures.
+- **4/4 PASS**:
+  - Starter permits five projects and rejects the sixth.
+  - Professional permits thirty total projects and rejects the thirty-first.
+- This confirms the project cap is enforced by the database trigger, not only by the frontend. All test Auth, organization, membership, subscription, and project rows were rolled back.
+- Explicitly reported Development SQL assertions: **131** (127 previously recorded plus these four). No Production changes.

@@ -458,3 +458,12 @@ Decision:
 - Branch preview: https://commercial-v2.khaled-finance.pages.dev
 - GitHub checks for frontend build, general build, migration safety, Workers build, and Cloudflare Pages all completed successfully.
 - Preview remains connected to Development Supabase only. This confirms build/deploy status, not full acceptance or Production readiness.
+
+
+## Preview environment fail-closed guard review (2026-12-01)
+
+- Reviewed `src/lib/commercialSupabase.ts` on `commercial-v2`.
+- Supabase client creation requires all three values: URL, anon key, and explicitly configured expected project ref. The project ref parsed from the HTTPS Supabase URL must exactly equal the expected ref; otherwise the client is `null`.
+- The Commercial Portal separately requires the actual project ref to equal the approved Development ref `buvaukrdvsxvfynwyoku`; otherwise it renders the environment configuration guard rather than the application.
+- This prevents the current preview build from silently connecting to Production even if a wrong project URL is supplied. Environment-specific Pages settings remain the source of the actual injected values; their secret/key values were not exposed.
+- Read-only source review only; no environment variables, secrets, or deployments were changed.

@@ -401,7 +401,7 @@ This update records the latest confirmed Development-only work and supersedes ea
 
 ### Paymob duplicate-capture protection — 2026-12-01
 
-- Development migration `20261201010000_detect_paymob_duplicate_charges.sql` adds a restricted duplicate-capture alert ledger and updates the Paymob payment processor.
+- Development migration `20261201003506_detect_paymob_duplicate_charges.sql` adds a restricted duplicate-capture alert ledger and updates the Paymob payment processor.
 - A distinct second successful provider transaction for an already-succeeded order is classified as `duplicate_charge_detected` and creates a `requires_review` alert. It does not extend the subscription or overwrite the first captured transaction ID.
 - Rollback-only Development regression: **6/6 PASS** across failed retry, first success activation, identical callback idempotency, duplicate alert creation, preservation of the original payment, and billing-event classification.
 - Alert table RLS is enabled; direct SELECT is denied to anon/authenticated and available to service_role only.

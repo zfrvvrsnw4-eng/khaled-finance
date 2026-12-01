@@ -490,3 +490,15 @@ Further read-only Development checks established:
 Security boundary still to verify:
 - Database ACLs alone do not establish whether PostgREST exposes the `private` schema as an API schema. The database setting query did not expose the active PostgREST configuration. Verify the Supabase API exposed-schema setting/configuration explicitly before release. If `private` is exposed, review the callable private RPC surface and narrow it to intended wrappers; do not assume the schema name alone prevents RPC access.
 - No grants or function definitions were changed. No financial data or Production resources were modified.
+
+
+## RPC wrapper, search_path and RLS policy pass — 2026-12-01
+
+Additional read-only Development checks:
+- Enumerated public SECURITY INVOKER wrappers that delegate to `private` functions. The authenticated-executable wrappers are not themselves SECURITY DEFINER; the inventoried public wrappers were not executable by `anon`. The legacy 8-argument transaction overload and commercial stock movement wrapper were not executable by authenticated in the observed grants.
+- Reviewed the private helper definitions for the wrapper families. The two helper functions without an obvious inline auth/tenant marker are utility/access-check helpers: `financial_record_organization_id` uses a strict table allowlist and reads only organization_id; `has_active_financial_access` explicitly requires active membership, active organization, and a valid subscription/trial/grace window. `post_journal_entry` first calls `require_financial_record_org` and additionally requires the organization owner role.
+- All authenticated-executable private SECURITY DEFINER functions have a fixed search_path. 35 place `pg_catalog` first; 12 use `public, private, pg_temp`. Neither `anon` nor `authenticated` has CREATE privilege on either `public` or `private`, reducing search_path object-shadowing risk for those functions.
+- Tenant-policy heuristic scan returned five intentionally exceptional policies rather than unscoped ordinary tenant access: billing events and subscription admin policies rely on `private.is_platform_owner()`; duplicate-charge alerts deny all client access. The platform-owner helper checks the authenticated user's row in `platform_admins` with role exactly `owner`; the broader admin helper accepts owner/support.
+- This is a catalog/definition review, not a substitute for authenticated negative tests using two separate organizations. Those tests remain required before production release.
+
+Outstanding API exposure question remains: the available project metadata and SQL catalog did not return the active PostgREST exposed-schema configuration. Do not infer that `private` is hidden solely because it is named private. Confirm the API exposed-schema allowlist in Supabase project API settings before release.

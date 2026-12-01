@@ -502,8 +502,11 @@ Fresh comparison of the `commercial-v2` migration directory with both live Supab
 |---|---:|---:|
 | Recorded migrations | 140 | 63 |
 | SQL files on branch | 188 | 188 |
-| Exact version overlap with branch | 140 | 50 |
-| Applied versions with no exact branch file | 0 | 13 |
+| Exact version overlap with branch | 93 | 50 |
+| Branch files not recorded by exact version | 95 | 138 |
+| Applied versions with no exact branch file | 47 | 13 |
+
+**Correction (2026-12-01):** The earlier table incorrectly reported Development's exact overlap as 140 and applied-only count as 0. A fresh set comparison of all 188 branch filenames against the 140 Development ledger entries gives 93 exact matches, 95 branch-only filenames, and 47 applied-only ledger versions. Production's comparison remains 50 exact matches, 138 branch-only filenames, and 13 applied-only versions.
 
 - Development has 95 branch SQL files whose version prefixes are not recorded in its ledger, and 47 recorded Development versions whose exact SQL file is not present on the branch. The 15 recent runtime-equivalent cases documented above are only a subset; the remaining mismatches still require careful semantic mapping.
 - Production's 13 applied versions with no exact branch source are the previously documented unrecoverable 2026-11-23 real-estate migrations. They are absent from both the current branch and current `main` history; do not recreate them from names or current objects.

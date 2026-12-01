@@ -27,3 +27,14 @@ The database prevents a second distinct successful transaction for the same alre
 No Paymob Sandbox credentials are configured in this Development environment, and no real provider checkout/callback round-trip was performed. The database test does not validate Paymob credentials, checkout rendering, provider HMAC delivery, payment-method behavior, or provider-side declines. Keep `PAYMOB_MODE=test`; do not enable live mode.
 
 No Production data, schema, payment configuration, or deployment was changed.
+
+## Duplicate-capture alert hardening — 2026-12-01
+
+- Added Development migration `20261201010000_detect_paymob_duplicate_charges.sql` and committed the same migration to `commercial-v2`.
+- A distinct second successful transaction against an already-succeeded payment order is now recorded as `duplicate_charge_detected` in `billing_events` and creates one row in `paymob_duplicate_charge_alerts` with status `requires_review`.
+- The processor returns `duplicate_charge=true`, an alert ID, and `action_required=manual_reconciliation`; it does not extend the subscription again or replace the original captured transaction ID.
+- The alert table has RLS enabled, no direct SELECT privilege for `anon` or `authenticated`, and service-role-only table access. No public customer-facing access or automatic refund action is exposed.
+- Development rollback regression: **6/6 PASS** — failed-attempt retry, first success activation, repeated-event idempotency, second-capture alert creation, preservation of original payment/subscription, and billing-event classification.
+- Post-test cleanup verification: **0** QA organizations, payment orders, billing events, and duplicate-charge alerts remain.
+- This is a manual reconciliation alert only. A refund still requires an authorized operator to reconcile the provider dashboard and initiate the provider-supported refund process. Do not automate refunds or enable live mode until the Paymob refund API and approval controls are implemented and tested.
+- External Paymob Sandbox credentials remain unconfigured; no real provider round-trip was tested. Production remains untouched.

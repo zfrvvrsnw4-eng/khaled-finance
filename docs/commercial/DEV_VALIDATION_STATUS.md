@@ -321,3 +321,17 @@ This update records the latest confirmed Development-only work and supersedes ea
 - These tests use temporary QA fixtures and rollback transactions. They do not certify browser-level behavior, email delivery, live payment processing, backup/restore, or Production readiness.
 - The Development Security Advisor still reports the leaked-password-protection warning because that control is not included in the current Free plan. Do not treat CAPTCHA as a substitute, and do not upgrade solely to clear the warning without evaluating the wider launch controls.
 - PR #1 remains open, Draft, and unmerged. Production Supabase and `main` remain untouched. No Production deployment or live Paymob payment was performed.
+
+
+### CI and preview confirmation — 2026-12-01
+
+- Latest documentation/test branch head: `07d4503a7e5a6446ec7c86445b8f8aa4dd31bd0e`.
+- GitHub Actions run `46542109389`: **success**. Both migration-safety and frontend-build passed, including production dependency audit, TypeScript/Vite build, and Mizan Doc metadata verification.
+- Cloudflare Pages preview deployment `ace75a6c-044c-429c-8c48-4d60ffde3fb9`: **success** for the same commit. Preview URL: https://ace75a6c.khaled-finance.pages.dev. The `commercial-v2` branch alias also points to this preview deployment. This is not the Production branch or Production Supabase project.
+
+### Security Advisor clarification — 2026-12-01
+
+- The current Development Security Advisor reports **two warnings**, not one:
+  1. Leaked-password protection disabled — unavailable on the current Supabase Free plan.
+  2. `public.admin_activate_subscription(uuid,text,text)` is a SECURITY DEFINER RPC executable by authenticated users. Source inspection confirms it rejects calls unless `auth.uid()` is present and `private.is_platform_owner()` returns true, requires a 5–500 character audit reason, validates the active plan and organization, and writes an audit log. This is an intentionally privileged platform-owner operation, but the Advisor warning remains open and the function must receive a dedicated negative/positive authorization test before public release. It was not modified or made publicly callable by anon.
+- No grants, policies, functions, Auth settings, migrations, or Production resources were changed during this security review.

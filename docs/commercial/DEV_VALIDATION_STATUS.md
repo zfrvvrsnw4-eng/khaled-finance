@@ -408,3 +408,5 @@ This update records the latest confirmed Development-only work and supersedes ea
 - Cleanup verification: zero residual QA organizations, payment orders, billing events, and duplicate-charge alerts.
 - This is an alert and manual reconciliation control, not an automated refund workflow. Provider-side Sandbox checkout/webhook and refund behavior remain untested because Sandbox credentials are not configured.
 - No Production migration, payment setting, or deployment was changed.
+
+- Cumulative explicitly reported Development SQL assertions after the six Paymob lifecycle/duplicate-capture checks: **137 PASS** (131 prior assertions + 6 new assertions). This total excludes the user's separately reported successful UI workflow tests and does not imply Production certification.

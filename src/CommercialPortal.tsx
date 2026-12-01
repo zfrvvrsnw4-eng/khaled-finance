@@ -60,7 +60,8 @@ function getSubscriptionAccess(organization: Organization, subscription?: Subscr
   if (subscription.status === "trialing" && trialEnd > now) return { allowed: true, message: "" };
   if (subscription.status === "active" && periodEnd > now) return { allowed: true, message: "" };
   if (subscription.status === "past_due" && periodEnd > now - 7 * 24 * 60 * 60 * 1000) return { allowed: true, message: "" };
-  if (subscription.status === "trialing") return { allowed: false, message: "انتهت الفترة التجريبية. يلزم تفعيل اشتراك مدفوع لاستعادة الوصول إلى البيانات المالية." };
+  if (subscription.status === "trialing") return { allowed: false, message: "انتهت الفترة التجريبية. اختر باقة وفعّل الاشتراك لاستعادة الوصول إلى البيانات المالية." };
+  if (subscription.status === "active") return { allowed: false, message: "انتهت الفترة المدفوعة. جدّد الاشتراك لاستعادة الوصول إلى البيانات المالية." };
   if (subscription.status === "past_due") return { allowed: false, message: "انتهت مهلة السماح بعد تعثر السداد. يلزم تسوية الاشتراك لاستعادة الوصول." };
   if (subscription.status === "suspended") return { allowed: false, message: "تم تعليق الاشتراك. تواصل مع إدارة المنصة لإعادة تفعيله." };
   return { allowed: false, message: "الاشتراك غير نشط حاليًا. تواصل مع إدارة المنصة لاستعادة الوصول." };
@@ -554,7 +555,10 @@ export default function CommercialPortal() {
     const currentPlan = Array.isArray(rawCurrentPlan) ? rawCurrentPlan[0] : rawCurrentPlan;
     const activePaidPeriod = subscription?.status === "active" && Boolean(subscription.current_period_end) && new Date(subscription.current_period_end as string).getTime() > Date.now();
     const expiry = subscription?.status === "trialing" ? subscription.trial_ends_at : subscription?.current_period_end;
-    const statusLabel = subscription?.status === "trialing" ? "فترة تجريبية" : subscription?.status === "active" ? "نشط" : subscription?.status === "past_due" ? "متأخر السداد" : subscription?.status || "غير محدد";
+    const expiryTime = expiry ? new Date(expiry).getTime() : Number.NaN;
+    const trialExpired = subscription?.status === "trialing" && !(expiryTime > Date.now());
+    const paidPeriodExpired = subscription?.status === "active" && !(expiryTime > Date.now());
+    const statusLabel = trialExpired ? "انتهت التجربة" : paidPeriodExpired ? "انتهت الفترة المدفوعة" : subscription?.status === "trialing" ? "فترة تجريبية" : subscription?.status === "active" ? "نشط" : subscription?.status === "past_due" ? "متأخر السداد" : subscription?.status || "غير محدد";
     return (
       <main className="kf-portal" dir="rtl">
         <header className="kf-topbar">

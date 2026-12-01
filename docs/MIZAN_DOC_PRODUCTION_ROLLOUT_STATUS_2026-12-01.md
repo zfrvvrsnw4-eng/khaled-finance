@@ -99,3 +99,18 @@ This section supersedes conflicting earlier deployment, tenant-schema, and relea
 8. Update this document after the fresh documentation-triggered build/deploy is verified.
 
 **Pilot recommendation:** do not enter either real company until gates 1–3 and the core finance/tenant E2E tests are complete. Once cleared, onboard the two companies as separate organizations with separate owner accounts and validate their data isolation before loading operational balances.
+
+
+### Additional rollback-only role and accounting workflow tests
+- **Owner accounting workflow:** created a temporary project and revenue/cash/expense/bank accounts; posted EGP 100 income, EGP 40 expense, and EGP 20 cash-to-bank transfer. The income retry with the same request UUID returned the same transaction ID. The two project transactions produced two posted journals and four journal lines; project debits and credits both equaled EGP 140. Cash balance reconciled to EGP 40 and bank balance to EGP 20 after the transfer.
+- **Operator permissions:** the operator successfully recorded an EGP 75 income transaction and its posted journal. Direct account creation through the account RPC was denied (P0001), matching the intended owner/accountant-only account administration rule.
+- **Viewer permissions:** after temporarily changing the operator membership to viewer inside a rollback-only transaction, a direct financial transaction RPC was denied (42501) and created zero transactions. The rollback restored the original operator role.
+- Every project, account, transaction, journal, membership-role change, and test request ID from these tests was inside a transaction that was rolled back. Follow-up Production counts remain zero for customer financial/real-estate tables.
+- Cloudflare Browser Rendering returned HTTP 200 and the Mizan Doc signup page on both custom hostnames. The root domain's 390px mobile probe showed 390px document/body width and RTL layout; the www hostname also rendered the signup form successfully.
+- GitHub Actions build passed for commit `15a1fafc6ae85312211db63d2d186959165d21d3`; the matching Cloudflare Pages production deployment completed queued, initialize, clone, build, and deploy stages successfully.
+
+### Updated release decision
+- The domain is connected and the Production build is green.
+- Database-level onboarding, tenant isolation, owner accounting, operator transaction entry, and viewer write denial have passed rollback-only smoke tests.
+- This does **not** replace authenticated browser E2E tests or full project settlement/closure and real-estate lifecycle acceptance tests.
+- Keep the two real-company pilot on hold until Supabase Auth custom-domain redirect settings and reliable Auth/invitation email delivery are configured and verified. The leaked-password protection warning remains open; paid plans and Paymob remain disabled.

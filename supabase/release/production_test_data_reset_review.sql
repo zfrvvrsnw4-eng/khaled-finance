@@ -60,6 +60,9 @@ begin
   if to_regclass('public.user_profiles') is null then
     raise exception 'Reset aborted; identity bridge public.user_profiles is missing';
   end if;
+  if to_regclass('public.journal_entries_entry_number_seq') is null then
+    raise exception 'Reset aborted; expected journal entry numbering sequence is missing';
+  end if;
 end;
 $guard$;
 
@@ -93,6 +96,10 @@ truncate table
   public.accounts,
   public.projects
 restart identity;
+
+-- The legacy entry_number uses a standalone sequence, not an IDENTITY column.
+-- RESTART IDENTITY above does not reset standalone sequences, so reset it explicitly.
+alter sequence public.journal_entries_entry_number_seq restart with 1;
 
 -- This draft deliberately does NOT truncate user_profiles or auth.users.
 -- Review the affected table list and backup/restore proof before COMMIT.

@@ -39,7 +39,7 @@ $guard$;
 
 create or replace function private.current_organization_id()
 returns uuid language plpgsql stable security definer
-set search_path=public,private,pg_temp
+set search_path=pg_catalog,public,private,pg_temp
 as $$
 declare
   v_header text;
@@ -69,7 +69,7 @@ $$;
 
 create or replace function private.has_active_financial_access(p_org uuid)
 returns boolean language sql stable security definer
-set search_path=public,private,pg_temp
+set search_path=pg_catalog,public,private,pg_temp
 as $$
   select coalesce(
     p_org is not null
@@ -91,7 +91,7 @@ $$;
 
 create or replace function private.has_financial_role(p_org uuid,p_roles text[])
 returns boolean language sql stable security definer
-set search_path=public,private,pg_temp
+set search_path=pg_catalog,public,private,pg_temp
 as $$
   select private.has_active_financial_access(p_org)
     and private.has_org_role(p_org,p_roles);

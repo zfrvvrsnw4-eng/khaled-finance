@@ -39,12 +39,17 @@ Implementation drafts now committed on `commercial-v2`:
 - `supabase/release/production_cutover_01_control_plane_draft.sql` — guarded control-plane foundation plus one Mizan Doc organization, owner/operator membership mapping, settings, and a 14-day trial.
 - `supabase/release/production_cutover_02_tenant_columns_draft.sql` — adds tenant scope to the 27 legacy tables only after verifying they are empty.
 - `supabase/release/production_cutover_03_composite_foreign_keys_draft.sql` — adds tenant-aware composite FKs while preserving the original single-column FKs.
+- `supabase/release/production_cutover_04_new_tenant_tables_draft.sql` — creates the 14 additional tenant tables based on the Development catalog.
+- `supabase/release/production_cutover_05_new_table_indexes_draft.sql` — reproduces the required indexes, partial uniqueness, and idempotency constraints.
+- `supabase/release/production_cutover_06_new_table_rls_and_grants_draft.sql` — adds tenant context helpers, RLS policies, and least-privilege grants for those 14 tables.
 - `supabase/release/production_test_data_reset_review.sql` — reviewed reset draft, updated to restart the standalone journal-entry number sequence explicitly.
 
 The Production Auth identity mapping was checked read-only:
 - one existing `owner` profile maps to an existing Auth user;
 - one existing `operator` profile maps to an existing Auth user.
 The Phase 01 draft maps these to `organization_owner` and `operator` without creating or deleting Auth users. It intentionally does not grant either account platform-admin privileges.
+
+The Development warehouse policy had a tautological organization comparison. The Production draft fixes it to compare the referenced project's organization to the warehouse's organization.
 
 These SQL files are drafts and have not been run on Production or on a restored clone.
 
@@ -80,6 +85,9 @@ Abort the cutover if:
 - Phase 01 control-plane draft committed: **yes**.
 - Phase 02 tenant-column draft committed: **yes**.
 - Phase 03 composite-FK draft committed: **yes**.
+- Phase 04 14 new tenant tables draft committed: **yes**.
+- Phase 05 new-table indexes draft committed: **yes**.
+- Phase 06 new-table RLS/grants draft committed: **yes**.
 - Reset executed on Production: **no**.
 - Production DDL/migrations executed: **no**.
 - Backup restore rehearsal: **not yet verified**.

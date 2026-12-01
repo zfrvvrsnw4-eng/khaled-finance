@@ -1,6 +1,6 @@
 # Mizan Doc
 
-> **Mizan Doc pilot site:** [mizandoc.site](https://mizandoc.site) (also [www.mizandoc.site](https://www.mizandoc.site)) is live on Cloudflare Pages and connected to the Production Supabase project. The tenant schema and a rollback-only two-organization RLS smoke test are verified. The platform is **not yet cleared for real company data**: Auth email/redirect setup, leaked-password protection, full authenticated browser E2E, role/RPC negative tests, and payment readiness remain open. The current Mizan Doc tenant has no financial test rows; it can be populated from scratch. See the [latest rollout and pilot gates](docs/MIZAN_DOC_PRODUCTION_ROLLOUT_STATUS_2026-12-01.md) and [commercial architecture](docs/commercial/README.md).
+> **Mizan Doc pilot site:** [mizandoc.site](https://mizandoc.site) (also [www.mizandoc.site](https://www.mizandoc.site)) is live on Cloudflare Pages and connected to the Production Supabase project. The tenant schema and a rollback-only two-organization RLS smoke test are verified. The platform is **not yet cleared for real company data**: Auth email/redirect setup, leaked-password protection, full authenticated browser E2E, and payment readiness remain open. The current Mizan Doc tenant has no financial test rows; it can be populated from scratch. See the [latest rollout and pilot gates](docs/MIZAN_DOC_PRODUCTION_ROLLOUT_STATUS_2026-12-01.md) and [commercial architecture](docs/commercial/README.md).
 
 نظام إدارة مالي داخلي مبني باستخدام React + TypeScript + Vite وSupabase.
 

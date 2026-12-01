@@ -174,3 +174,19 @@ All created records were inside explicit transactions that were rolled back. Fin
 - Verified the sale ended cancelled, the reservation returned to active, the unit returned to reserved, the sale receipt was reversed, and one sale refund, one sale cancellation, one deposit refund, and one deposit-application reversal were recorded.
 - Verified installment paid/remaining values after the EGP 200 receipt refund were EGP 100 / EGP 800 (the original EGP 100 deposit remained applied until sale cancellation), and final cash and reservation-liability balances both returned to EGP 0.
 - Project-linked posted journal debits and credits both totalled EGP 500. All temporary records were rolled back.
+
+
+### Required Supabase Dashboard setup before the two-company pilot
+These Auth settings are not exposed by the connected database/project actions and must be configured in Supabase Dashboard:
+
+1. **Authentication → URL Configuration**
+   - Site URL: `https://mizandoc.site`
+   - Redirect URLs: `https://mizandoc.site/**`, `https://www.mizandoc.site/**`, `https://*.khaled-finance.pages.dev/**`, and `http://localhost:5173/**`.
+2. **Authentication → SMTP Settings**
+   - Configure a verified transactional email sender using the Mizan Doc domain.
+   - Send and verify signup confirmation, password reset, and organization invitation emails.
+   - Do not paste SMTP passwords or API secrets into chat; enter them only in the Supabase Dashboard/provider.
+3. **Authentication → Password Security**
+   - Enable leaked-password protection if supported by the selected Supabase plan. The current Security Advisor warning remains until enabled.
+
+After these settings are complete, perform one end-to-end signup/confirmation/password-reset cycle on the custom domain before inviting the two pilot companies.

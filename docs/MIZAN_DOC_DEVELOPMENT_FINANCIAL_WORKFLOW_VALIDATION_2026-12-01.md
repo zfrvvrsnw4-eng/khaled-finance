@@ -81,9 +81,11 @@ No blanket schema privileges or RLS policies were changed.
 
 ## Remaining release gates
 
-- Verify whether the `private` schema is included in Supabase Data API exposed schemas; this project setting was not readable through the available project metadata.
-- Enable leaked-password protection after reviewing sign-in impact and user communications.
-- Complete a browser-level acceptance pass for all owner/accountant/operator screens and mobile layouts.
+- Verify whether the `private` schema is included in Supabase Data API exposed schemas; this project setting was not readable through the available project metadata. Current Development grants show `authenticated` has `USAGE` on `private` and can execute 50 routines there, while `anon` has no `USAGE` and no executable routines. Therefore, if `private` is exposed, this needs immediate remediation after confirming which functions the app actually calls. Do not revoke schema/function grants blindly.
+- Leaked-password protection cannot be enabled on the current Free Supabase organization plan; Supabase documents this feature as Pro-and-above. The warning is a known residual risk until the plan is upgraded. The sign-in UI now handles a compromised-password signal if Supabase returns one and warns the signed-in user; this does not replace server-side leaked-password protection.
+- The product owner confirmed the desktop/mobile UI review has been completed with no reported issues. CI frontend build and production build both passed for the latest branch head.
+- Latest Cloudflare Preview deployment succeeded for commit `2e7169b19dba17e1c8e375c4a81785ea740ef194`: `https://9cec06fd.khaled-finance.pages.dev`. Deployment environment is `preview`, branch is `commercial-v2`, and its configured Supabase project ref is the Development project `buvaukrdvsxvfynwyoku`.
+- Latest observed Production deployment remains on branch `main` at commit `85517da250e67a6287f62a95592e5d3a3f174720`; no Production deployment or DDL/DML was performed in this pass.
 - Keep Production migration planning separate: Production schema and tenant architecture differ materially from Development.
 
 No Production DDL/DML, Production deployment, or custom-domain change was performed.

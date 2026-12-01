@@ -188,3 +188,60 @@ An exact set comparison (not a comparison against only the highest timestamp) sh
 - The Development ledger contains 140 applied migration entries at the time of this check.
 - Exact version intersection is 93; branch-only is 95; applied-only is 47.
 - No changes were made to the Supabase migration ledger during this check.
+## Filename remapping findings
+
+A same-slug comparison of the 47 applied-only versions found **42 applied migrations whose descriptive slug appears in the branch under a different version prefix**. This strongly suggests filename/version renumbering after application, but it does not prove the SQL contents are byte-identical. Do not rename these files until their SQL is reconciled against the authoritative applied migration source.
+
+| Applied Development version | Applied migration name | Branch filename with same slug |
+|---|---|---|
+| `20261125032844` | `harden_automatic_project_closure_rpc_grants` | `20261125033100_harden_automatic_project_closure_rpc_grants.sql` |
+| `20261125033900` | `allow_owner_delete_unused_archived_accounts` | `20261125041002_allow_owner_delete_unused_archived_accounts.sql` |
+| `20261125035131` | `scope_account_purge_preview_to_tenant` | `20261125034600_scope_account_purge_preview_to_tenant.sql` |
+| `20261125040747` | `add_owner_safe_opening_balance_reversal` | `20261125041001_add_owner_safe_opening_balance_reversal.sql` |
+| `20261125145239` | `fix_project_closure_capital_funding` | `20261125160000_fix_project_closure_capital_funding.sql` |
+| `20261127153937` | `commercial_inventory_foundation` | `20261127100000_commercial_inventory_foundation.sql` |
+| `20261127154252` | `commercial_inventory_tenant_foreign_keys` | `20261127101000_commercial_inventory_tenant_foreign_keys.sql` |
+| `20261127154324` | `commercial_inventory_fk_indexes` | `20261127102000_commercial_inventory_fk_indexes.sql` |
+| `20261127154752` | `validate_commercial_warehouse_projects` | `20261127103000_validate_commercial_warehouse_projects.sql` |
+| `20261128130931` | `add_commercial_customer_supplier_profiles` | `20261128130000_add_commercial_customer_supplier_profiles.sql` |
+| `20261129112208` | `configure_paid_tiers_and_enforce_plan_limits` | `20261129133000_configure_paid_tiers_and_enforce_plan_limits.sql` |
+| `20261129112321` | `allow_trial_owner_bootstrap_before_subscription` | `20261129134500_allow_trial_owner_bootstrap_before_subscription.sql` |
+| `20261129112638` | `set_three_users_for_all_subscription_tiers` | `20261129140002_set_three_users_for_all_subscription_tiers.sql` |
+| `20261129112749` | `run_project_plan_guard_after_tenant_assignment` | `20261129140001_run_project_plan_guard_after_tenant_assignment.sql` |
+| `20261129113135` | `enforce_investment_and_real_estate_plan_features` | `20261129141000_enforce_investment_and_real_estate_plan_features.sql` |
+| `20261129121909` | `add_paymob_subscription_checkout_and_payment_ledger` | `20261129150000_add_paymob_subscription_checkout_and_payment_ledger.sql` |
+| `20261129122034` | `accept_delayed_verified_paymob_payment_callbacks` | `20261129152000_accept_delayed_verified_paymob_payment_callbacks.sql` |
+| `20261129122317` | `prevent_duplicate_pending_subscription_checkouts` | `20261129153000_prevent_duplicate_pending_subscription_checkouts.sql` |
+| `20261129122647` | `keep_failed_paymob_attempts_retryable_until_expiry` | `20261129154000_keep_failed_paymob_attempts_retryable_until_expiry.sql` |
+| `20261130131239` | `harden_paymob_payment_processor_search_path` | `20261130134000_harden_paymob_payment_processor_search_path.sql` |
+| `20261201004048` | `paymob_duplicate_alert_admin_workflow` | `20261201010000_paymob_duplicate_alert_admin_workflow.sql` |
+| `20261201004121` | `enforce_paymob_refund_confirmation` | `20261201012000_enforce_paymob_refund_confirmation.sql` |
+| `20261201004254` | `harden_paymob_admin_rpc_surface` | `20261201014000_harden_paymob_admin_rpc_surface.sql` |
+| `20261201004338` | `harden_platform_subscription_activation_rpc` | `20261201015000_harden_platform_subscription_activation_rpc.sql` |
+| `20261201004438` | `index_paymob_alert_resolver` | `20261201015500_index_paymob_alert_resolver.sql` |
+| `20261201004439` | `distinguish_paymob_callback_replay` | `20261201016000_distinguish_paymob_callback_replay.sql` |
+| `20261201125332` | `scope_idempotency_keys_by_organization` | `20261201150000_scope_idempotency_keys_by_organization.sql` |
+| `20261201125718` | `strict_payment_replay_payloads` | `20261201170000_strict_payment_replay_payloads.sql` |
+| `20261201130053` | `scope_unit_reservation_idempotency` | `20261201180000_scope_unit_reservation_idempotency.sql` |
+| `20261201130220` | `scope_cost_and_unit_sale_idempotency` | `20261201190000_scope_cost_and_unit_sale_idempotency.sql` |
+| `20261201130315` | `harden_owner_capital_closure_payment_replay` | `20261201200000_harden_owner_capital_closure_payment_replay.sql` |
+| `20261201130539` | `scope_legacy_request_id_constraints` | `20261201210000_scope_legacy_request_id_constraints.sql` |
+| `20261201130617` | `scope_unit_sale_cancellation_request_ids` | `20261201220000_scope_unit_sale_cancellation_request_ids.sql` |
+| `20261201130746` | `harden_unit_sale_cancellation_replay` | `20261201230000_harden_unit_sale_cancellation_replay.sql` |
+| `20261201131322` | `protect_owner_capital_closure_payout_cancellation` | `20261201240000_protect_owner_capital_closure_payout_cancellation.sql` |
+| `20261201131447` | `scope_dedicated_payout_reversals` | `20261201250000_scope_dedicated_payout_reversals.sql` |
+| `20261201131652` | `harden_stock_movement_and_project_close_replay` | `20261201260000_harden_stock_movement_and_project_close_replay.sql` |
+| `20261201131917` | `harden_edit_transaction_replay_and_payout_guards` | `20261201270000_harden_edit_transaction_replay_and_payout_guards.sql` |
+| `20261201131953` | `scope_unit_sale_cancellation_lock` | `20261201280000_scope_unit_sale_cancellation_lock.sql` |
+| `20261201133223` | `grant_people_update_for_commercial_parties` | `20261201310000_grant_people_update_for_commercial_parties.sql` |
+| `20261201151422` | `reactivate_investor_payable_after_payout_reversal` | `20261201290100_reactivate_investor_payable_after_payout_reversal.sql` |
+| `20261201153211` | `retire_commercial_inventory_client_access` | `20261201320000_retire_commercial_inventory_client_access.sql` |
+
+Five applied versions have no same-slug branch file:
+- `20261125123757 grant_authenticated_account_delete_with_rls` — branch has a differently named account-delete grant file; compare intent and exact SQL.
+- `20261201004621 explicit_private_reversal_deny_policy` — branch has a differently named private-reversal denial file; compare exact SQL.
+- `20261201132949 grant_authenticated_stock_movement_rpc` — intentionally not retained as a branch migration because general inventory is retired in Mizan Doc.
+- `20261201133130 restore_commercial_inventory_authenticated_access` — intentionally not retained because it conflicts with the final retired-inventory access state.
+- `20261201160124 restrict_direct_financial_org_lookup` — no same-slug branch file; recover the applied SQL or document the authoritative source.
+
+The 42 same-slug pairs should be treated as **candidate version renames only**, not confirmed equivalents. The branch-only count remains 95 and includes older legacy migration files as well as the later same-slug candidates. No file renames or database changes were performed in this comparison.

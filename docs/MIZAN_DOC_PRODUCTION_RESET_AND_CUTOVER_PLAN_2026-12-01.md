@@ -142,3 +142,13 @@ Required next work:
 3. Preserve the idempotent 9-argument transaction RPC and keep the 8-argument legacy overload unavailable to API roles.
 4. Verify every exposed public wrapper is SECURITY INVOKER, no anon grants exist, private implementation grants are least-privilege, and each implementation validates the organization of every referenced record.
 5. Execute only on a restored rehearsal clone after the tenant tables/columns/FKs are in place. No Production DDL/DML was performed.
+
+
+## Latest continuation — RPC, trigger, frontend and CI review (2026-12-01)
+
+- Added `docs/MIZAN_DOC_PRODUCTION_RPC_SECURITY_GAP_2026-12-01.md` with the exact 14 Production public SECURITY DEFINER functions executable by authenticated, the Development wrapper/private implementation pattern, trigger differences, views, and frontend RPC call graph.
+- Confirmed Production has zero tenant-assignment triggers, while Development has tenant assignment triggers on the existing financial/real-estate tables. These must be part of the restored-clone rehearsal and Production-specific cutover.
+- Confirmed Production's 5 views and Development's 6 views all currently report `security_invoker=true`; the additional Development view is `commercial_stock_balances`.
+- Confirmed the frontend calls `prepare_project_settlement_v2` (not the older non-v2 routine), plus the settlement, payout, transaction, reservation deposit/refund, and closure payment RPCs listed in the RPC gap report.
+- GitHub Actions build succeeded for latest documentation commit `66f0c4cbbad8c481b9e84e265be29d5ee6fa14a4` (run `46570339865`); install and application build steps completed successfully.
+- No Production SQL changes were made. The tenant-aware RPC/trigger port remains blocked on a restored Production clone and cross-tenant negative tests.

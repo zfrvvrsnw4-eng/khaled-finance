@@ -294,7 +294,7 @@ export default function CommercialPortal() {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { data: invitationId, error: inviteError } = await supabase.rpc("create_organization_invitation", {
+      const { error: inviteError } = await supabase.rpc("create_organization_invitation", {
         p_organization_id: organizationId,
         p_email: inviteEmail.trim(),
         p_role: inviteRole,
@@ -316,7 +316,7 @@ export default function CommercialPortal() {
       `رابط البرنامج: ${window.location.origin}`,
       "افتح الرابط، وأنشئ حسابًا أو سجّل الدخول باستخدام نفس البريد المذكور أعلاه. أكّد البريد الإلكتروني إذا طُلب منك ذلك، ثم افتح قسم الدعوات الواردة واضغط «قبول الدعوة».",
       `تنتهي الدعوة: ${dateLabel(invitation.expires_at)}`,
-    ].join("\\n");
+    ].join("\n");
     try {
       await navigator.clipboard.writeText(message);
       setNotice("تم نسخ تفاصيل الدعوة. ابعتها للمدعو على واتساب أو بأي وسيلة مناسبة.");

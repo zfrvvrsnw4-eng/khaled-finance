@@ -1,0 +1,68 @@
+# Mizan Doc Production reset and tenant cutover plan — 2026-12-01
+
+Status: **Preparation only. The Production database has not been changed.**
+
+## Confirmed business decision
+
+The user confirmed that every financial/business record currently in Production is fictitious test data and may be deleted, including the ledger, projects, parties, agreements, settlements, and transaction history. The chosen organization legal name and customer-facing display name are both **Mizan Doc**.
+
+This approval covers disposal of the listed legacy test records. It is not blanket approval to delete authentication identities, user profiles, subscriptions, platform administrators, or unrelated data.
+
+## Production snapshot reviewed
+
+Project: `vfjplrmaduoxhgpcwtsr`
+
+The current Production public schema contains 28 base tables:
+- 27 legacy financial/business tables
+- `user_profiles`, the existing owner/operator identity bridge
+
+Exact previously verified core counts include 7 accounts, 4 projects, 2 people, 2 agreements, 9 transactions, 13 journal entries, 26 journal lines, 1 project settlement, and 2 settlement allocations. Additional legacy test records include 2 party-loss ledger rows, 1 party-loss recovery link, and 1 settlement agreement snapshot. Several other legacy business tables currently have zero rows. These figures are a pre-cutover snapshot and must be freshly recounted immediately before any reset.
+
+The two existing `user_profiles` rows map to real Auth users with legacy roles `owner` and `operator`. Preserve both profiles and both Auth users; map them to the new organization membership roles `organization_owner` and `operator` respectively.
+
+## Reset draft
+
+File: `supabase/release/production_test_data_reset_review.sql`
+
+The draft:
+- Truncates only the 27 enumerated legacy financial/business tables.
+- Does not use `CASCADE`; unexpected external foreign keys cause a safe failure.
+- Preserves `public.user_profiles`, `auth.users`, and Supabase-managed schemas.
+- Uses a transaction and bounded lock/statement timeouts.
+- Has not been executed.
+
+Before running it, take a backup and prove that it can be restored to an isolated project. Pause application writes and re-run the row-count/FK inventory. Execute only after reviewing the exact target project and table list.
+
+## Production-specific migration sequence
+
+Do not replay either environment's migration history. Development and Production migration histories have no common prefix.
+
+1. **Backup and clone rehearsal** — create a restorable backup and restore it to an isolated Supabase project. Run the read-only preflight there.
+2. **Pause writes and reset legacy test data** — run the reviewed reset draft on the clone first; verify all 27 business tables are empty and both legacy profiles remain.
+3. **Create control plane** — add organizations, organization_members, platform_admins, subscription_plans, subscriptions, billing_events, organization_settings, platform_audit_logs, invitation/payment support tables, and their policies/functions in dependency order. Seed only the required commercial plan catalogue; do not copy Development test organizations, memberships, billing events, or test subscriptions.
+4. **Create Mizan Doc organization** — legal_name and display_name are both `Mizan Doc`, country `EG`, currency `EGP`, timezone `Africa/Cairo`. Create exactly one organization. Map the existing owner and operator Auth identities from `user_profiles`; do not create replacement login identities.
+5. **Upgrade the 27 existing tables** — add `organization_id` using the new organization UUID, enforce NOT NULL, add organization-aware uniqueness/composite foreign keys, then validate all references. Because the legacy test rows are intentionally cleared first, the expected backfill count is zero; the migration must still assert zero nulls and fail closed if unexpected rows appear.
+6. **Create the 18 new tenant-scoped tables** — use Development's current definitions as a reference, but generate Production-specific DDL from the live dependency graph and verify all FK targets and indexes.
+7. **Views, RLS, RPCs, and grants** — create/update views with `security_invoker=true` where supported; apply organization and subscription access predicates; review every callable SECURITY DEFINER routine and its exact grants/search_path.
+8. **Postflight** — verify table inventory, tenant coverage, RLS, cross-tenant denial, owner/operator/viewer behavior, subscription gates, invitation flow, payment webhook hardening, and clean empty-ledger state before the first customer transaction.
+
+## Required stop conditions
+
+Abort the cutover if:
+- the backup cannot be restored;
+- the production table inventory differs from the reviewed list;
+- either Auth identity cannot be mapped unambiguously;
+- any unexpected business rows remain after reset;
+- any organization_id is null or any cross-organization FK exists;
+- any callable financial RPC lacks organization and role checks;
+- the postflight or security checks fail.
+
+## Scope and current status
+
+- User authorization to discard fictitious legacy financial/business data: **confirmed**.
+- Organization legal/display name: **Mizan Doc / Mizan Doc**.
+- Reset SQL draft committed and read back from GitHub: **yes**.
+- Reset executed on Production: **no**.
+- Production DDL/migrations executed: **no**.
+- Backup restore rehearsal: **not yet verified**.
+- Final production cutover: **not approved/executed**.

@@ -198,3 +198,10 @@ After these settings are complete, perform one end-to-end signup/confirmation/pa
 - An accountant successfully created an account through the approved RPC; an operator was denied direct account creation; an operator could post an income transaction; and a viewer was denied the same financial write RPC.
 - With source project/unit/sale rows present in Organization A and the authenticated request switched to Organization B, all five reporting views returned zero matching rows: `project_real_estate_financial_summary`, `project_unit_sales_summary`, `unit_customer_statement_events`, `unit_customer_statement`, and `unit_installment_balances`.
 - The view checks ran as `authenticated` (not as the database owner), so underlying tenant RLS was actually exercised. The source rows and temporary second organization were rolled back.
+
+
+### Migration-ledger warning (do not bulk-push)
+- Current Development and Production schema fingerprints/tenant columns/constraints have been compared and the in-scope schemas now match, but their Supabase migration ledgers are still divergent: Development has 143 applied version IDs and Production has 199, with no shared version IDs.
+- Some Production changes were applied as reviewed forward-only migrations against the pre-existing legacy database, and the Supabase migration tool generated execution-time version IDs. The repository migration filenames therefore do not constitute an exact replayable history for either existing project.
+- **Do not run `supabase db push`, bulk migration replay, or migration repair against either existing project.** Future schema changes must be reviewed and applied forward-only until a formal baseline/ledger reconciliation is designed and rehearsed.
+- No database reset was performed. Production's two Auth users, one organization, two memberships, and one trial subscription remain; financial and real-estate records are empty as requested.

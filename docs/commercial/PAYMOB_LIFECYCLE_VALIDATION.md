@@ -69,3 +69,11 @@ No Production data, schema, payment configuration, or deployment was changed.
 
 - A second callback event ID carrying the **same original captured transaction ID** is now classified as `subscription_payment_replayed` and does not create a duplicate-charge alert. Only a distinct provider transaction ID for an already-paid order creates a duplicate-charge alert.
 - Updated Development rollback-only lifecycle regression: **7/7 PASS**, including the replay-vs-second-capture distinction.
+
+
+## Callback replay versus second capture — 2026-12-01
+
+- Hardened the payment processor so a callback repeating the original successful Paymob transaction ID is logged as `subscription_payment_replayed`, not a new duplicate capture.
+- A distinct successful transaction ID against an already-paid order is logged as `duplicate_charge_detected` and creates a platform-owner alert. It does not extend the subscription or overwrite the original transaction reference.
+- Rollback-only Development regression: **3/3 PASS** — original transaction replay classification; distinct second capture alert with unchanged subscription period; and retention of both provider events.
+- Repeatable test: `supabase/tests/paymob_callback_replay_vs_duplicate_charge_manual.sql`.

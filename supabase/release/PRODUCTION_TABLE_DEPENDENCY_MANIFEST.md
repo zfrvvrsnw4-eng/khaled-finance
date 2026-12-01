@@ -88,3 +88,12 @@ The Phase 06 tenant helpers were aligned with Development's actual subscription 
 - helper functions are created in dependency order.
 
 Phase 07 read-only postflight script: `supabase/release/production_cutover_07_postflight_readonly.sql`.
+
+
+## Legacy financial RPC and trigger review
+
+- Read-only review script: `supabase/release/production_cutover_08_legacy_rpc_trigger_review_readonly.sql`.
+- The 9-argument idempotent `record_and_post_transaction` is the authenticated transaction-write RPC; the legacy 8-argument overload is not executable by authenticated users in Development and should not be wired into the client.
+- `reverse_transaction_journal` is intentionally not directly executable by authenticated users. Privileged edit/cancel functions call it only after their own authorization and tenant checks.
+- `prepare_project_settlement(uuid)` public wrapper is not executable by authenticated users in Development. Confirm whether the product uses a trusted Edge Function path before copying its grant model to Production.
+- Production-specific legacy RPC port remains blocked until all 27 tenant assignment triggers, financial role checks, subscription gates, views, and function grants are derived from exact live Development definitions and validated on a restored clone.

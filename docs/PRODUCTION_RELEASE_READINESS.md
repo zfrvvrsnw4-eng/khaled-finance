@@ -333,3 +333,28 @@ Interpretation and safeguards:
 - No database writes, migrations, financial data changes, Production deployments, or Production configuration changes were made during this catalog refresh.
 
 The migration count difference (63 versus 119) and tenant-schema difference reinforce the existing requirement: design and rehearse a Production-specific forward-only upgrade against a restorable Production clone, never replay Development migration history wholesale.
+
+
+## Production SECURITY DEFINER ACL inventory — 2026-12-01
+
+A fresh read-only function/ACL inventory was run against Production:
+
+- 21 functions in the `public` schema are marked `SECURITY DEFINER`.
+- 14 of the 21 are executable by `authenticated`.
+- 0 of the 21 are executable by `anon`.
+- 7 of the 21 are executable only by the database owner in the observed ACL snapshot.
+- The authenticated-callable set includes legacy role-based financial operations such as settlement approval/preparation, transaction recording/edit/cancellation, project closure, investor/owner payout and reversal, account creation, and unit reservation receipt/refund operations.
+- The callable role helper `current_user_role()` is itself `SECURITY DEFINER`; it reflects the legacy single-organization role model and does not establish active-organization membership.
+- The authenticated-callable functions use a fixed search path in the inspected definitions, but their authorization is not equivalent to the Development active-organization guard. Keep Production isolated from the commercial multi-tenant client until each callable function is migrated or safely wrapped with organization-scoped authorization.
+- This inventory counts schema functions and effective EXECUTE privileges. It does not certify each function's business logic or tenant isolation; a function-by-function review and negative cross-tenant tests remain mandatory.
+
+The user confirmed on 2026-12-01 that the financial records entered so far are synthetic/test data, not real financial records. This reduces the business-data sensitivity of test planning, but it does not remove the need for explicit approval before Production schema changes or deployment, nor the need to protect authentication, account access, and application integrity.
+
+### Latest Preview verification
+
+- Commit `2cc742cb8fb22a89fb265bf68ec97d6f584f1988` completed GitHub Build and Commercial v2 checks successfully.
+- Migration safety and frontend build checks completed successfully.
+- Cloudflare Preview deployment for the commit was still active at the last deployment poll; use the deployment status as the source of truth before describing this specific commit as deployed successfully.
+- The preceding stable Preview `https://334d46d6.khaled-finance.pages.dev` (commit `85fd605cca1fba618961cc62657be4240d806ee2`) is confirmed successful.
+
+No Production database or deployment changes were made during this review.

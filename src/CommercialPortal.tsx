@@ -188,7 +188,7 @@ export default function CommercialPortal() {
       setSession(nextSession);
       if (!nextSession) {
         setActiveOrganizationId(null); setActiveWorkspace(null); setBillingWorkspace(null);
-        setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setIsPlatformAdmin(false);
+        setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setDuplicateChargeAlerts([]); setAlertNotes({}); setAlertRefundRefs({}); setAlertRefundAmounts({}); setIsPlatformAdmin(false);
       } else {
         window.setTimeout(() => loadWorkspace(nextSession.user.id).catch((e: any) => setError(friendlyError(e.message))), 0);
       }

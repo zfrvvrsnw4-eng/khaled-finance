@@ -12,7 +12,7 @@ CREATE OR REPLACE FUNCTION private.financial_record_organization_id(p_table text
  RETURNS uuid
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO 'public', 'private', 'pg_temp'
+ SET search_path TO 'pg_catalog', 'public', 'private', 'pg_temp'
 AS $function$
 declare v_org_id uuid;
 begin
@@ -34,11 +34,9 @@ begin
     into v_org_id using p_id;
   return v_org_id;
 end;
-$function$
+$function$;
 
-
-revoke all on function private.financial_record_organization_id(text,uuid) from public, anon;
-grant execute on function private.financial_record_organization_id(text,uuid) to authenticated;
+revoke all on function private.financial_record_organization_id(text,uuid) from public, anon, authenticated;
 
 do $guard$
 declare
@@ -229,11 +227,9 @@ begin
   new.organization_id := v_org_id;
   return new;
 end;
-$function$
+$function$;
 
-
-revoke all on function private.assign_financial_organization_id() from public, anon;
-grant execute on function private.assign_financial_organization_id() to authenticated;
+revoke all on function private.assign_financial_organization_id() from public, anon, authenticated;
 
 do $triggers$
 declare v_table text;

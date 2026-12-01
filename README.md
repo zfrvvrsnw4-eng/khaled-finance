@@ -76,7 +76,7 @@ npm run preview
 
 عند اعتماد التسوية، تُثبت أرباح المستثمرين المستحقة كالتزام دائن على المشروع مقابل تخفيض حساب توزيعات الأرباح. عند الصرف، يُخفض الالتزام ويُخفض رصيد الخزينة/البنك، وعند العكس يُعاد الالتزام ورصيد الخزينة بقيد عكسي. أما حصة المالك المتراكمة فيتم إثباتها كالتزام دفتري عند إقفال المشروع، ويُخفض الالتزام عند الصرف، ويُعاد عند عكسه.
 
-قاعدة البيانات الحالية تحتوي سجلات ومشروعات اختبار، بما فيها قيد يومية تجريبي غير متوازن محفوظ كمسودة. القيود المرحلة التي جرى فحصها متوازنة، لكن لا تعتمد على إجماليات لوحة التحكم أو التقارير قبل فصل/أرشفة بيانات الاختبار.
+قاعدة Production الحالية لا تحتوي حاليًا على سجلات مالية أو مشروعات تشغيلية؛ حسابات ومشروعات وحركات الاختبار القديمة غير موجودة في Production. ابدأ إدخال بيانات الشركتين من الصفر بعد استكمال بوابات الإطلاق، ولا تنقل بيانات Development إلى Production دون مراجعة.
 
 حماية كلمات المرور المسرّبة في Supabase Auth ما زالت تحتاج التفعيل من إعدادات Authentication في لوحة Supabase.
 
@@ -84,8 +84,10 @@ npm run preview
 
 ## الأدوار
 
-- `owner`: المالك؛ يملك اعتماد التسويات وإلغاء الحركات.
-- `operator`: تشغيل النظام وتسجيل الحركات وتجهيز التسويات، دون اعتمادها النهائي.
+- `owner` / `organization_owner`: مالك المؤسسة؛ يملك الإعدادات والاعتمادات الحساسة.
+- `operator`: تشغيل النظام وتسجيل الحركات اليومية، دون صلاحيات إدارة الحسابات أو اعتماد التسويات النهائية.
+- `accountant`: إدارة الحسابات والعمليات المحاسبية وإعداد التسويات وفق الصلاحيات المحددة.
+- `viewer`: عرض التقارير والسجلات دون تنفيذ عمليات كتابة.
 
 ## حالة الجاهزية
 
@@ -100,7 +102,7 @@ npm run preview
 
 - Live domain: https://mizandoc.site and https://www.mizandoc.site.
 - Production has one Mizan Doc organization, two active members, and a 14-day trial limited to 2 users and 3 projects.
-- The 41 tenant-scoped public tables have RLS enabled. A rollback-only onboarding/RLS test confirmed that a temporary second organization could not read the first organization's projects, accounts, transactions, or journal entries.
+- The 41 tenant-scoped public tables have RLS enabled. Rollback-only tests passed for onboarding and two-organization read/write isolation, owner/operator/viewer permissions, idempotent financial posting, and the real-estate reservation/sale/installment/refund/cancellation lifecycle.
 - The existing financial and real-estate tables are currently empty; do not assume any demo balances or transactions exist.
 - Paid plans remain inactive; Paymob checkout is not enabled or verified.
-- Do not onboard the two pilot companies until Auth redirects/email delivery and the authenticated E2E/role test gates in the rollout status are completed.
+- Do not onboard the two pilot companies until Auth redirects/email delivery, leaked-password protection, and authenticated browser E2E gates in the rollout status are completed.

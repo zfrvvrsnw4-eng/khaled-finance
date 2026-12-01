@@ -63,3 +63,9 @@ No Production data, schema, payment configuration, or deployment was changed.
 - Moved `admin_activate_subscription` implementation into `private` and retained a `SECURITY INVOKER` public RPC wrapper. Platform-owner guard, plan validation, manual activation semantics, and audit event are preserved.
 - Rollback-only Development regression: **3/3 PASS**. Owner can activate a synthetic subscription and audit it; non-owner is denied; denied attempt creates no subscription.
 - Supabase Security Advisor no longer reports any exposed SECURITY DEFINER functions for this workstream. The remaining leaked-password warning is an existing Free-plan setting and was not changed.
+
+
+## Callback replay classification refinement — 2026-12-01
+
+- A second callback event ID carrying the **same original captured transaction ID** is now classified as `subscription_payment_replayed` and does not create a duplicate-charge alert. Only a distinct provider transaction ID for an already-paid order creates a duplicate-charge alert.
+- Updated Development rollback-only lifecycle regression: **7/7 PASS**, including the replay-vs-second-capture distinction.

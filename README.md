@@ -1,6 +1,6 @@
 # Mizan Doc
 
-> **Mizan Doc commercial v2 preview:** this branch opens the Arabic-first SaaS signup and organization-onboarding portal, then opens the financial workspace inside the selected organization using the tenant-scoped development schema and database authorization. It is a development preview only—not a production release. Do not connect it to production or use it for live customer accounting. See [commercial architecture and status](docs/commercial/README.md), the [latest validation status](docs/commercial/DEV_VALIDATION_STATUS.md), and the [tenant migration rehearsal plan](docs/commercial/tenant-migration-rehearsal.md).
+> **Mizan Doc production rollout:** the Commercial v2 portal and financial workspace are deployed on Cloudflare Pages and connected to the tenant-scoped Production Supabase schema. The production tenant foundation and RLS smoke tests are verified, but public launch is still gated on Auth hardening, paid-plan/pricing activation, Paymob credentials, and authenticated browser E2E testing. See the [verified production rollout status](docs/MIZAN_DOC_PRODUCTION_ROLLOUT_STATUS_2026-12-01.md) and [commercial architecture](docs/commercial/README.md).
 
 نظام إدارة مالي داخلي مبني باستخدام React + TypeScript + Vite وSupabase.
 

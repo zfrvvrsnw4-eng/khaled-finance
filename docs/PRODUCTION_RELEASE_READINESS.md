@@ -229,3 +229,43 @@ This section supersedes the older Preview deployment identifiers above; the hist
 9. Obtain explicit approval before any Production migration, merge, live Paymob configuration, or Production deployment.
 
 **Release decision remains: NOT APPROVED for Production or live payments.** The Preview build is deployed successfully, but this does not prove end-to-end payment, Production migration safety, legal readiness, or operational support readiness.
+
+## Verification update — 2026-12-01 (latest)
+
+This section supersedes the older Preview, CI, and Paymob alert status above. The Production database drift and cutover blockers remain unchanged.
+
+### Current Development Preview and CI
+
+- Latest commercial-v2 commit reviewed: 2b0afc138e3a7b293a15531eb14acf88e3b9cd9e.
+- Latest Cloudflare Pages Preview: https://6f4ccf39.khaled-finance.pages.dev; deployment stage is success.
+- GitHub Actions build workflow 46548205586: success.
+- Commercial v2 checks workflow 46548205656: success. Migration-safety, production dependency audit, TypeScript/production build, and Mizan Doc metadata verification all passed.
+- No Production migration, merge, or Production deployment was performed.
+
+### Updated Development security review
+
+- The only current Supabase Security Advisor finding is auth_leaked_password_protection (WARN). The current Free project tier does not expose the setting needed to enable this control; retain it as a documented onboarding limitation and revisit before public customer onboarding.
+- private.project_cash_opening_balance_reversals now has an explicit deny-all policy for anon and authenticated; the earlier no-policy advisor warning has cleared. Do not add client access policies.
+- Paymob duplicate-alert data remains inaccessible through direct client table grants and a deny-all RLS policy. Public RPC wrappers are SECURITY INVOKER; implementations live in private as SECURITY DEFINER with platform-owner checks. anon cannot execute these RPCs.
+- Performance Advisor currently reports unused indexes only (96 informational findings in the latest snapshot). Do not mass-drop them: this Development database has low test traffic and several indexes support foreign keys, tenant filters, reversals, and expected production workloads. Review only with query plans and workload evidence.
+
+### Paymob subscription workflow — current status
+
+- Development checkout and webhook functions are deployed and configured for test mode, but Paymob Sandbox credentials are not configured.
+- No Sandbox end-to-end payment has been performed and no payment has been collected.
+- No live credentials, live mode, or real refunds have been used.
+- Duplicate callback replay and distinct second successful capture handling are implemented. A distinct duplicate capture creates an admin review alert and does not extend the subscription a second time.
+- Admin alert workflow tests: 5/5 pass. Callback replay versus distinct duplicate capture tests: 3/3 pass. Additional guardrail tests: 4/4 pass (invalid state transition, short review note, premature refund confirmation, and refund amount exceeding duplicate capture are rejected).
+- Development SQL validation documentation now records 149 passing assertions across the tracked suites. These are rollback-only/synthetic checks; they are not a substitute for Paymob Sandbox callback roundtrip.
+- Manual refund handling remains deliberate: an operator verifies the refund in the Paymob merchant dashboard, then records its provider reference and amount. The application does not initiate a refund API call.
+
+### Remaining release blockers
+
+1. Configure Paymob Sandbox credentials as Development Edge Function secrets, then complete the full provider roundtrip and negative-case matrix before enabling any live payment mode.
+2. Confirm Production organization legal/display names and map the existing owner/operator identities.
+3. Prepare and rehearse the Production-specific forward-only schema/tenant upgrade against a restorable Production backup clone; preserve every Production financial row and journal.
+4. Complete function-by-function tenant authorization review and role/tenant isolation regression on the Production clone.
+5. Verify backup restoration, rollback, email sender and templates, legal policies, support contact, and customer onboarding.
+6. Obtain explicit approval before any Production migration, merge, live Paymob configuration, or Production deployment.
+
+**Release decision: NOT APPROVED for Production or live payments.** Development build, migration-safety, and frontend CI checks are green; provider E2E, Production migration rehearsal, and operational/legal gates remain open.

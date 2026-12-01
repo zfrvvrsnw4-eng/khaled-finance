@@ -29,3 +29,28 @@ Migration source: supabase/migrations/20261201150000_scope_idempotency_keys_by_o
 
 ## Production disposition
 No Production migration or function update was executed. Port only after full clone rehearsal, authenticated integration tests, backup/restore rehearsal, and explicit cutover approval.
+
+## Follow-up hardening (Development only)
+
+The following follow-up migrations were also applied successfully to Development:
+
+| Migration | Supabase recorded version | Functions |
+|---|---:|---|
+| strict_payment_replay_payloads | 20261201125718 | investor settlement payout; project owner closure payout |
+| scope_unit_reservation_idempotency | 20261201130053 | reservation deposit; reservation deposit refund |
+| scope_cost_and_unit_sale_idempotency | 20261201130220 | project cost; unit sale receipt; unit sale refund |
+| harden_owner_capital_closure_payment_replay | 20261201130315 | owner-capital closure profit payment |
+
+### Follow-up verification
+- Investor and owner closure payout replay now checks normalized reference number and notes, and compares the payment date only when the caller explicitly supplied one.
+- Reservation deposit and refund lookups, transaction request checks, and advisory lock keys now include the active organization. Their replay checks also compare explicit dates and normalized notes.
+- Project-cost and unit-sale receipt/refund idempotency lookups and lock keys are organization-scoped. Replay checks compare relevant date and description/reference/notes fields.
+- Owner-capital closure payout lock is organization-scoped. Its replay check no longer compares a newly generated `now()` timestamp when the retry omitted the date; it also checks reference number and notes.
+- The four new migration versions are present in Development migration history.
+- Function-definition verification confirmed the expected scope and replay checks in the updated functions.
+
+### Remaining release gates
+- No authenticated end-to-end test or concurrency test has yet exercised these new paths.
+- The Development sample currently contains two organizations with one active `organization_owner` membership each; no accountant/operator membership was observed. Confirm intended membership and role assignment before release. No role was changed.
+- Cross-organization reuse of the same request UUID still needs a live authenticated test using separate valid records in each organization.
+- Backup/restore rehearsal, restored-clone negative tests, Production RPC/trigger port, and explicit Production cutover approval remain mandatory.

@@ -575,3 +575,11 @@ Two of the five applied-only Development versions without a same-slug filename n
 This reduces the unresolved no-same-slug source-recovery set to three entries: two historical inventory-access migrations intentionally excluded because the Mizan Doc scope retires commercial inventory, and `20261201160124 restrict_direct_financial_org_lookup`, whose runtime behavior is already corroborated elsewhere in this report but whose original migration source remains unavailable. These mappings are runtime corroboration only; no historical SQL file was recreated or migration version repaired.
 
 The live account DELETE privilege and RLS policy, and the private reversal deny policy, were inspected read-only. No grants, policies, tables, migrations, or records were changed.
+
+
+## Additional Development shared-party profile migration reconciliation (2026-12-01)
+
+- Applied Development version `20261128130931 add_commercial_customer_supplier_profiles` maps to branch candidate `20261128130000_add_commercial_customer_supplier_profiles.sql`.
+- Read-only catalog inspection confirms `public.people` has `party_type` (NOT NULL, default `general`), `email`, `address`, and `tax_number`; the `people_party_type_check` constraint allows `general/customer/supplier/both`; and `people_org_party_active_idx` indexes `(organization_id, party_type, is_active, full_name)`.
+- The shared `people` table is retained as required by Mizan Doc scope. This profile capability does not authorize bringing back a separate commercial inventory/customer-supplier ERP module.
+- This confirms the expected current schema effect, not byte-identical historical SQL. No rows, columns, constraints, indexes, or migration records were changed.

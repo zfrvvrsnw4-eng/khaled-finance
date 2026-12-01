@@ -523,7 +523,7 @@ Fresh comparison of the `commercial-v2` migration directory with both live Supab
 Read-only catalog review of Development project `buvaukrdvsxvfynwyoku`:
 
 - Every currently installed SECURITY DEFINER routine in `public` and `private` has an explicit function-level `search_path` setting. The review included trigger functions, transaction posting/edit/cancel/reversal, settlement, real-estate, organization, subscription, and Paymob routines.
-- `anon` and `authenticated` do not have CREATE on either `public` or `private`; neither role has USAGE on `private`. Authenticated has USAGE on `public` and `private` only as previously recorded? Correction: catalog shows authenticated has USAGE on `private`, while anon does not. This is required for policies/helpers that reference private routines; it is not CREATE permission.
+- `anon` and `authenticated` do not have CREATE on either `public` or `private`. Authenticated has USAGE on `private` (anon does not), while both have USAGE on `public`. USAGE is required for policies/helpers that reference private routines and does not grant object creation.
 - No foreign-key constraint in the Development public schema was found without a matching valid/ready leading index on its referencing columns.
 - These checks do not prove every function's authorization logic correct, and a fixed search_path alone does not replace organization-scoped authorization. Production remains materially different and has the previously documented global-role/tenant-isolation blockers.
 - No schema, grants, rows, or migrations were changed.

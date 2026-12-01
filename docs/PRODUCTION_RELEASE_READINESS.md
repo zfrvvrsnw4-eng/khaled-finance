@@ -275,3 +275,34 @@ This section supersedes the older Preview, CI, and Paymob alert status above. Th
 - Exact custom secret names: `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_IDS` (or the supported singular `PAYMOB_INTEGRATION_ID`), `PAYMOB_HMAC_SECRET`, and `PAYMOB_MODE=test`.
 - The guide does not contain credentials. No secret values were read, changed, or printed. No Sandbox payment was initiated.
 - Supabase Edge Function secrets must be added by an authorized project administrator in the Development dashboard. This connected tool session does not expose a safe secret-write/readback operation, so secret configuration is still pending the administrator's action.
+
+## Verification update — 2026-12-01 (current checkpoint)
+
+This section supersedes older preview identifiers and older Paymob duplicate-alert descriptions above. Production migration/data-preservation blockers remain open.
+
+### Current code and preview
+
+- Current reviewed branch commit: `86d3e1a4ed902907d72ed8ab44bc6fb836548c17`.
+- Cloudflare Pages Preview for this commit: `https://9713e2fe.khaled-finance.pages.dev`; latest observed deployment stage: `active` (not yet confirmed successful).
+- The immediately preceding commit `4d9cd18dd18d9b2792400f8141993bd0340bc0d1` has successful Cloudflare Preview deployment and successful GitHub build and Commercial v2 checks.
+- For the current commit, migration-safety has completed successfully; frontend/build jobs were still running at the latest status check. Do not describe the current commit as fully CI-green until those jobs finish.
+- The latest documentation correction marks the original unresolved duplicate-charge paragraph as historical and superseded by the later implemented alert and review workflow.
+
+### Current Development Paymob function deployment
+
+- `paymob-webhook`: ACTIVE, version 11, `verify_jwt=false` for provider callbacks; HMAC verification is implemented in the function.
+- `create-paymob-checkout`: ACTIVE, version 15, `verify_jwt=true`.
+- Development callback: `https://buvaukrdvsxvfynwyoku.supabase.co/functions/v1/paymob-webhook`.
+- Paymob Sandbox credentials remain unconfigured. No provider Sandbox round-trip or payment collection has occurred. Keep `PAYMOB_MODE=test`; do not enable live mode.
+- Duplicate callback replay and distinct second-capture alert/review behavior are implemented and have rollback-only Development regression evidence documented above. Refund execution remains manual and requires provider-side verification.
+
+### Work still required before Production
+
+1. Finish current-commit CI and Preview deployment verification.
+2. Complete provider Sandbox checkout/webhook round-trip and negative-case matrix once credentials are configured by the project administrator.
+3. Build and rehearse a Production-specific forward-only migration set against a restorable Production clone; do not replay Development migration history or copy Development financial rows.
+4. Complete the tenant/function authorization review, role-isolation tests, backup restore and rollback rehearsal.
+5. Complete legal, email, support, and customer-onboarding requirements.
+6. Obtain explicit approval before any Production migration, merge, live payment configuration, or Production deployment.
+
+**Release decision remains: NOT APPROVED for Production or live payments.** No Production resources were changed in this checkpoint.

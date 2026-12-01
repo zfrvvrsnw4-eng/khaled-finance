@@ -430,3 +430,10 @@ This update records the latest confirmed Development-only work and supersedes ea
 - No Production changes or live payment/refund operations.
 
 - Paymob replay regression: a new callback event carrying the original captured transaction ID is now classified as `subscription_payment_replayed`, not a duplicate charge; the updated lifecycle suite passes **7/7**.
+
+
+### Paymob callback replay distinction — 2026-12-01
+
+- Repeated callback for the original captured transaction is now distinguished from a second successful capture. Only a different successful transaction ID creates a duplicate-capture alert; neither case extends the subscription twice.
+- Regression test: **3/3 PASS**, rollback-only. Explicit Development SQL assertions now total **145 PASS** (142 prior + 3 latest). This excludes the user's separate acceptance of financial, settlement, closure and archive tests.
+- Latest migration `distinguish_paymob_callback_replay` is applied in Development. Production remains untouched.

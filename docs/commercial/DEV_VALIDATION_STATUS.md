@@ -335,3 +335,12 @@ This update records the latest confirmed Development-only work and supersedes ea
   1. Leaked-password protection disabled — unavailable on the current Supabase Free plan.
   2. `public.admin_activate_subscription(uuid,text,text)` is a SECURITY DEFINER RPC executable by authenticated users. Source inspection confirms it rejects calls unless `auth.uid()` is present and `private.is_platform_owner()` returns true, requires a 5–500 character audit reason, validates the active plan and organization, and writes an audit log. This is an intentionally privileged platform-owner operation, but the Advisor warning remains open and the function must receive a dedicated negative/positive authorization test before public release. It was not modified or made publicly callable by anon.
 - No grants, policies, functions, Auth settings, migrations, or Production resources were changed during this security review.
+
+
+### Platform-owner RPC authorization probe — 2026-12-01
+
+- Development currently contains one `platform_admins` row with role `owner`. The identity and its recovery/ownership process still require owner confirmation before public operations; this count alone does not establish that provisioning is complete.
+- A rollback-only authenticated-role probe produced **2/2 PASS**:
+  - The recorded platform-owner identity passed the role guard and proceeded to the active-organization validation, where the intentionally nonexistent QA organization was rejected.
+  - A synthetic non-owner identity was rejected with `Platform owner permission required`.
+- The probe used a nonexistent organization ID and rolled back. It did not activate or modify any subscription.

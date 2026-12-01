@@ -96,3 +96,14 @@ Post-migration definition checks confirmed all three controls. No live payout wa
 ## Dedicated payout reversal tenant scoping
 
 Migration `scope_dedicated_payout_reversals` was applied to Development. Both the investor settlement payout reversal and the legacy project-owner closure payout reversal now constrain payment and linked transaction row locks/updates to the active organization, in addition to their initial financial-record organization guard. Function-definition checks confirmed the explicit organization predicates. This does not replace the required authenticated test of a reversal attempt using a payment ID from another organization.
+
+
+## Inventory movement and final-close replay hardening
+
+Migration `harden_stock_movement_and_project_close_replay` was applied to Development (version 20261201131652).
+
+- Commercial stock movement retries now take an organization-scoped request lock before lookup. If the request ID exists, the function compares product, warehouse, project, movement type, quantity at the stored 3-decimal precision, inbound unit cost at the stored 2-decimal precision, explicitly supplied movement date, normalized reference, and normalized notes. A changed payload raises a conflict instead of returning the previous movement. The product/warehouse stock lock is also organization-scoped.
+- Final project-close advisory locks now include the organization. Project, final settlement, and prior closure row locks are explicitly constrained to the active organization. A retry against an existing closure must also match normalized notes, settlement, and closing date.
+- Function-definition verification confirmed all expected changes.
+
+No actual stock movement or project close was executed as part of this schema-only migration. Authenticated replay and concurrency tests remain release gates.

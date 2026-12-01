@@ -98,3 +98,22 @@ The owner asked to continue without running additional manual tests. Previously 
 - The automatic migration-safety check for the latest commit passed. Frontend build and Cloudflare deployment were still in progress at the time of this note.
 - No manual tests were run and no Supabase database was modified in this continuation.
 - Production remains untouched; PR #1 remains Draft/unmerged.
+
+
+## Critical migration-history audit update — 2026-12-01
+
+The authoritative exact-version audit supersedes earlier statements that the Development queue contained only 15 pending migrations.
+
+**Development**
+- 188 branch SQL files vs 140 applied migration entries.
+- 93 exact version matches; 95 branch-only files; 47 applied versions missing same-version files in branch.
+- 42 of the 47 applied-only entries have a same-slug branch file with a different version prefix; this is a candidate rename, not proof of identical SQL.
+
+**Production**
+- 63 applied migration entries vs the same 188 branch SQL files.
+- 50 exact version matches; 138 branch-only files; 13 applied Production versions missing same-version files in branch.
+- The 13 Production-only versions cover original real-estate unit/sale/receipt/cost/closure/installment workflows.
+
+**Release gate:** freeze all migration application and migration repair in both environments until exact-version and schema-effect reconciliation is complete. Do not bulk replay the branch directory into either environment. Full evidence and lists: `docs/commercial/DEVELOPMENT_MIGRATION_HISTORY_AUDIT_2026-12-01.md`.
+
+No database writes or manual tests were performed for this audit. Production remains unchanged.

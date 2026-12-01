@@ -321,9 +321,30 @@ This means the migration ledger alone is not sufficient to reconstruct these SQL
 
 ## Latest Development preview verification (2026-12-01)
 
-- Current branch head: `bda1f905b39fd02e889ad43538f903449c3fc8d7`.
+- Current branch head: `e74dc0801a06018b56337a5de5df8d3651b52393`.
 - Cloudflare Pages Preview build and deploy both completed successfully for that exact commit.
-- Preview URL: https://3d37d448.khaled-finance.pages.dev
+- Preview URL: https://098a8630.khaled-finance.pages.dev
 - Branch alias: https://commercial-v2.khaled-finance.pages.dev
 - Preview is configured against Development Supabase project `buvaukrdvsxvfynwyoku`, not Production.
+- GitHub frontend build, general build, migration-safety, and Cloudflare deployment checks completed successfully.
+- Vercel checks remain failed because the GitHub author is not authorized for the connected Vercel team/project; this is an integration-access issue, not a Cloudflare build failure.
 - This is a successful frontend build/deploy signal only; it is not an application acceptance test or Production-readiness approval.
+
+
+## Runtime reconciliation of five same-slug Development migrations (2026-12-01)
+
+Read-only inspection compared five branch files that are not recorded under their branch version numbers with the corresponding applied Development versions and current live runtime state. The comparison used the full current function definitions and effective grants, not slug similarity alone.
+
+| Branch migration file | Applied Development version | Runtime finding |
+|---|---|---|
+| `20261201260000_harden_stock_movement_and_project_close_replay.sql` | `20261201131652` | The live private stock-movement function already has organization-scoped request locking, payload-identical replay checks, and item/warehouse locking. The live automatic project-close function already scopes advisory locks and row locks by organization and compares replay notes. |
+| `20261201270000_harden_edit_transaction_replay_and_payout_guards.sql` | `20261201131917` | The live private edit function already has organization-scoped request replay, replacement-payload comparison, organization-scoped original/replacement transaction lookups and updates, and protection for settlement, project-closure, and owner-capital-closure payouts. |
+| `20261201290100_reactivate_investor_payable_after_payout_reversal.sql` | `20261201151422` | The live private reversal function already reactivates the same inactive investor-profit-payable liability account after a qualifying payout reversal. |
+| `20261201310000_grant_people_update_for_commercial_parties.sql` | `20261201133223` | The authenticated role already has INSERT, SELECT, and UPDATE on `public.people`. |
+| `20261201320000_retire_commercial_inventory_client_access.sql` | `20261201153211` | The authenticated role has no table privileges on the five commercial inventory tables and no EXECUTE on either public or private stock-movement RPC. |
+
+Decision:
+- These five branch files are confirmed as **runtime-effect equivalents already present in Development**, although the live catalog cannot prove byte-for-byte identity with the original historical SQL.
+- Do not apply them merely to repeat the already-present behavior. Keep the branch files and this evidence until the canonical migration-history strategy is approved; do not mark or repair migration versions based only on this runtime comparison.
+- The stock/inventory access state is intentionally retired in Mizan Doc; historical tables and data remain preserved.
+- Inspection was read-only. No database writes, migration repairs, or manual tests were performed.

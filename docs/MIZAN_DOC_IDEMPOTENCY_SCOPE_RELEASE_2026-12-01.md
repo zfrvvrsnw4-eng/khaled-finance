@@ -114,3 +114,15 @@ No actual stock movement or project close was executed as part of this schema-on
 - Migration `harden_edit_transaction_replay_and_payout_guards` applied to Development (version 20261201131917). An edit retry now returns the prior replacement only when the replacement transaction's full business payload and the audit reason match the retry. A changed payload or reason using the same request ID is rejected. Original/replacement transaction reads and updates are explicitly scoped to the active organization. The edit routine also refuses generic editing of transactions linked to the newer owner-capital closure payout ledger, preserving its dedicated reversal path.
 - Migration `scope_unit_sale_cancellation_lock` applied to Development. The cancellation advisory lock now includes the active organization, avoiding unnecessary cross-tenant lock contention.
 - Definition checks confirmed the edit payload/reason comparisons, dedicated payout guard, and organization-scoped updates.
+
+
+## Authenticated rollback-only integration tests (Development)
+
+Executed using the real `authenticated` database role and organization membership claims. All generated test transactions, journal entries, audit rows, and temporary accounts were rolled back and verified absent afterward.
+
+1. **Transaction post/replay/payload mismatch:** posted a test transfer through the public RPC, repeated the exact same request ID and payload, and confirmed the retry returned the same transaction ID. Reusing that request ID with a different amount was rejected.
+2. **Cross-organization request ID reuse:** in one transaction, organization A successfully posted and replayed a transfer; then organization B (using its own owner membership) created temporary bank/project-funds accounts and successfully posted a different transfer using the exact same request UUID. This proves the composite organization/request uniqueness and active-organization lookup allow independent use across tenants.
+3. **Transaction edit/replay/payload mismatch:** created a temporary transfer, edited it through the public RPC, repeated the exact edit request and confirmed the same replacement ID was returned. Reusing the edit request ID with a different amount was rejected.
+4. Post-rollback checks returned zero persisted test transactions, zero test accounts, and zero test audit rows.
+
+These tests cover authenticated RPC execution, exact replay, changed-payload rejection, and cross-tenant request-ID reuse for transaction posting/editing. They do not yet cover simultaneous concurrent requests, inventory movements, payouts, settlement approval, project close, or reversal of a real existing payout.

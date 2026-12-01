@@ -89,3 +89,12 @@ No blanket schema privileges or RLS policies were changed.
 - Keep Production migration planning separate: Production schema and tenant architecture differ materially from Development.
 
 No Production DDL/DML, Production deployment, or custom-domain change was performed.
+
+## 2026-12-01 — Private helper privilege minimization
+- Confirmed `private` is not in Data API Exposed schemas (user checked Dashboard).
+- Dependency review found public SECURITY INVOKER RPC wrappers call private SECURITY DEFINER entrypoints, so blanket EXECUTE revocation would break live RPCs.
+- Added and applied Development migration `20261201162144_revoke_unneeded_private_helper_execute`.
+- Revoked authenticated EXECUTE on 11 private helpers that are not direct public RPC entrypoints, policy expressions, or public view dependencies: trigger organization assignment helper; current organization / membership / email resolvers; membership and financial-role helpers; platform admin/owner predicates; and current-organization requirement helper.
+- Kept private schema USAGE and required EXECUTE on public-wrapper entrypoints. The migration contains assertions that critical transaction, unit receipt, and project closeout entrypoints remain executable.
+- Post-migration catalog check: 59 private SECURITY DEFINER functions total; authenticated can execute 39; anon can execute 0. The 11 targeted helpers no longer grant authenticated direct EXECUTE.
+- Scope: Development only. No Production changes.

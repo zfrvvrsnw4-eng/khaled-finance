@@ -315,6 +315,25 @@ export default function CommercialPortal() {
     finally { setBusy(false); }
   }
 
+  async function resendInvitation(invitationId: string) {
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data: delivery, error: deliveryError } = await supabase.functions.invoke("send-organization-invitation", {
+        body: { invitationId },
+      });
+      if (deliveryError || !delivery?.sent) {
+        const message = delivery?.error || deliveryError?.message || "تعذر إرسال البريد حاليًا.";
+        throw new Error(message);
+      }
+      setNotice("تمت إعادة إرسال الدعوة إلى البريد المسجل بنجاح.");
+    } catch (e: any) {
+      setError(friendlyError(e.message || "تعذرت إعادة إرسال الدعوة."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function acceptInvitation(invitationId: string) {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
@@ -703,7 +722,7 @@ export default function CommercialPortal() {
                 {member?.role === "organization_owner" && <button className="kf-ghost kf-open-org" type="button" onClick={()=>openBilling(org)}>إدارة الاشتراك والباقات</button>}
                 {member?.role === "organization_owner" && <form className="kf-invite-form" onSubmit={(event)=>createInvitation(event,org.id)}><b>إضافة عضو للفريق</b><input type="email" value={inviteEmail} onChange={event=>setInviteEmail(event.target.value)} required placeholder="البريد الإلكتروني للعضو"/><select value={inviteRole} onChange={event=>setInviteRole(event.target.value as "accountant"|"operator"|"viewer")}><option value="accountant">محاسب</option><option value="operator">مشغّل</option><option value="viewer">مشاهد</option></select><button className="kf-primary" disabled={busy}>{busy ? "جارٍ إنشاء الدعوة…" : "إنشاء دعوة"}</button></form>}
               </article>;})}</div>
-              {invitations.length > 0 && <div className="kf-invitation-panel"><h3>الدعوات المعلقة</h3>{invitations.map(inv => <article className="kf-invitation-row" key={inv.id}><span><b>{inv.invite_email}</b><small>{roleLabels[inv.role] || inv.role} · تنتهي {dateLabel(inv.expires_at)}</small></span>{memberships.some(m=>m.organization_id===inv.organization_id && m.role==="organization_owner") && <button className="kf-ghost" type="button" onClick={()=>revokeInvitation(inv.id)} disabled={busy}>إلغاء</button>}{inv.invite_email.toLowerCase()===session.user.email?.toLowerCase() && <button className="kf-primary kf-invite-action" type="button" onClick={()=>acceptInvitation(inv.id)} disabled={busy}>قبول الدعوة</button>}</article>)}</div>}
+              {invitations.length > 0 && <div className="kf-invitation-panel"><h3>الدعوات المعلقة</h3>{invitations.map(inv => <article className="kf-invitation-row" key={inv.id}><span><b>{inv.invite_email}</b><small>{roleLabels[inv.role] || inv.role} · تنتهي {dateLabel(inv.expires_at)}</small></span>{memberships.some(m=>m.organization_id===inv.organization_id && m.role==="organization_owner") && <><button className="kf-ghost" type="button" onClick={()=>resendInvitation(inv.id)} disabled={busy}>إعادة إرسال</button><button className="kf-ghost" type="button" onClick={()=>revokeInvitation(inv.id)} disabled={busy}>إلغاء</button></>}{inv.invite_email.toLowerCase()===session.user.email?.toLowerCase() && <button className="kf-primary kf-invite-action" type="button" onClick={()=>acceptInvitation(inv.id)} disabled={busy}>قبول الدعوة</button>}</article>)}</div>}
               {organizations.length === 0 && <p className="kf-muted">لا توجد مؤسسة متاحة لهذا الحساب حاليًا.</p>}
             </>
           )}

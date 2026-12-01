@@ -439,3 +439,6 @@ This update records the latest confirmed Development-only work and supersedes ea
 - Latest migration `distinguish_paymob_callback_replay` is applied in Development. Production remains untouched.
 
 - Additional independent replay-vs-capture regression: `supabase/tests/paymob_callback_replay_vs_duplicate_charge_manual.sql` passed **3/3** in a rollback-only Development run.
+
+
+- Paymob duplicate-alert workflow guardrail regression: **4/4 PASS** (invalid transition, too-short note, premature refund confirmation, over-refund amount). Explicit Development SQL assertions now total **149 PASS** (145 prior + 4 latest). All latest test fixtures rolled back; no real customer or payment records changed.

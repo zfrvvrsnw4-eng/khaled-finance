@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Keep unit-sale cancellation serialization inside the active tenant namespace.
 DO $migration$
 DECLARE v_oid oid; v_definition text; v_old text; v_new text;
@@ -14,3 +16,5 @@ BEGIN
   EXECUTE v_definition;
 END
 $migration$;
+
+COMMIT;

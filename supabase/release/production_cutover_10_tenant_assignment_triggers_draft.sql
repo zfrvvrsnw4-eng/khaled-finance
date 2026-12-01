@@ -46,7 +46,7 @@ declare
 begin
   if to_regprocedure('private.financial_record_organization_id(text,uuid)') is null
      or to_regprocedure('private.current_organization_id()') is null
-     or to_regprocedure('public.has_org_role(uuid,text[])') is null then
+     or to_regprocedure('private.has_financial_role(uuid,text[])') is null then
     raise exception 'Phase 10 aborted: tenant authorization helpers missing';
   end if;
 
@@ -222,7 +222,7 @@ begin
   if v_org_id is null then
     raise exception 'An active organization context is required' using errcode='42501';
   end if;
-  if not private.has_org_role(v_org_id,array['organization_owner','accountant','operator']) then
+  if not private.has_financial_role(v_org_id,array['organization_owner','accountant','operator']) then
     raise exception 'Active organization write permission required' using errcode='42501';
   end if;
 

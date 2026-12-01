@@ -516,3 +516,14 @@ Fresh comparison of the `commercial-v2` migration directory with both live Supab
 2. Do not apply the 95 files in bulk; many pre-baseline files may overlap with snapshot-era schema, but this must be demonstrated file-by-file.
 3. Do not mark the 13 Production versions as repaired or apply any branch migrations to Production.
 4. A Production cutover remains blocked on source/backup recovery, tenant ownership mapping, and a Production-specific forward-only migration plan.
+
+
+## Additional Development SECURITY DEFINER and foreign-key index review (2026-12-01)
+
+Read-only catalog review of Development project `buvaukrdvsxvfynwyoku`:
+
+- Every currently installed SECURITY DEFINER routine in `public` and `private` has an explicit function-level `search_path` setting. The review included trigger functions, transaction posting/edit/cancel/reversal, settlement, real-estate, organization, subscription, and Paymob routines.
+- `anon` and `authenticated` do not have CREATE on either `public` or `private`; neither role has USAGE on `private`. Authenticated has USAGE on `public` and `private` only as previously recorded? Correction: catalog shows authenticated has USAGE on `private`, while anon does not. This is required for policies/helpers that reference private routines; it is not CREATE permission.
+- No foreign-key constraint in the Development public schema was found without a matching valid/ready leading index on its referencing columns.
+- These checks do not prove every function's authorization logic correct, and a fixed search_path alone does not replace organization-scoped authorization. Production remains materially different and has the previously documented global-role/tenant-isolation blockers.
+- No schema, grants, rows, or migrations were changed.

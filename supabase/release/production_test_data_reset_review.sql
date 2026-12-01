@@ -70,6 +70,7 @@ $guard$;
 -- so internal foreign keys are respected without CASCADE.
 truncate table
   public.journal_lines,
+  public.journal_entries,
   public.settlement_allocations,
   public.settlement_payments,
   public.settlement_agreement_snapshots,

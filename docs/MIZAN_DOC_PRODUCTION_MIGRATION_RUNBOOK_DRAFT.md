@@ -100,10 +100,10 @@ Only after every rehearsal stage passes:
 ## Current status
 - User-confirmed manual owner/accountant/operator tests: passed; user also confirmed desktop/mobile UI review has no reported issues.
 - Development RLS coverage: all 50 public base tables; 45 tenant-scoped and five global.
-- Development Data API boundary: user confirmed `private` is not in Exposed schemas. Authenticated has USAGE and EXECUTE on 39 of 59 private SECURITY DEFINER functions after Development migration `20261201162144_revoke_unneeded_private_helper_execute`; 11 unwrapped internal helpers no longer grant direct EXECUTE. Public SECURITY INVOKER wrappers retain the entrypoint grants they require. `anon` has no USAGE or executable private SECURITY DEFINER routines. No blanket revoke performed.
+- Development Data API boundary: user confirmed `private` is not in Exposed schemas. Authenticated has USAGE and EXECUTE on 47 of 59 private SECURITY DEFINER functions after migrations `20261201162144_revoke_unneeded_private_helper_execute` and `20261201162511_restore_private_helpers_used_by_rls_policies`. Eight helpers were restored because public RLS policies call them directly; three helpers with no public RPC, policy, or view dependency remain revoked. Public SECURITY INVOKER wrappers retain their entrypoint grants. `anon` has no USAGE or executable private SECURITY DEFINER routines. No blanket revoke performed.
 - Production RLS coverage: all 28 public base tables; none is tenant-scoped yet.
 - Production RLS policy review: 57/58 policies still rely on the legacy global role helper.
-- Latest Development migration history ends at `20261201162144`; Production ends at `20261123125500`.
+- Latest Development migration history ends at `20261201162511`; Production ends at `20261123125500`.
 - Performance and health issue scans: no warnings in either environment.
 - Security: Development warning is leaked-password protection disabled. Production additionally has 14 authenticated-callable SECURITY DEFINER functions and the same leaked-password warning.
 - Production remains unchanged. This runbook is not an executable migration.

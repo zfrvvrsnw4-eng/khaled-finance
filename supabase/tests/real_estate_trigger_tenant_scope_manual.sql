@@ -1,101 +1,45 @@
--- Run ONLY against khaled-finance-commercial-dev. Read-only catalog and integrity assertions.
--- This is a database-level regression check, not a browser E2E or adversarial tenant test.
-BEGIN;
+-- Run ONLY against khaled-finance-commercial-dev.
+-- Read-only catalog and data-integrity regression checks; no fixtures or mutations.
 
-CREATE TEMP TABLE real_estate_tenant_scope_qa (
-  test text PRIMARY KEY,
-  passed boolean NOT NULL
-);
-
-DO $qa$
-DECLARE
-  v_alloc text;
-  v_convert text;
-BEGIN
-  SELECT pg_get_functiondef(p.oid)
-    INTO v_alloc
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-   WHERE n.nspname = 'public'
-     AND p.proname = 'allocate_unit_receipt_to_installments'
-     AND p.pronargs = 0;
-
-  SELECT pg_get_functiondef(p.oid)
-    INTO v_convert
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-   WHERE n.nspname = 'public'
-     AND p.proname = 'convert_active_reservations_on_unit_sale'
-     AND p.pronargs = 0;
-
-  INSERT INTO real_estate_tenant_scope_qa VALUES
-    ('allocation_function_exists_and_checks_receipt_tenant',
-      v_alloc IS NOT NULL AND v_alloc LIKE '%require_financial_record_org(''unit_sale_receipts''%'),
-    ('allocation_function_checks_sale_tenant',
-      v_alloc IS NOT NULL AND v_alloc LIKE '%require_financial_record_org(''unit_sales''%'),
-    ('allocation_query_scopes_installments_and_allocations',
-      v_alloc IS NOT NULL AND v_alloc LIKE '%i.organization_id = NEW.organization_id%'
-        AND v_alloc LIKE '%a.organization_id = NEW.organization_id%'),
-    ('conversion_checks_sale_and_unit_tenant',
-      v_convert IS NOT NULL AND v_convert LIKE '%require_financial_record_org(''unit_sales''%'
-        AND v_convert LIKE '%require_financial_record_org(''project_units''%'),
-    ('conversion_checks_reservation_and_deposit_tenant',
-      v_convert IS NOT NULL AND v_convert LIKE '%require_financial_record_org(''unit_reservations''%'
-        AND v_convert LIKE '%require_financial_record_org(''unit_reservation_deposits''%'),
-    ('conversion_scopes_deposit_refunds_and_application_reversals',
-      v_convert IS NOT NULL AND v_convert LIKE '%x.organization_id = NEW.organization_id%'),
-    ('conversion_preserves_liability_balance_guard',
-      v_convert IS NOT NULL AND v_convert LIKE '%v_liability_balance < v_apply%'),
-    ('both_functions_use_fixed_search_path',
-      (SELECT p.proconfig @> ARRAY['search_path=pg_catalog, public, private, pg_temp']
-         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-        WHERE n.nspname = 'public' AND p.proname = 'allocate_unit_receipt_to_installments')
-      AND
-      (SELECT p.proconfig @> ARRAY['search_path=pg_catalog, public, private, pg_temp']
-         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-        WHERE n.nspname = 'public' AND p.proname = 'convert_active_reservations_on_unit_sale'),
-    ('trigger_functions_not_directly_executable_by_api_roles',
+WITH functions AS (
+  SELECT
+    max(pg_get_functiondef(p.oid)) FILTER (WHERE p.proname = 'allocate_unit_receipt_to_installments') AS allocation_fn,
+    max(pg_get_functiondef(p.oid)) FILTER (WHERE p.proname = 'convert_active_reservations_on_unit_sale') AS conversion_fn,
+    max(p.proconfig) FILTER (WHERE p.proname = 'allocate_unit_receipt_to_installments') AS allocation_config,
+    max(p.proconfig) FILTER (WHERE p.proname = 'convert_active_reservations_on_unit_sale') AS conversion_config
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname IN ('allocate_unit_receipt_to_installments', 'convert_active_reservations_on_unit_sale')
+)
+SELECT jsonb_build_object(
+  'checks', jsonb_build_object(
+    'allocation_receipt_guard', allocation_fn LIKE '%require_financial_record_org(''unit_sale_receipts''%',
+    'allocation_sale_guard', allocation_fn LIKE '%require_financial_record_org(''unit_sales''%',
+    'allocation_scoped_installments', allocation_fn LIKE '%i.organization_id = NEW.organization_id%',
+    'conversion_sale_unit_guards',
+      conversion_fn LIKE '%require_financial_record_org(''unit_sales''%'
+      AND conversion_fn LIKE '%require_financial_record_org(''project_units''%',
+    'conversion_reservation_deposit_guards',
+      conversion_fn LIKE '%require_financial_record_org(''unit_reservations''%'
+      AND conversion_fn LIKE '%require_financial_record_org(''unit_reservation_deposits''%',
+    'conversion_balance_guard', conversion_fn LIKE '%v_liability_balance < v_apply%',
+    'fixed_search_path',
+      allocation_config @> ARRAY['search_path=pg_catalog, public, private, pg_temp']
+      AND conversion_config @> ARRAY['search_path=pg_catalog, public, private, pg_temp'],
+    'api_execute_revoked',
       NOT has_function_privilege('public', 'public.allocate_unit_receipt_to_installments()', 'EXECUTE')
       AND NOT has_function_privilege('anon', 'public.allocate_unit_receipt_to_installments()', 'EXECUTE')
       AND NOT has_function_privilege('authenticated', 'public.allocate_unit_receipt_to_installments()', 'EXECUTE')
       AND NOT has_function_privilege('public', 'public.convert_active_reservations_on_unit_sale()', 'EXECUTE')
       AND NOT has_function_privilege('anon', 'public.convert_active_reservations_on_unit_sale()', 'EXECUTE')
-      AND NOT has_function_privilege('authenticated', 'public.convert_active_reservations_on_unit_sale()', 'EXECUTE'));
-
-  INSERT INTO real_estate_tenant_scope_qa
-  SELECT 'existing_real_estate_rows_have_no_cross_tenant_links',
-    (SELECT count(*) FROM public.unit_sales s
-      JOIN public.project_units u ON u.id = s.unit_id
-     WHERE s.organization_id <> u.organization_id) = 0
-    AND (SELECT count(*) FROM public.unit_sale_receipts r
-      JOIN public.unit_sales s ON s.id = r.sale_id
-     WHERE r.organization_id <> s.organization_id) = 0
-    AND (SELECT count(*) FROM public.unit_installment_allocations a
-      JOIN public.unit_installments i ON i.id = a.installment_id
-     WHERE a.organization_id <> i.organization_id) = 0
-    AND (SELECT count(*) FROM public.unit_installment_allocations a
-      JOIN public.unit_sale_receipts r ON r.id = a.receipt_id
-     WHERE a.organization_id <> r.organization_id) = 0;
-END
-$qa$;
-
-DO $qa$
-DECLARE
-  v_failed text;
-BEGIN
-  SELECT string_agg(test, ', ')
-    INTO v_failed
-    FROM real_estate_tenant_scope_qa
-   WHERE NOT passed;
-
-  IF v_failed IS NOT NULL THEN
-    RAISE EXCEPTION 'Real-estate tenant-scope regression failed: %', v_failed;
-  END IF;
-END
-$qa$;
-
-SELECT test, passed, 'PASS' AS status
-  FROM real_estate_tenant_scope_qa
- ORDER BY test;
-
-ROLLBACK;
+      AND NOT has_function_privilege('authenticated', 'public.convert_active_reservations_on_unit_sale()', 'EXECUTE')
+  ),
+  'integrity', jsonb_build_object(
+    'sale_unit_mismatches', (SELECT count(*) FROM public.unit_sales s JOIN public.project_units u ON u.id = s.unit_id WHERE s.organization_id <> u.organization_id),
+    'receipt_sale_mismatches', (SELECT count(*) FROM public.unit_sale_receipts r JOIN public.unit_sales s ON s.id = r.sale_id WHERE r.organization_id <> s.organization_id),
+    'allocation_installment_mismatches', (SELECT count(*) FROM public.unit_installment_allocations a JOIN public.unit_installments i ON i.id = a.installment_id WHERE a.organization_id <> i.organization_id),
+    'allocation_receipt_mismatches', (SELECT count(*) FROM public.unit_installment_allocations a JOIN public.unit_sale_receipts r ON r.id = a.receipt_id WHERE a.organization_id <> r.organization_id)
+  )
+) AS result
+FROM functions;

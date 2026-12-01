@@ -3350,6 +3350,35 @@ export type Database = {
         Args: { p_note: string; p_organization_id: string; p_plan_code: string }
         Returns: string
       }
+      admin_list_paymob_duplicate_charge_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          alert_id: string
+          organization_id: string
+          organization_name: string
+          payment_order_id: string
+          original_transaction_id: string | null
+          duplicate_transaction_id: string
+          provider_event_id: string
+          amount_minor: number
+          currency: string
+          status: string
+          detected_at: string
+          resolved_at: string | null
+          resolution_note: string | null
+          provider_refund_transaction_id: string | null
+          refund_amount_minor: number | null
+          refund_confirmed_at: string | null
+        }[]
+      }
+      admin_review_paymob_duplicate_charge_alert: {
+        Args: { p_alert_id: string; p_status: string; p_note: string }
+        Returns: string
+      }
+      admin_confirm_paymob_duplicate_refund: {
+        Args: { p_alert_id: string; p_refund_transaction_id: string; p_refund_amount_minor: number; p_note: string }
+        Returns: string
+      }
       create_unit_installment_schedule: {
         Args: {
           p_first_due_date: string

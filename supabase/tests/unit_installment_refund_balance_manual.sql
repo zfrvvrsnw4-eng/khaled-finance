@@ -11,9 +11,15 @@ begin
     into v_org, v_user
   from public.organization_members m
   join public.organizations o on o.id = m.organization_id
+  join public.subscriptions s on s.organization_id = m.organization_id
+  join public.subscription_plans p on p.id = s.plan_id
   where m.role = 'organization_owner'
     and m.status = 'active'
     and o.status = 'active'
+    and s.status in ('active','trialing')
+    and s.current_period_end > now()
+    and p.active = true
+    and coalesce((p.features->>'real_estate')::boolean, false)
   order by m.created_at
   limit 1;
 

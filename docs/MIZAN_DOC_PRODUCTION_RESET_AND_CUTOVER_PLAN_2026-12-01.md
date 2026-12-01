@@ -42,6 +42,7 @@ Implementation drafts now committed on `commercial-v2`:
 - `supabase/release/production_cutover_04_new_tenant_tables_draft.sql` — creates the 14 additional tenant tables based on the Development catalog.
 - `supabase/release/production_cutover_05_new_table_indexes_draft.sql` — reproduces the required indexes, partial uniqueness, and idempotency constraints.
 - `supabase/release/production_cutover_06_new_table_rls_and_grants_draft.sql` — adds tenant context helpers, RLS policies, and least-privilege grants for those 14 tables.
+- `supabase/release/production_cutover_07_postflight_readonly.sql` — read-only postflight checks for tenant coverage, RLS, identity mapping, cross-tenant FK coverage, ledger integrity, SECURITY DEFINER grants, and remaining legacy rows.
 - `supabase/release/production_test_data_reset_review.sql` — reviewed reset draft, updated to restart the standalone journal-entry number sequence explicitly.
 
 The Production Auth identity mapping was checked read-only:
@@ -88,6 +89,7 @@ Abort the cutover if:
 - Phase 04 14 new tenant tables draft committed: **yes**.
 - Phase 05 new-table indexes draft committed: **yes**.
 - Phase 06 new-table RLS/grants draft committed: **yes**.
+- Phase 07 read-only postflight script committed: **yes**.
 - Reset executed on Production: **no**.
 - Production DDL/migrations executed: **no**.
 - Backup restore rehearsal: **not yet verified**.

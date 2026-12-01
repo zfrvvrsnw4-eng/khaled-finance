@@ -17,10 +17,6 @@ begin
      or to_regclass('public.unit_sale_cancellations') is null
      or to_regclass('public.unit_reservation_deposit_application_reversals') is null
      or to_regclass('public.unit_sale_reservation_links') is null
-     or to_regclass('public.commercial_product_categories') is null
-     or to_regclass('public.commercial_products') is null
-     or to_regclass('public.commercial_warehouses') is null
-     or to_regclass('public.commercial_stock_movements') is null
      or to_regclass('public.subscription_payment_orders') is null
      or to_regclass('public.paymob_duplicate_charge_alerts') is null then
     raise exception 'Phase 05 aborted: Phase 04 table missing';
@@ -65,27 +61,7 @@ create index unit_reservation_deposit_app_reversal_org_journal_idx on public.uni
 create index unit_sale_reservation_links_org_reservation_idx on public.unit_sale_reservation_links(organization_id,reservation_id);
 create index unit_sale_reservation_links_org_sale_idx on public.unit_sale_reservation_links(organization_id,sale_id);
 
-create unique index commercial_product_categories_name_uq on public.commercial_product_categories(
-  organization_id,lower(name),coalesce(parent_id,'00000000-0000-0000-0000-000000000000'::uuid)
-);
-create index commercial_product_categories_parent_org_idx on public.commercial_product_categories(organization_id,parent_id);
 
-create unique index commercial_products_barcode_uq on public.commercial_products(organization_id,barcode)
-  where barcode is not null and length(trim(barcode))>0;
-create index commercial_products_category_org_idx on public.commercial_products(organization_id,category_id);
-create index commercial_products_org_name_idx on public.commercial_products(organization_id,product_name);
-create unique index commercial_products_sku_uq on public.commercial_products(organization_id,lower(sku))
-  where sku is not null and length(trim(sku))>0;
-
-create unique index commercial_warehouses_name_uq on public.commercial_warehouses(
-  organization_id,coalesce(project_id,'00000000-0000-0000-0000-000000000000'::uuid),lower(warehouse_name)
-);
-create index commercial_warehouses_project_idx on public.commercial_warehouses(organization_id,project_id,is_active);
-
-create index commercial_stock_movements_created_by_idx on public.commercial_stock_movements(created_by);
-create index commercial_stock_movements_lookup_idx on public.commercial_stock_movements(organization_id,product_id,warehouse_id,movement_date,created_at);
-create index commercial_stock_movements_project_org_idx on public.commercial_stock_movements(organization_id,project_id);
-create index commercial_stock_movements_warehouse_org_idx on public.commercial_stock_movements(organization_id,warehouse_id);
 
 create index subscription_payment_orders_created_by_idx on public.subscription_payment_orders(created_by);
 create unique index subscription_payment_orders_one_pending_per_org_idx on public.subscription_payment_orders(organization_id)

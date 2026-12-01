@@ -12,6 +12,13 @@ Status: Planning only. No Production changes authorized or executed.
 - Do not grant platform_admin.
 - No live Paymob, domain attachment, or Production release promotion until separate approval.
 
+## Verified migration-history divergence
+- Production migration history currently contains 57 entries and ends at `20261123125500_create_unit_customer_statement_views`.
+- Development migration history currently extends through `20261201160124_restrict_direct_financial_org_lookup` and includes the tenant-control-plane baseline, tenant-scoped financial schema, owner-capital ledger, automated project closure, subscription/billing controls, Paymob duplicate-charge safeguards, and idempotency hardening.
+- Production has its own real-estate schema history (`2026112300...`) that is not represented as an identical migration sequence in Development; Development instead introduced a captured legacy baseline and then tenant-scoped changes. Migration version numbers alone therefore cannot prove equivalent schema state.
+- Production has 33 observed public relations including views; Development has 55. Production has no `organization_id` column in any of its observed public relations; Development has 45 tenant-scoped public base tables. The remaining global tables/views need explicit classification.
+- Production currently has 58 public RLS policies; 57 rely on the legacy global `current_user_role()` helper. Production trigger inventory includes the three high-risk functions listed in Stage 4, including two SECURITY DEFINER triggers for receipt allocation and reservation conversion.
+
 ## Stage 0 — Freeze and capture
 1. Record current Production schema/migration version, table counts, function signatures, trigger definitions, grants, policies, views, indexes, and constraints.
 2. Obtain a provider-supported Production backup/PITR restore point and verify restore instructions.
@@ -19,7 +26,7 @@ Status: Planning only. No Production changes authorized or executed.
 4. Record row counts and accounting control totals before any rehearsal migration: cash/bank balances, investor capital, project funds, posted journal debits/credits, open settlements, active reservations, contract totals, receipts, refunds, and installment balances.
 
 ## Stage 1 — Schema reconciliation
-Production currently has 28 public base tables, all with RLS enabled and none with organization_id. Development has 50 public base tables, all with RLS enabled; 45 are tenant-scoped and five are global: organizations, platform_admins, platform_audit_logs, subscription_plans, user_profiles.
+Latest live catalog comparison: Production has 28 public base tables (plus public views), all 28 with RLS enabled, and none of its 33 observed public relations exposes an `organization_id` column. Development has 50 public base tables (plus public views), all 50 with RLS enabled; 45 base tables are tenant-scoped and five are global: organizations, platform_admins, platform_audit_logs, subscription_plans, user_profiles. Development also has tenant-scoped support tables and new finance/owner-capital structures that do not exist in Production. These are materially different schemas, not a simple missing-migration tail.
 1. Compare all 28 Production tables to Development table-by-table and column-by-column.
 2. Identify missing Development tables and columns, but add only the structures required by approved product scope.
 3. Add organizations and organization_members in the rehearsal copy.
@@ -36,7 +43,7 @@ Production currently has 28 public base tables, all with RLS enabled and none wi
 5. Confirm every exposed table has RLS and correct grants.
 6. Verify views use security_invoker where appropriate.
 7. Keep privileged implementation functions in a non-exposed schema with strict search_path and explicit auth/organization checks.
-8. Additional Development finding: authenticated has USAGE on the `private` schema and catalog privileges show it can EXECUTE 51 SECURITY DEFINER functions there. This is safe from Data API RPC exposure only while `private` is not in the project's Exposed schemas. Verify the Supabase Dashboard API settings before relying on this boundary. Do not blindly revoke USAGE/EXECUTE: public SECURITY INVOKER wrappers currently call private implementations and would fail if their required privileges are removed. Supabase documents that a private schema is not accessible over the API by default: https://supabase.com/docs/guides/api/using-custom-schemas.
+8. Additional Development finding: the product owner confirmed `private` is NOT listed in Data API Exposed schemas. Catalog privileges show `authenticated` has USAGE on `private` and EXECUTE on 50 of its 59 SECURITY DEFINER functions; `anon` has no USAGE and no executable routines. This is an internal database privilege surface, not a PostgREST RPC surface while `private` remains unexposed. Public SECURITY INVOKER wrappers call private implementations and require the caller's EXECUTE privilege, so blanket revocation would break app RPCs. Preserve only the necessary internal grants after dependency mapping; do not blindly revoke USAGE/EXECUTE. Supabase documents custom schema API exposure here: https://supabase.com/docs/guides/api/using-custom-schemas.
 
 ## Stage 3 — Financial RPC migration
 Development contains private-schema tenant-aware implementations for these 13 business RPCs, with tenant guards in their bodies:
@@ -91,11 +98,12 @@ Only after every rehearsal stage passes:
 5. Keep Paymob disabled until successful real end-to-end merchant test; connect mizandoc.site only after Production security sign-off.
 
 ## Current status
-- User-confirmed manual owner/accountant/operator tests: passed.
+- User-confirmed manual owner/accountant/operator tests: passed; user also confirmed desktop/mobile UI review has no reported issues.
 - Development RLS coverage: all 50 public base tables; 45 tenant-scoped and five global.
-- Development private-schema API boundary still needs explicit verification: authenticated currently has USAGE and EXECUTE on 51 private SECURITY DEFINER functions.
-- Production RLS coverage: all 28 public base tables.
+- Development Data API boundary: user confirmed `private` is not in Exposed schemas. Authenticated has USAGE and EXECUTE on 50 of 59 private SECURITY DEFINER functions; public SECURITY INVOKER wrappers require selected grants. No blanket revoke performed.
+- Production RLS coverage: all 28 public base tables; none is tenant-scoped yet.
 - Production RLS policy review: 57/58 policies still rely on the legacy global role helper.
+- Latest Development migration history ends at `20261201160124`; Production ends at `20261123125500`.
 - Performance and health issue scans: no warnings in either environment.
 - Security: Development warning is leaked-password protection disabled. Production additionally has 14 authenticated-callable SECURITY DEFINER functions and the same leaked-password warning.
 - Production remains unchanged. This runbook is not an executable migration.

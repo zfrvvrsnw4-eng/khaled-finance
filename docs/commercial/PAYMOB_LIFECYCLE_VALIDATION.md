@@ -77,3 +77,5 @@ No Production data, schema, payment configuration, or deployment was changed.
 - A distinct successful transaction ID against an already-paid order is logged as `duplicate_charge_detected` and creates a platform-owner alert. It does not extend the subscription or overwrite the original transaction reference.
 - Rollback-only Development regression: **3/3 PASS** — original transaction replay classification; distinct second capture alert with unchanged subscription period; and retention of both provider events.
 - Repeatable test: `supabase/tests/paymob_callback_replay_vs_duplicate_charge_manual.sql`.
+
+- Additional independent regression `supabase/tests/paymob_callback_replay_vs_duplicate_charge_manual.sql`: **3/3 PASS** for original-transaction replay classification, second distinct capture alert/no extension, and retention of both provider events.

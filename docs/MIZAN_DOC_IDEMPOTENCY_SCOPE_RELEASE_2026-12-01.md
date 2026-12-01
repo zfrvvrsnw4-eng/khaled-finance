@@ -192,3 +192,10 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 
 - Applied Development migration `grant_people_update_for_commercial_parties` (20261201150000) to grant UPDATE while retaining the existing tenant and role RLS policy.
 - Authenticated rollback-only test created a temporary customer, read it inside its organization, and successfully deactivated it. The transaction was rolled back.
+
+
+## Additional inventory valuation and negative-stock tests
+
+- In a rollback-only authenticated test, created an opening stock movement of 10 units at EGP 25, then recorded a sale of 4 units while deliberately passing an incorrect unit cost. The system valued the outgoing movement at the moving average EGP 25, leaving 6 units, stock value EGP 150, and average cost EGP 25.
+- Attempted to sell 7 units when only 6 remained; the RPC rejected the movement with the expected insufficient-stock guard.
+- No test inventory rows persisted after rollback.

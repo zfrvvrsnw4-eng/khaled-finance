@@ -419,3 +419,20 @@ The 8-argument legacy `record_and_post_transaction` overload and internal postin
 - Both Commercial v2 check runs observed for that commit passed, including migration-safety and frontend build/dependency audit.
 - The corresponding Cloudflare Preview deployment was still reporting `active` at the last status poll; do not treat it as successful until Cloudflare reports `success`.
 - Production remains unchanged. These timestamp renames are source-control hygiene only; no migration was applied to either Supabase project.
+
+
+## Latest Development security and billing runtime check — 2026-12-01
+
+Read-only checks on Supabase Development project `buvaukrdvsxvfynwyoku`:
+
+- Security Advisor: one warning only — leaked-password protection is disabled. No other Security Advisor findings were returned.
+- Health Advisor: zero lints.
+- Edge Function `create-paymob-checkout`: ACTIVE, version 15, JWT verification enabled.
+- Edge Function `paymob-webhook`: ACTIVE, version 11, JWT verification disabled as required for provider callbacks; the handler must continue enforcing HMAC verification and event validation.
+- These deployment/version facts do not prove that Paymob test secrets are configured or that a real Sandbox round-trip succeeded. The Sandbox test remains an open launch gate until a test checkout and signed callback are observed.
+- No Supabase schema changes or financial data changes were made during this check.
+- Leaked-password protection is an account-plan limitation on the current Free plan; keep it as a documented residual security warning and compensate with strong password policy, verified email, and rate limiting where configured. Do not claim the warning is resolved.
+
+### Production migration parity remains a hard blocker
+
+Development has 119 recorded migrations while Production has 63. The Development chain includes the commercial control-plane, organization context, tenant-scoped financial RLS/RPC, invitations, subscription entitlement, owner-capital, and Paymob lifecycle work. Production has not received those changes. Do not replay the Development chain wholesale; build a separately reviewed forward-only Production migration set and rehearse it on a restorable clone.

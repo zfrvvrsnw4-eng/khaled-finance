@@ -12,6 +12,7 @@ declare
   v_failed jsonb;
   v_success jsonb;
   v_duplicate jsonb;
+  v_replay jsonb;
   v_second_success jsonb;
   v_period_end timestamptz;
   v_order_status text;
@@ -56,6 +57,20 @@ begin
   if v_duplicate->>'duplicate' <> 'true' then raise exception 'FAIL: same event is not idempotent'; end if;
   insert into qa_paymob_assertions values ('Repeated callback is idempotent','PASS');
 
+  v_replay := public.process_paymob_subscription_payment(
+    v_order, 'qa-replay-' || v_order, 'qa-paymob-order-' || v_order::text,
+    'qa-tx-first-' || v_order, 99900, 'EGP', true, repeat('d',64)
+  );
+  if v_replay->>'duplicate' <> 'true' or v_replay->>'duplicate_charge' <> 'false' then
+    raise exception 'FAIL: replayed original transaction was classified as a second capture';
+  end if;
+  select event_type into v_event_type from public.billing_events
+  where provider='paymob' and provider_event_id='qa-replay-' || v_order;
+  if v_event_type <> 'subscription_payment_replayed' then
+    raise exception 'FAIL: replay event was not classified separately';
+  end if;
+  insert into qa_paymob_assertions values ('Distinct callback event for original transaction is not a duplicate charge','PASS');
+
   v_second_success := public.process_paymob_subscription_payment(
     v_order, 'qa-second-success-' || v_order, 'qa-paymob-order-' || v_order::text,
     'qa-tx-second-' || v_order, 99900, 'EGP', true, repeat('c',64)
@@ -82,7 +97,7 @@ begin
   where provider='paymob' and provider_event_id='qa-second-success-' || v_order;
   if v_event_type <> 'duplicate_charge_detected' then raise exception 'FAIL: duplicate event not classified'; end if;
   select count(*) into v_event_count from public.billing_events where organization_id=v_org;
-  if v_event_count <> 3 then raise exception 'FAIL: expected three provider event rows, got %',v_event_count; end if;
+  if v_event_count <> 4 then raise exception 'FAIL: expected four provider event rows, got %',v_event_count; end if;
   insert into qa_paymob_assertions values ('Duplicate capture classified in billing audit trail','PASS');
 end $$;
 

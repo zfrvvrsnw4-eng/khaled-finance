@@ -534,3 +534,18 @@ Additional checks in this pass: 51/51 PASS. Combined executed tenant, control-pl
 - `platform_subscription_activation_manual.sql`: 3/3 PASS — platform owner can activate and audit a subscription; non-owner activation is rejected and creates no subscription.
 
 Combined executed Development tenant, control-plane, subscription, and platform activation checks recorded in this report: 90/90 PASS. All were synthetic, rollback-only checks.
+
+
+## Read-only Production integrity snapshot — 2026-12-01
+
+Ran aggregate SELECT-only checks against the Production project. No writes, migrations, or account-level balance details were requested or changed.
+
+Observed:
+- 63 recorded migrations; 28 public base tables; all 28 have RLS enabled.
+- Zero Production public tables currently have an `organization_id` column.
+- 21 public SECURITY DEFINER functions.
+- Zero unbalanced posted journal entries.
+- Zero posted journal entries without lines.
+- Zero active transactions without a posted journal entry.
+
+The clean ledger-integrity counts are positive, but they do not make Production ready for the multi-tenant commercial release. The absence of tenant columns and legacy function authorization remains a hard blocker. Production schema/data must not be upgraded by replaying Development migrations wholesale.

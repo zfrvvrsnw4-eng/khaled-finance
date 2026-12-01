@@ -164,3 +164,12 @@ This verifies the reversal RPC logic and journal construction without changing t
 - Called `close_project_with_automatic_payouts` as the authenticated organization owner against the existing completed project closure, using the original project, approved final settlement, closing date, and null notes. The routine returned the existing closure ID without issuing duplicate payouts.
 - Reused the same request UUID while changing the notes; the routine rejected the conflicting retry.
 - Both calls ran in a rollback-only transaction; no closure or payout records were modified.
+
+
+## Stock movement RPC access correction
+
+A permissions audit found that the commercial stock movement implementation and public SECURITY INVOKER wrapper had no EXECUTE grant for `authenticated`, despite the private SECURITY DEFINER implementation already enforcing the active organization and owner/accountant/operator role allowlist.
+
+- Added and applied Development migration `grant_authenticated_stock_movement_rpc` (20261201140000): EXECUTE granted to authenticated on both the private implementation (needed by the invoker wrapper) and the public RPC.
+- Verified the authenticated owner can now invoke the public wrapper and reaches the intended product-validation guard; the call was rollback-only and created no movement.
+- This is not a full stock-module acceptance test. Development currently has zero commercial products, zero warehouses, and zero stock movements. Authenticated has no direct SELECT/INSERT grants on these three tables, and no product/warehouse CRUD RPCs were found in the schema inventory. The inventory module therefore remains blocked for end-to-end use until its secure read/create/update workflows and UI wiring are completed.

@@ -153,3 +153,44 @@ select
  (select count(*) from public.transactions) as transactions,
  (select count(*) from public.journal_entries) as journal_entries,
  (select count(*) from public.journal_lines) as journal_lines;
+
+
+-- 13) Tenant-assignment trigger coverage. Expected result: zero rows.
+with expected(table_name) as (
+ values
+ ('accounts'),('agreements'),('audit_logs'),('journal_entries'),('journal_lines'),
+ ('party_loss_ledger'),('party_loss_recovery_links'),('people'),
+ ('project_closure_payments'),('project_closures'),('project_cost_entries'),
+ ('project_settlements'),('project_units'),('projects'),
+ ('settlement_agreement_snapshots'),('settlement_allocations'),('settlement_payments'),
+ ('transaction_audit_log'),('transactions'),('unit_installment_allocations'),
+ ('unit_installments'),('unit_reservation_deposit_applications'),
+ ('unit_reservation_deposit_refunds'),('unit_reservation_deposits'),
+ ('unit_reservations'),('unit_sale_receipts'),('unit_sales'),
+ ('project_owner_capital_closure_payments')
+)
+select e.table_name as missing_tenant_assignment_trigger
+from expected e
+left join pg_class c on c.relname=e.table_name
+left join pg_namespace n on n.oid=c.relnamespace and n.nspname='public'
+where c.oid is not null
+  and not exists (
+    select 1 from pg_trigger t
+    where t.tgrelid=c.oid and not t.tgisinternal
+      and t.tgname='trg_assign_organization_id'
+      and t.tgenabled <> 'D'
+  )
+order by e.table_name;
+
+-- 14) Tenant helper inventory. Each function should exist in the private schema.
+select expected.signature,
+       to_regprocedure(expected.signature) is not null as exists
+from (values
+ ('private.current_organization_id()'),
+ ('private.financial_record_organization_id(text,uuid)'),
+ ('private.assign_financial_organization_id()'),
+ ('private.has_financial_role(uuid,text[])'),
+ ('private.require_current_organization()'),
+ ('private.require_financial_record_org(text,uuid)')
+) expected(signature)
+order by expected.signature;

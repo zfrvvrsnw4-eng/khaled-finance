@@ -190,3 +190,10 @@ These Auth settings are not exposed by the connected database/project actions an
    - Enable leaked-password protection if supported by the selected Supabase plan. The current Security Advisor warning remains until enabled.
 
 After these settings are complete, perform one end-to-end signup/confirmation/password-reset cycle on the custom domain before inviting the two pilot companies.
+
+
+### Final role and reporting-view isolation checks
+- The corrected control-plane RLS manual test passed all 20 assertions in Production, including owner-only organization changes, support restrictions, unverified-email blocking, and denial of direct accountant membership administration.
+- An accountant successfully created an account through the approved RPC; an operator was denied direct account creation; an operator could post an income transaction; and a viewer was denied the same financial write RPC.
+- With source project/unit/sale rows present in Organization A and the authenticated request switched to Organization B, all five reporting views returned zero matching rows: `project_real_estate_financial_summary`, `project_unit_sales_summary`, `unit_customer_statement_events`, `unit_customer_statement`, and `unit_installment_balances`.
+- The view checks ran as `authenticated` (not as the database owner), so underlying tenant RLS was actually exercised. The source rows and temporary second organization were rolled back.

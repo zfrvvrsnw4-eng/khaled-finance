@@ -530,3 +530,20 @@ Read-only catalog review of Development project `buvaukrdvsxvfynwyoku`:
 - No foreign-key constraint in the Development public schema was found without a matching valid/ready leading index on its referencing columns.
 - These checks do not prove every function's authorization logic correct, and a fixed search_path alone does not replace organization-scoped authorization. Production remains materially different and has the previously documented global-role/tenant-isolation blockers.
 - No schema, grants, rows, or migrations were changed.
+
+
+## Additional Development subscription-entitlement migration reconciliation (2026-12-01)
+
+Read-only comparison of five further same-slug migration candidates against the live Development catalog and subscription data:
+
+| Applied Development version | Branch candidate | Runtime evidence |
+|---|---|---|
+| `20261129112208` | `20261129133000_configure_paid_tiers_and_enforce_plan_limits.sql` | Six paid monthly/yearly plan codes exist with matching EGP price/feature/limit structure; old generic monthly/yearly plans are inactive. Live SECURITY DEFINER guards exist for project limits, member limits, invitation limits, and investment transactions. |
+| `20261129112321` | `20261129134500_allow_trial_owner_bootstrap_before_subscription.sql` | Live `private.enforce_member_plan_limit()` contains the one-time first organization-owner bootstrap exception only when no subscription and no existing organization member exist; subsequent active members still require an entitled subscription and obey the configured limit. |
+| `20261129112638` | `20261129140002_set_three_users_for_all_subscription_tiers.sql` | All six active paid monthly/yearly plans currently store `limits.users = 3`; the older inactive generic plans are not included. |
+| `20261129112749` | `20261129140001_run_project_plan_guard_after_tenant_assignment.sql` | Live project plan guard is attached as `zz_enforce_project_plan_entitlements`, so it runs after the tenant-assignment trigger by name ordering; it validates the resolved organization, subscription, real-estate entitlement, and project count. |
+| `20261129113135` | `20261129141000_enforce_investment_and_real_estate_plan_features.sql` | Live investment entitlement guard is attached to agreements and project settlements; real-estate entitlement guard is attached to units, sales, reservations, installments, receipts, installment allocations, and reservation-deposit workflows. |
+
+The live function definitions and trigger catalog match the intended behaviors in these five candidate files. The Development subscription plan rows also match the later three-user limit change. This confirms current runtime-effect equivalence for these five additional candidates; it does not establish byte-identical historical SQL or authorize migration-history repair/renaming.
+
+Inspection was read-only. No subscription plans, functions, triggers, migrations, user records, or financial rows were changed. No manual tests were run.

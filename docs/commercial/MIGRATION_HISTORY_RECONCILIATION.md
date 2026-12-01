@@ -138,3 +138,19 @@ The two pending migrations that temporarily restored client access to retired co
 The later `20261201320000_retire_commercial_inventory_client_access.sql` remains as the single final access-retirement migration. Historical commercial tables and records remain preserved; only client privileges/RPC execution are retired when that migration is eventually applied to Development.
 
 The live Development ledger remains unchanged at `20261201162511`. No migrations were applied, and no manual tests were run. The remaining pending queue still requires review before application.
+
+
+## Superseding migration-history correction — 2026-12-01
+
+A fresh exact comparison of all branch migration filenames against the live Development migration ledger supersedes any earlier note that described only 15 pending migrations or compared only timestamps.
+
+- Branch: 188 SQL migration files.
+- Development ledger: 140 applied versions.
+- Exact version matches: 93.
+- Branch files not recorded as applied: 95.
+- Applied Development versions missing from the branch: 47.
+- Duplicate 14-digit version prefixes in branch: 0.
+
+This is substantial history divergence, not a simple pending tail. **No migration application, migration repair, or bulk replay is safe until every one of the 95 branch-only and 47 applied-only versions is reconciled by exact version and intent.** See `docs/commercial/DEVELOPMENT_MIGRATION_HISTORY_AUDIT_2026-12-01.md` for the full version lists and recovery sequence.
+
+No Supabase database writes or manual tests were performed during this audit. Production remains untouched.

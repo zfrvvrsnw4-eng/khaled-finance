@@ -70,3 +70,10 @@ Record the Paymob test transaction reference and the matching redacted payment-o
 ## Live-payment release gate
 
 Live processing must remain disabled until the sandbox checklist passes, the duplicate-charge/refund operating procedure is staffed, the live integration and HMAC secrets are configured directly in the Production Supabase project, and a separate written Production release approval is recorded. Never store secrets in this repository.
+
+
+## Duplicate-charge review and refund recording
+
+The Mizan Doc platform-owner dashboard lists duplicate-capture alerts. Review decisions are audited. A platform owner may record that a refund request was manually submitted through the Paymob merchant dashboard, then record the refund transaction reference and amount only after verifying Paymob reports success. This dashboard does **not** initiate refunds itself.
+
+Paymob's documented refund API is `https://accept.paymob.com/api/acceptance/void_refund/refund`; it requires a secret-key Token authorization header, the original transaction ID, and the refund amount in cents. Use the official [Paymob Refund API documentation](https://developers.paymob.com/paymob-docs/developers/manage-payment-apis/refund). Never send live refunds from Development.

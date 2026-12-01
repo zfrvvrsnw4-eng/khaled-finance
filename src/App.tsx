@@ -581,7 +581,7 @@ export default function App({ organizationId, organizationRole, organizationName
       period_end: settlementPeriodEnd,
       status: "draft",
       notes: settlementNotes.trim() || null,
-    }).select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").single();
+    }).select("*, projects!project_settlements_project_id_fkey_org_scope_fk(project_name)").single();
     if (insertError) {
       setSettlementActionError("تعذر إنشاء المسودة: " + insertError.message);
     } else {
@@ -634,7 +634,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (prepareError) {
       setSettlementActionError("تعذر تجهيز التسوية: " + prepareError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey_org_scope_fk(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم تجهيز التسوية لكن تعذر تحديث القائمة: " + refreshError.message);
       else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
       await viewSettlementAllocations(settlementId, true);
@@ -653,7 +653,7 @@ export default function App({ organizationId, organizationRole, organizationName
     if (approvalError) {
       setSettlementActionError("تعذر اعتماد التسوية: " + approvalError.message);
     } else {
-      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false });
+      const { data, error: refreshError } = await supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey_org_scope_fk(project_name)").order("created_at", { ascending: false });
       if (refreshError) setSettlementActionError("تم الاعتماد لكن تعذر تحديث القائمة: " + refreshError.message);
       else setSettlements((data ?? []).filter((item:any) => !isTestLabel(item.projects?.project_name)));
     }
@@ -670,7 +670,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setSettlementDetailId(settlementId);
     setSettlementAllocationsLoading(true);
     const { data, error: queryError } = await supabase.from("settlement_allocations")
-      .select("*, people!tenant_settlement_allocations_person_id_fkey(full_name), settlement_payments!tenant_settlement_payments_allocation_id_fkey(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!tenant_settlement_payments_account_id_fkey(account_name))")
+      .select("*, people!settlement_allocations_person_id_fkey_org_scope_fk(full_name), settlement_payments!settlement_payments_allocation_id_fkey_org_scope_fk(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!settlement_payments_account_id_fkey_org_scope_fk(account_name))")
       .eq("settlement_id", settlementId)
       .order("party_type");
     if (queryError) setSettlementActionError("تعذر تحميل توزيع التسوية: " + queryError.message);
@@ -707,7 +707,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setPayoutAmount("");
       setPayoutRequestId(null);
       const { data, error: refreshError } = await supabase.from("settlement_allocations")
-        .select("*, people!tenant_settlement_allocations_person_id_fkey(full_name), settlement_payments!tenant_settlement_payments_allocation_id_fkey(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!tenant_settlement_payments_account_id_fkey(account_name))")
+        .select("*, people!settlement_allocations_person_id_fkey_org_scope_fk(full_name), settlement_payments!settlement_payments_allocation_id_fkey_org_scope_fk(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!settlement_payments_account_id_fkey_org_scope_fk(account_name))")
         .eq("settlement_id", settlementDetailId)
         .order("party_type");
       if (refreshError) setSettlementActionError("تم تسجيل الصرف لكن تعذر تحديث التفاصيل: " + refreshError.message);
@@ -768,7 +768,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setSettlementActionError("تعذر عكس الصرف: " + reverseError.message);
     } else {
       const { data, error: refreshError } = await supabase.from("settlement_allocations")
-        .select("*, people!tenant_settlement_allocations_person_id_fkey(full_name), settlement_payments!tenant_settlement_payments_allocation_id_fkey(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!tenant_settlement_payments_account_id_fkey(account_name))")
+        .select("*, people!settlement_allocations_person_id_fkey_org_scope_fk(full_name), settlement_payments!settlement_payments_allocation_id_fkey_org_scope_fk(id,amount,payment_date,reference_number,payment_type,status,reversal_reason,reversed_at,accounts!settlement_payments_account_id_fkey_org_scope_fk(account_name))")
         .eq("settlement_id", settlementDetailId)
         .order("party_type");
       if (refreshError) setSettlementActionError("تم عكس الصرف لكن تعذر تحديث التفاصيل: " + refreshError.message);
@@ -789,7 +789,7 @@ export default function App({ organizationId, organizationRole, organizationName
     endExclusive.setDate(endExclusive.getDate() + 1);
     const [accountResult, lineResult] = await Promise.all([
       supabase.from("accounts").select("id,account_name,account_type,normal_balance,opening_balance").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("account_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(entry_date,status)")
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!journal_lines_journal_entry_id_fkey_org_scope_fk!inner(entry_date,status)")
         .eq("journal_entries.status","posted")
         .lt("journal_entries.entry_date",endExclusive.toISOString()),
     ]);
@@ -1011,7 +1011,7 @@ export default function App({ organizationId, organizationRole, organizationName
       supabase.from("accounts").select("*").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, project_type, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)").eq("journal_entries.status", "posted"),
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!journal_lines_journal_entry_id_fkey_org_scope_fk!inner(status)").eq("journal_entries.status", "posted"),
     ]).then(([ar, pr, pe, jr]) => {
       if (!active) return;
       if (ar.error) setAccountsError("تعذر تحميل الحسابات: " + ar.error.message);
@@ -1046,7 +1046,7 @@ export default function App({ organizationId, organizationRole, organizationName
     let active = true;
     Promise.all([
       supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").in("account_type", ["cash","bank"]).order("account_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)").eq("journal_entries.status","posted"),
+      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!journal_lines_journal_entry_id_fkey_org_scope_fk!inner(status)").eq("journal_entries.status","posted"),
     ]).then(([ar,jr]) => {
       if (!active) return;
       if (ar.error || jr.error) {
@@ -1077,7 +1077,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setJournalError("");
     Promise.all([
       supabase.from("journal_entries")
-        .select("*, transactions!tenant_journal_entries_transaction_id_fkey(project_id,description), journal_lines!tenant_journal_lines_journal_entry_id_fkey(*, accounts!tenant_journal_lines_account_id_fkey(account_name,account_type))")
+        .select("*, transactions!journal_entries_transaction_id_fkey_org_scope_fk(project_id,description), journal_lines!journal_lines_journal_entry_id_fkey_org_scope_fk(*, accounts!journal_lines_account_id_fkey_org_scope_fk(account_name,account_type))")
         .not("description","ilike","%test%")
         .not("description","ilike","%تجريب%")
         .order("entry_date", { ascending: false })
@@ -1246,7 +1246,7 @@ export default function App({ organizationId, organizationRole, organizationName
     setSettlementsLoading(true);
     setSettlementsError("");
     Promise.all([
-      supabase.from("project_settlements").select("*, projects!tenant_project_settlements_project_id_fkey(project_name)").order("created_at", { ascending: false }),
+      supabase.from("project_settlements").select("*, projects!project_settlements_project_id_fkey_org_scope_fk(project_name)").order("created_at", { ascending: false }),
       supabase.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
     ]).then(([settlementResult, projectResult]) => {
       if (!active) return;
@@ -2158,7 +2158,7 @@ export default function App({ organizationId, organizationRole, organizationName
         supabase.from("project_owner_capital_movements").select("signed_amount,effective_date")
           .eq("project_id", projectId).lte("effective_date", closureDate),
         supabase.from("settlement_allocations")
-          .select("id,person_id,party_type,net_payable,developer_profit_share,project_settlements!tenant_settlement_allocations_settlement_id_fkey!inner(project_id,status,period_end)")
+          .select("id,person_id,party_type,net_payable,developer_profit_share,project_settlements!settlement_allocations_settlement_id_fkey_org_scope_fk!inner(project_id,status,period_end)")
           .eq("project_settlements.project_id", projectId)
           .eq("project_settlements.status", "approved"),
         supabase.from("project_settlements").select("id,status,period_start,period_end")
@@ -2299,7 +2299,7 @@ export default function App({ organizationId, organizationRole, organizationName
       }
       const projectFundsAccount = projectFundsAccountsResult.data[0];
       const projectFundsLinesResult = await supabase.from("journal_lines")
-        .select("debit,credit,journal_entries!tenant_journal_lines_journal_entry_id_fkey!inner(status)")
+        .select("debit,credit,journal_entries!journal_lines_journal_entry_id_fkey_org_scope_fk!inner(status)")
         .eq("account_id", projectFundsAccount.id)
         .eq("journal_entries.status", "posted");
       if (projectFundsLinesResult.error) throw projectFundsLinesResult.error;

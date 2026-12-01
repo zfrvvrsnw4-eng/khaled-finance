@@ -14,9 +14,9 @@ Status: Planning only. No Production changes authorized or executed.
 
 ## Verified migration-history divergence
 - Production migration history currently contains 57 entries and ends at `20261123125500_create_unit_customer_statement_views`.
-- Development migration history currently extends through `20261201162144_revoke_unneeded_private_helper_execute` and includes the tenant-control-plane baseline, tenant-scoped financial schema, owner-capital ledger, automated project closure, subscription/billing controls, Paymob duplicate-charge safeguards, and idempotency hardening.
+- Development migration history currently extends through `20261201162511_restore_private_helpers_used_by_rls_policies` and includes the tenant-control-plane baseline, tenant-scoped financial schema, owner-capital ledger, automated project closure, subscription/billing controls, Paymob duplicate-charge safeguards, and idempotency hardening.
 - Production has its own real-estate schema history (`2026112300...`) that is not represented as an identical migration sequence in Development; Development instead introduced a captured legacy baseline and then tenant-scoped changes. Migration version numbers alone therefore cannot prove equivalent schema state.
-- Production has 33 observed public relations including views; Development has 55. Production has no `organization_id` column in any of its observed public relations; Development has 45 tenant-scoped public base tables. The remaining global tables/views need explicit classification.
+- Production has 33 observed public relations (28 base tables and 5 views); Development has 56 (50 base tables and 6 views). Production has no `organization_id` column in any of its observed public relations; Development has 45 tenant-scoped public base tables. The remaining global tables/views need explicit classification.
 - Production currently has 58 public RLS policies; 57 rely on the legacy global `current_user_role()` helper. Production trigger inventory includes the three high-risk functions listed in Stage 4, including two SECURITY DEFINER triggers for receipt allocation and reservation conversion.
 - Production currently has 14 public SECURITY DEFINER routines executable by `authenticated`; all have a pinned `search_path=pg_catalog, public, pg_temp`, 13 of the 14 business routines call the legacy global role helper, and none of the 14 references `organization_id`. The fourteenth routine is the legacy `current_user_role()` resolver itself. This is not tenant isolation: each routine needs a tenant-aware authorization rewrite or an explicitly documented safe replacement before SaaS release.
 
@@ -102,7 +102,7 @@ Latest live catalog comparison: Production has 28 public base tables (plus publi
 5. Confirm every exposed table has RLS and correct grants.
 6. Verify views use security_invoker where appropriate.
 7. Keep privileged implementation functions in a non-exposed schema with strict search_path and explicit auth/organization checks.
-8. Additional Development finding: the product owner confirmed `private` is NOT listed in Data API Exposed schemas. Catalog privileges show `authenticated` has USAGE on `private` and EXECUTE on 50 of its 59 SECURITY DEFINER functions; `anon` has no USAGE and no executable routines. This is an internal database privilege surface, not a PostgREST RPC surface while `private` remains unexposed. Public SECURITY INVOKER wrappers call private implementations and require the caller's EXECUTE privilege, so blanket revocation would break app RPCs. Preserve only the necessary internal grants after dependency mapping; do not blindly revoke USAGE/EXECUTE. Supabase documents custom schema API exposure here: https://supabase.com/docs/guides/api/using-custom-schemas.
+8. Additional Development finding: the product owner confirmed `private` is NOT listed in Data API Exposed schemas. Catalog privileges show `authenticated` has USAGE on `private` and EXECUTE on 47 of its 59 SECURITY DEFINER functions after least-privilege corrections; `anon` has no USAGE and no executable routines. This is an internal database privilege surface, not a PostgREST RPC surface while `private` remains unexposed. Public SECURITY INVOKER wrappers call private implementations and require the caller's EXECUTE privilege, so blanket revocation would break app RPCs. Preserve only the necessary internal grants after dependency mapping; do not blindly revoke USAGE/EXECUTE. Supabase documents custom schema API exposure here: https://supabase.com/docs/guides/api/using-custom-schemas.
 
 ## Stage 3 — Financial RPC migration
 Development contains private-schema tenant-aware implementations for these 13 business RPCs, with tenant guards in their bodies:
@@ -143,7 +143,7 @@ Use two separate organizations with distinct owner, accountant, operator, and vi
 - Compare pre/post accounting control totals and row counts.
 
 ## Stage 6 — Auth and operational readiness
-- Enable leaked-password protection in the rehearsal project and test signup, login, password reset, and invite acceptance.
+- Enable leaked-password protection in the rehearsal project (requires Supabase Pro or higher; current Free plan cannot enable it) and test signup, login, password reset, and invite acceptance. Do not upgrade without owner approval; retain the current compromised-password warning UX as a partial mitigation only.
 - Verify backup/restore and recovery procedure.
 - Run Supabase security, performance, and health checks.
 - Confirm production monitoring, audit access, and incident rollback plan.
@@ -162,7 +162,7 @@ Only after every rehearsal stage passes:
 - Development Data API boundary: user confirmed `private` is not in Exposed schemas. Authenticated has USAGE and EXECUTE on 47 of 59 private SECURITY DEFINER functions after migrations `20261201162144_revoke_unneeded_private_helper_execute` and `20261201162511_restore_private_helpers_used_by_rls_policies`. Eight helpers were restored because public RLS policies call them directly; three helpers with no public RPC, policy, or view dependency remain revoked. Public SECURITY INVOKER wrappers retain their entrypoint grants. `anon` has no USAGE or executable private SECURITY DEFINER routines. No blanket revoke performed.
 - Production RLS coverage: all 28 public base tables; none is tenant-scoped yet.
 - Production RLS policy review: 57/58 policies still rely on the legacy global role helper.
-- Latest Development migration history ends at `20261201162511`; Production ends at `20261123125500`.
+- Latest Development migration history ends at `20261201162511`; Production ends at `20261123125500`. Exact `pg_class` inventory: Development 50 base tables + 6 views; Production 28 base tables + 5 views.
 - Performance and health issue scans: no warnings in either environment.
 - Security: Development warning is leaked-password protection disabled. Production additionally has 14 authenticated-callable SECURITY DEFINER functions and the same leaked-password warning.
 - Production remains unchanged. This runbook is not an executable migration.

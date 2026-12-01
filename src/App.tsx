@@ -1004,6 +1004,7 @@ export default function App({ organizationId, organizationRole, organizationName
 
   useEffect(() => {
     if (section !== "accounts" || !supabase || !session?.user) return;
+    const db = supabase;
     let active = true;
     setAccountsLoading(true);
     setAccountsError("");
@@ -1023,7 +1024,7 @@ export default function App({ organizationId, organizationRole, organizationName
         } else {
           const entryIds = (je.data ?? []).map((entry) => entry.id);
           const jr = entryIds.length
-            ? await supabase.from("journal_lines").select("account_id,debit,credit").in("journal_entry_id", entryIds)
+            ? await db.from("journal_lines").select("account_id,debit,credit").in("journal_entry_id", entryIds)
             : { data: [], error: null };
           if (!active) return;
           if (jr.error) {

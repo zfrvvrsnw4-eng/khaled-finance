@@ -51,12 +51,24 @@ These are also absent from Production and are included in Phase 01:
 7. Do not copy Development rows, test organizations, subscriptions, invitations, payment orders, or platform-admin records into Production.
 8. Paymob checkout remains deferred for initial launch by the user's prior decision. Its verified webhook/payment-processing security should remain in the codebase, but payment activation must not be simulated.
 
+## Completed draft packages added after the initial manifest
+
+- `supabase/release/production_cutover_04_new_tenant_tables_draft.sql` — CREATE TABLE definitions for all 14 missing tenant tables, including owner-capital accounting, settlement snapshots, unit-sale lifecycle, commercial inventory, subscription payment orders, and Paymob duplicate-charge alerts.
+- `supabase/release/production_cutover_05_new_table_indexes_draft.sql` — indexes and uniqueness rules taken from the Development catalog, including idempotency, pending invitation/payment uniqueness, stock lookups, and reversal guards.
+- `supabase/release/production_cutover_06_new_table_rls_and_grants_draft.sql` — tenant-context helpers, RLS, and least-privilege grants for the 14 new tables.
+
+Security review note: the Development warehouse insert/update policy expression contained a tautology `p.organization_id = p.organization_id`. The Production draft corrects it to compare `p.organization_id = commercial_warehouses.organization_id`, preventing a project from another organization from passing that check.
+
+The new-table policy model deliberately keeps direct writes disabled for owner-capital ledgers, settlement snapshots, refunds, cancellations, deposit reversals, sale links, stock movements, subscription payment orders, and Paymob duplicate-charge alerts. Those tables are read-only to authenticated tenant users, or entirely hidden for the duplicate-charge alert table. Commercial product/category/warehouse records permit scoped insert/update only.
+
 ## Current implementation progress
 
 - Phase 01 control-plane + Mizan Doc owner/operator bootstrap: draft committed.
 - Phase 02 tenant columns for the 27 legacy tables: draft committed.
 - Phase 03 composite tenant foreign keys for the existing Production FK graph: draft committed.
 - Legacy test-data reset: draft committed; explicitly resets the standalone journal-entry number sequence.
-- Phase 04 creation of the 14 additional tenant tables: not yet drafted.
-- Phase 05 full tenant RLS, trigger propagation, RPC/grant hardening, and views: not yet drafted.
+- Phase 04 creation of the 14 additional tenant tables: draft committed.
+- Phase 05 indexes and uniqueness for the 14 tables: draft committed.
+- Phase 06 RLS and least-privilege grants for the 14 tables: draft committed.
+- Remaining: tenant-scope triggers/RPC rewrites and grants for legacy financial write APIs; views/security_invoker review; full pre/postflight and restore rehearsal.
 - Production reset, DDL, and migrations: not executed.

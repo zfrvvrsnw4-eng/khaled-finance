@@ -14,7 +14,7 @@ Status: Planning only. No Production changes authorized or executed.
 
 ## Verified migration-history divergence
 - Production migration history currently contains 57 entries and ends at `20261123125500_create_unit_customer_statement_views`.
-- Development migration history currently extends through `20261201160124_restrict_direct_financial_org_lookup` and includes the tenant-control-plane baseline, tenant-scoped financial schema, owner-capital ledger, automated project closure, subscription/billing controls, Paymob duplicate-charge safeguards, and idempotency hardening.
+- Development migration history currently extends through `20261201162144_revoke_unneeded_private_helper_execute` and includes the tenant-control-plane baseline, tenant-scoped financial schema, owner-capital ledger, automated project closure, subscription/billing controls, Paymob duplicate-charge safeguards, and idempotency hardening.
 - Production has its own real-estate schema history (`2026112300...`) that is not represented as an identical migration sequence in Development; Development instead introduced a captured legacy baseline and then tenant-scoped changes. Migration version numbers alone therefore cannot prove equivalent schema state.
 - Production has 33 observed public relations including views; Development has 55. Production has no `organization_id` column in any of its observed public relations; Development has 45 tenant-scoped public base tables. The remaining global tables/views need explicit classification.
 - Production currently has 58 public RLS policies; 57 rely on the legacy global `current_user_role()` helper. Production trigger inventory includes the three high-risk functions listed in Stage 4, including two SECURITY DEFINER triggers for receipt allocation and reservation conversion.
@@ -100,10 +100,10 @@ Only after every rehearsal stage passes:
 ## Current status
 - User-confirmed manual owner/accountant/operator tests: passed; user also confirmed desktop/mobile UI review has no reported issues.
 - Development RLS coverage: all 50 public base tables; 45 tenant-scoped and five global.
-- Development Data API boundary: user confirmed `private` is not in Exposed schemas. Authenticated has USAGE and EXECUTE on 50 of 59 private SECURITY DEFINER functions; public SECURITY INVOKER wrappers require selected grants. No blanket revoke performed.
+- Development Data API boundary: user confirmed `private` is not in Exposed schemas. Authenticated has USAGE and EXECUTE on 39 of 59 private SECURITY DEFINER functions after Development migration `20261201162144_revoke_unneeded_private_helper_execute`; 11 unwrapped internal helpers no longer grant direct EXECUTE. Public SECURITY INVOKER wrappers retain the entrypoint grants they require. `anon` has no USAGE or executable private SECURITY DEFINER routines. No blanket revoke performed.
 - Production RLS coverage: all 28 public base tables; none is tenant-scoped yet.
 - Production RLS policy review: 57/58 policies still rely on the legacy global role helper.
-- Latest Development migration history ends at `20261201160124`; Production ends at `20261123125500`.
+- Latest Development migration history ends at `20261201162144`; Production ends at `20261123125500`.
 - Performance and health issue scans: no warnings in either environment.
 - Security: Development warning is leaked-password protection disabled. Production additionally has 14 authenticated-callable SECURITY DEFINER functions and the same leaked-password warning.
 - Production remains unchanged. This runbook is not an executable migration.

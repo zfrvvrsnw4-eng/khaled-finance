@@ -118,3 +118,12 @@ A further read-only comparison of the current `commercial-v2` migration director
 6. Update this ledger with the exact applied version after each approved Development batch.
 
 No database writes or manual tests were performed for this addendum.
+
+
+### Follow-up correction — duplicate version fixed on branch (2026-12-01 16:58 UTC)
+
+- The duplicate version prefix was corrected on `commercial-v2`: the investor-payable reactivation migration is now named `20261201290100_reactivate_investor_payable_after_payout_reversal.sql`. The old duplicate filename was removed from the branch.
+- A fresh directory scan now finds **190 migration SQL files and zero duplicate 14-digit version prefixes**.
+- The live Development migration ledger was not changed; it still ends at `20261201162511`. The 17 files with later versions remain pending and unapplied.
+- The conflicting commercial inventory restore/retire sequence remains under review. No migration in the pending queue was applied as part of this correction.
+- No database writes and no manual tests were performed.

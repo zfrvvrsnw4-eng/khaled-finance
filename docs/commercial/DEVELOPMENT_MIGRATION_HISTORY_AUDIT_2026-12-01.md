@@ -1,0 +1,190 @@
+# Mizan Doc — authoritative Development migration reconciliation
+
+**Checked:** 2026-12-01 (read-only comparison)
+
+## Exact comparison
+
+- Git branch: `commercial-v2`
+- Supabase Development project: `buvaukrdvsxvfynwyoku`
+- SQL migration files in branch: **188**
+- Applied versions in Development migration ledger: **140**
+- Exact version matches: **93**
+- Branch files not recorded as applied in Development: **95**
+- Applied Development versions with no same-version SQL file in branch: **47**
+- Duplicate version prefixes in branch: **0**
+
+An exact set comparison (not a comparison against only the highest timestamp) shows substantial migration-history drift. Earlier notes that described only 15 pending migrations were incorrect and are superseded by this report.
+
+## Branch migration files not recorded as applied in Development
+
+- `20261122203634_harden_function_search_paths_and_internal_function_grants.sql`
+- `20261122204338_add_missing_foreign_key_indexes.sql`
+- `20261122205050_add_owner_approved_settlement_workflow.sql`
+- `20261122205305_lock_settlement_ledger_writes_behind_validated_rpc.sql`
+- `20261122205313_restrict_new_settlements_to_unapproved_drafts.sql`
+- `20261122205411_exclude_terminated_open_ended_agreements_from_settlements.sql`
+- `20261122205430_fix_settlement_preparation_auth_guard.sql`
+- `20261122205738_prevent_overlapping_project_settlements.sql`
+- `20261122210230_enforce_account_links_and_post_opening_balances.sql`
+- `20261122210411_protect_account_identity_after_journal_usage.sql`
+- `20261122211759_add_safe_investor_settlement_payout.sql`
+- `20261122212104_require_accounting_links_for_settlement_payments.sql`
+- `20261122212131_protect_settlement_payment_transactions_from_generic_cancellation.sql`
+- `20261122212218_add_audited_investor_settlement_payment_reversal.sql`
+- `20261122212229_exclude_reversed_settlement_payments_from_paid_totals.sql`
+- `20261122212333_index_settlement_payment_reversal_foreign_keys.sql`
+- `20261122212349_audit_reversed_settlement_payouts.sql`
+- `20261122212541_restrict_internal_transaction_reversal_helper.sql`
+- `20261122212711_prevent_investor_overwithdrawal_of_shared_project_capital.sql`
+- `20261122212728_keep_transaction_edits_atomic_with_investor_capital_validation.sql`
+- `20261122212836_serialize_investor_capital_withdrawals.sql`
+- `20261122213109_prevent_cash_overdrafts_on_expenses_and_transfers_v2.sql`
+- `20261122213117_audit_investor_settlement_payment_creation.sql`
+- `20261122213542_count_only_approved_project_losses_in_party_loss_balance.sql`
+- `20261122213717_require_matching_currencies_for_all_transactions.sql`
+- `20261122213957_allow_project_funds_to_cash_transfers_with_scope_validation.sql`
+- `20261122214453_project_closure_reconciliation_workflow.sql`
+- `20261122214628_correct_project_closure_capital_reconciliation.sql`
+- `20261122214644_block_new_transactions_after_project_completion.sql`
+- `20261122214804_index_project_closure_foreign_keys.sql`
+- `20261122215007_owner_profit_payout_after_project_closure.sql`
+- `20261122215246_index_project_closure_payment_foreign_keys.sql`
+- `20261122215321_harden_project_closure_and_owner_payout_integrity.sql`
+- `20261122215349_prevent_payouts_from_test_accounts.sql`
+- `20261122215402_allow_shared_cash_accounts_for_owner_closure_payout.sql`
+- `20261122215523_enforce_owner_payout_non_test_cash_account.sql`
+- `20261122215809_recognize_owner_profit_payable_at_project_closure.sql`
+- `20261122215830_block_closure_with_future_terminated_agreements.sql`
+- `20261122220208_validate_owner_payable_balance_before_payment.sql`
+- `20261122220359_require_project_scoped_cash_for_owner_closure_payout.sql`
+- `20261122220552_prevent_overlapping_project_settlement_periods.sql`
+- `20261122220706_require_egp_currency_for_project_closure_reconciliation.sql`
+- `20261122220749_accrue_investor_profit_payable_on_settlement_approval.sql`
+- `20261122220829_fix_investor_profit_payout_liability_account_reference.sql`
+- `20261122221015_reject_test_cash_accounts_during_project_closure.sql`
+- `20261122221632_enforce_egp_only_until_fx_support.sql`
+- `20261122221701_require_credit_egp_payable_accounts.sql`
+- `20261123124500_guard_unit_sale_cancellation_and_history.sql`
+- `20261123125000_pin_remaining_security_definer_search_paths.sql`
+- `20261123125500_create_unit_customer_statement_views.sql`
+- `20261125033100_harden_automatic_project_closure_rpc_grants.sql`
+- `20261125034600_scope_account_purge_preview_to_tenant.sql`
+- `20261125041001_add_owner_safe_opening_balance_reversal.sql`
+- `20261125041002_allow_owner_delete_unused_archived_accounts.sql`
+- `20261125153000_grant_authenticated_delete_on_accounts.sql`
+- `20261125160000_fix_project_closure_capital_funding.sql`
+- `20261127100000_commercial_inventory_foundation.sql`
+- `20261127101000_commercial_inventory_tenant_foreign_keys.sql`
+- `20261127102000_commercial_inventory_fk_indexes.sql`
+- `20261127103000_validate_commercial_warehouse_projects.sql`
+- `20261128130000_add_commercial_customer_supplier_profiles.sql`
+- `20261129120000_add_owner_only_manual_subscription_activation.sql`
+- `20261129133000_configure_paid_tiers_and_enforce_plan_limits.sql`
+- `20261129134500_allow_trial_owner_bootstrap_before_subscription.sql`
+- `20261129140001_run_project_plan_guard_after_tenant_assignment.sql`
+- `20261129140002_set_three_users_for_all_subscription_tiers.sql`
+- `20261129141000_enforce_investment_and_real_estate_plan_features.sql`
+- `20261129150000_add_paymob_subscription_checkout_and_payment_ledger.sql`
+- `20261129152000_accept_delayed_verified_paymob_payment_callbacks.sql`
+- `20261129153000_prevent_duplicate_pending_subscription_checkouts.sql`
+- `20261129154000_keep_failed_paymob_attempts_retryable_until_expiry.sql`
+- `20261130134000_harden_paymob_payment_processor_search_path.sql`
+- `20261201010000_paymob_duplicate_alert_admin_workflow.sql`
+- `20261201012000_enforce_paymob_refund_confirmation.sql`
+- `20261201014000_harden_paymob_admin_rpc_surface.sql`
+- `20261201015000_harden_platform_subscription_activation_rpc.sql`
+- `20261201015500_index_paymob_alert_resolver.sql`
+- `20261201016000_distinguish_paymob_callback_replay.sql`
+- `20261201017000_explicitly_deny_client_access_to_private_reversals.sql`
+- `20261201150000_scope_idempotency_keys_by_organization.sql`
+- `20261201170000_strict_payment_replay_payloads.sql`
+- `20261201180000_scope_unit_reservation_idempotency.sql`
+- `20261201190000_scope_cost_and_unit_sale_idempotency.sql`
+- `20261201200000_harden_owner_capital_closure_payment_replay.sql`
+- `20261201210000_scope_legacy_request_id_constraints.sql`
+- `20261201220000_scope_unit_sale_cancellation_request_ids.sql`
+- `20261201230000_harden_unit_sale_cancellation_replay.sql`
+- `20261201240000_protect_owner_capital_closure_payout_cancellation.sql`
+- `20261201250000_scope_dedicated_payout_reversals.sql`
+- `20261201260000_harden_stock_movement_and_project_close_replay.sql`
+- `20261201270000_harden_edit_transaction_replay_and_payout_guards.sql`
+- `20261201280000_scope_unit_sale_cancellation_lock.sql`
+- `20261201290100_reactivate_investor_payable_after_payout_reversal.sql`
+- `20261201310000_grant_people_update_for_commercial_parties.sql`
+- `20261201320000_retire_commercial_inventory_client_access.sql`
+
+## Applied Development migration versions missing from the branch
+
+- `20261125032844` — `harden_automatic_project_closure_rpc_grants`
+- `20261125033900` — `allow_owner_delete_unused_archived_accounts`
+- `20261125035131` — `scope_account_purge_preview_to_tenant`
+- `20261125040747` — `add_owner_safe_opening_balance_reversal`
+- `20261125123757` — `grant_authenticated_account_delete_with_rls`
+- `20261125145239` — `fix_project_closure_capital_funding`
+- `20261127153937` — `commercial_inventory_foundation`
+- `20261127154252` — `commercial_inventory_tenant_foreign_keys`
+- `20261127154324` — `commercial_inventory_fk_indexes`
+- `20261127154752` — `validate_commercial_warehouse_projects`
+- `20261128130931` — `add_commercial_customer_supplier_profiles`
+- `20261129112208` — `configure_paid_tiers_and_enforce_plan_limits`
+- `20261129112321` — `allow_trial_owner_bootstrap_before_subscription`
+- `20261129112638` — `set_three_users_for_all_subscription_tiers`
+- `20261129112749` — `run_project_plan_guard_after_tenant_assignment`
+- `20261129113135` — `enforce_investment_and_real_estate_plan_features`
+- `20261129121909` — `add_paymob_subscription_checkout_and_payment_ledger`
+- `20261129122034` — `accept_delayed_verified_paymob_payment_callbacks`
+- `20261129122317` — `prevent_duplicate_pending_subscription_checkouts`
+- `20261129122647` — `keep_failed_paymob_attempts_retryable_until_expiry`
+- `20261130131239` — `harden_paymob_payment_processor_search_path`
+- `20261201004048` — `paymob_duplicate_alert_admin_workflow`
+- `20261201004121` — `enforce_paymob_refund_confirmation`
+- `20261201004254` — `harden_paymob_admin_rpc_surface`
+- `20261201004338` — `harden_platform_subscription_activation_rpc`
+- `20261201004438` — `index_paymob_alert_resolver`
+- `20261201004439` — `distinguish_paymob_callback_replay`
+- `20261201004621` — `explicit_private_reversal_deny_policy`
+- `20261201125332` — `scope_idempotency_keys_by_organization`
+- `20261201125718` — `strict_payment_replay_payloads`
+- `20261201130053` — `scope_unit_reservation_idempotency`
+- `20261201130220` — `scope_cost_and_unit_sale_idempotency`
+- `20261201130315` — `harden_owner_capital_closure_payment_replay`
+- `20261201130539` — `scope_legacy_request_id_constraints`
+- `20261201130617` — `scope_unit_sale_cancellation_request_ids`
+- `20261201130746` — `harden_unit_sale_cancellation_replay`
+- `20261201131322` — `protect_owner_capital_closure_payout_cancellation`
+- `20261201131447` — `scope_dedicated_payout_reversals`
+- `20261201131652` — `harden_stock_movement_and_project_close_replay`
+- `20261201131917` — `harden_edit_transaction_replay_and_payout_guards`
+- `20261201131953` — `scope_unit_sale_cancellation_lock`
+- `20261201132949` — `grant_authenticated_stock_movement_rpc`
+- `20261201133130` — `restore_commercial_inventory_authenticated_access`
+- `20261201133223` — `grant_people_update_for_commercial_parties`
+- `20261201151422` — `reactivate_investor_payable_after_payout_reversal`
+- `20261201153211` — `retire_commercial_inventory_client_access`
+- `20261201160124` — `restrict_direct_financial_org_lookup`
+
+## Safety decision
+
+- Do **not** run `supabase db push`, bulk migration replay, `migration repair`, or any other migration command against Development or Production until every one of these versions has been reconciled.
+- Do not infer that a branch file is safe to apply because its timestamp is lower or higher than the latest applied version. Supabase matches migrations by exact version.
+- Do not create empty placeholder migrations for missing applied versions. A fresh environment needs a reproducible schema history, not fabricated no-op entries.
+- Do not rewrite already-applied historical migrations. Recover original SQL from the authoritative source where available, or create a separately reviewed baseline/rebuild plan for fresh environments.
+- The branch and live Development schema may contain equivalent effects under different migration versions. Inspect each difference against the live schema and the original migration intent before deciding whether to archive, reconstruct, or replace a file.
+- Production remains outside this reconciliation; no Production DDL/DML was executed.
+- This review was read-only. No database writes and no manual tests were performed.
+
+## Recommended recovery sequence
+
+1. Freeze all migration application in both environments.
+2. Export the exact applied Development migration ledger and the complete branch file manifest (this report).
+3. For each of the 48 applied-but-missing versions, recover the original SQL from the commit/authoritative migration source; if unavailable, document the missing provenance and do not fabricate it.
+4. For each of the 94 branch-only versions, classify it as genuinely new, duplicate implementation already applied under another version, obsolete, or required for a clean rebuild.
+5. Produce a single canonical migration history for future clean environments, with an explicit baseline strategy and no duplicate schema effects.
+6. Only after reconciliation, rehearse on a disposable Development clone and update the release runbook. Production remains blocked pending a restorable backup and organization-aware tenant migration plan.
+
+## Verification notes
+
+- The branch contains 188 SQL migration files and no duplicate 14-digit version prefixes.
+- The Development ledger contains 140 applied migration entries at the time of this check.
+- Exact version intersection is 92; branch-only is 94; applied-only is 48.
+- No changes were made to the Supabase migration ledger during this check.

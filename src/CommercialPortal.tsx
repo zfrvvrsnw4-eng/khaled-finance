@@ -571,10 +571,10 @@ export default function CommercialPortal() {
                   <div className="kf-org-meta"><span>إدارة الفريق</span><b>{plan.features.team_management ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>الدعم ذو الأولوية</span><b>{plan.features.priority_support ? "متاح" : "غير متاح"}</b></div>
                   <div className="kf-org-meta"><span>المساعدة في الإعداد</span><b>{plan.features.onboarding_support ? "متاحة" : "غير متاحة"}</b></div>
-                  <button className="kf-primary kf-open-org" type="button" disabled onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : activePaidPeriod && currentPlan?.code !== plan.code ? "متاح بعد نهاية الفترة الحالية" : "الدفع عبر Paymob بعد الإطلاق"}</button>
+                  <button className="kf-primary kf-open-org" type="button" disabled onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : activePaidPeriod && currentPlan?.code !== plan.code ? "متاح بعد نهاية الفترة الحالية" : "الدفع عبر Paymob قريبًا"}</button>
                 </article>)}
               </div>
-              <p className="kf-muted">واجهة Paymob وخطوة إدخال رقم الهاتف محفوظتان. زر الدفع سيظل غير نشط في نسخة الإطلاق الأولى إلى أن نعتمد بوابة الدفع ونكمل اختبارها؛ لن يتم إنشاء طلب دفع أو تحصيل مبلغ إلكتروني حاليًا. يمكن لإدارة المنصة تفعيل الاشتراك يدويًا بعد مراجعة الطلب وتسجيل السبب.</p>
+              <p className="kf-muted">الدفع الإلكتروني عبر Paymob قريبًا. أدخل رقم هاتفك ليكون جاهزًا عند تفعيل الخدمة؛ زر الدفع غير نشط مؤقتًا لحين استكمال اعتماد واختبار بوابة الدفع. لن يتم إنشاء طلب دفع أو تحصيل أي مبلغ الآن. ويمكن لإدارة المنصة تفعيل الاشتراك يدويًا بعد مراجعة الطلب وتسجيل السبب.</p>
             </>}
             {billingWorkspace.role === "organization_owner" && <section className="kf-panel" style={{marginTop:18}}>
               <div className="kf-panel-heading"><span className="kf-eyebrow">سجل المدفوعات</span><h3>آخر عمليات الاشتراك</h3></div>

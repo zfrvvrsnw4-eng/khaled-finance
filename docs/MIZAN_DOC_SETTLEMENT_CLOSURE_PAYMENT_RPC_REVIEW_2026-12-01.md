@@ -27,7 +27,7 @@ Investor payout replay compares allocation_id, account_id, amount, and payment_t
 Required: decide and document which fields are immutable request semantics; compare all such fields on replay, normalizing optional text/date values consistently.
 
 ### 3. Role checks still use legacy global role helper
-The Development implementations still use public.current_user_role() = owner for payout creation and reversal, rather than consistently resolving the active organization membership role. Reconcile this with the organization_owner/accountant/operator role model and ensure an owner in one organization has no privilege in another.
+The Development implementations use public.current_user_role() = owner. I inspected the resolver: the public wrapper delegates to private.current_user_role(), which resolves the active organization and maps organization_owner -> owner, accountant -> accountant, and operator -> operator. This is tenant-aware in Development, unlike the legacy Production global resolver. Still test authorization with explicit organization switching and confirm the actual membership role assignments.
 
 ### 4. Closure profit field naming changed
 Production closure payout uses project_closures.owner_profit_due. Development private implementation uses developer_profit_due. This appears consistent with the new commercial vocabulary but must be confirmed against the approved financial meaning and migration mapping; preserve historical numeric values and do not silently recalculate.

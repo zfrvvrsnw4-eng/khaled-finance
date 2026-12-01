@@ -410,3 +410,12 @@ This update records the latest confirmed Development-only work and supersedes ea
 - No Production migration, payment setting, or deployment was changed.
 
 - Cumulative explicitly reported Development SQL assertions after the six Paymob lifecycle/duplicate-capture checks: **137 PASS** (131 prior assertions + 6 new assertions). This total excludes the user's separately reported successful UI workflow tests and does not imply Production certification.
+
+
+### Paymob alert administration hardening — 2026-12-01
+
+- Platform-owner-only alert review UI and RPC workflow are implemented on `commercial-v2` / Development.
+- SECURITY DEFINER implementations are in the private schema; public PostgREST RPC wrappers are SECURITY INVOKER. Direct client access to the alert table remains denied by grants and an explicit deny-all RLS policy.
+- Rollback-only Development regression after hardening: **5/5 PASS** for list, review/refund recording, audit logging, direct-read denial, non-owner denial, and database-enforced refund evidence.
+- Cumulative explicitly reported Development SQL assertions: **142 PASS** (137 prior + 5 latest). User-accepted financial/settlement/closure/archive UI tests are separate and not counted here.
+- No Production changes. No live Paymob transaction or refund.

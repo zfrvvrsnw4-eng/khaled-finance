@@ -38,3 +38,16 @@ Status: release planning only; no Production Edge Function deployed.
 - Deploy checkout and webhook functions to a dedicated test environment first.
 - Verify HMAC rejection, wrong integration rejection, wrong currency/amount rejection, delayed success callbacks, duplicate callback replay, duplicate charge alerts, refund confirmation, and idempotent subscription activation.
 - Keep live mode blocked until explicit approval and a successful full sandbox cycle.
+
+
+## Production deployment addendum — 2026-12-01
+
+The earlier statement that Production had no Edge Functions is superseded.
+
+| Environment | Function | Current status | Runtime gate |
+|---|---|---:|---|
+| Production | `send-organization-invitation` | ACTIVE | Frontend does not call it; email delivery still requires mail-provider secrets and has not been verified. |
+| Production | `create-paymob-checkout` | ACTIVE | Checkout UI remains disabled, paid plans are inactive, and no Paymob sandbox round-trip has been verified. |
+| Production | `paymob-webhook` | ACTIVE | JWT verification is disabled by design; provider HMAC validation remains mandatory. No live payment mode is enabled. |
+
+These functions were deployed from the reviewed Development sources. Deployment does not mean payment collection or email delivery is operational. Do not enable the checkout UI, add live Paymob credentials, or rely on invitation email delivery until the required secrets and end-to-end provider tests are verified. The manual invitation-sharing flow remains the current frontend behavior.

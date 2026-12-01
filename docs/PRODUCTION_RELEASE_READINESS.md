@@ -358,3 +358,49 @@ The user confirmed on 2026-12-01 that the financial records entered so far are s
 - The preceding stable Preview `https://334d46d6.khaled-finance.pages.dev` (commit `85fd605cca1fba618961cc62657be4240d806ee2`) is confirmed successful.
 
 No Production database or deployment changes were made during this review.
+
+
+## Release acceleration checkpoint — 2026-12-01
+
+### Latest verified Preview
+
+- Commit: `d06bad7b4234985632f533165a10e8bdf0df3124`
+- Cloudflare Pages Preview: `https://9053d8d5.khaled-finance.pages.dev`
+- Cloudflare deployment stage: `success`
+- GitHub Build Khaled Finance: `success`
+- GitHub Commercial v2 checks: `success` (both observed runs)
+- Migration-safety and frontend build: `success`
+
+### Exact Production function authorization inventory
+
+The current catalog query identifies 21 public SECURITY DEFINER functions, of which 14 are executable by `authenticated`. For all 14 authenticated-callable functions below, the catalog definition contains no `organization_id` reference and no `active_organization` reference. They rely on the legacy owner/operator role model (or, for `current_user_role()`, expose that role helper).
+
+| Function | Authenticated EXECUTE |
+|---|---|
+| `approve_project_settlement(uuid)` | Yes |
+| `cancel_transaction(uuid,text)` | Yes |
+| `close_project_after_reconciliation(uuid,uuid,date,text)` | Yes |
+| `create_account_with_opening_balance(...)` | Yes |
+| `current_user_role()` | Yes |
+| `edit_transaction(...)` | Yes |
+| `prepare_project_settlement_v2(uuid)` | Yes |
+| `record_and_post_transaction(...,uuid)` | Yes — 9-argument idempotent overload |
+| `record_investor_settlement_payment(...)` | Yes |
+| `record_project_owner_closure_payment(...)` | Yes |
+| `record_unit_reservation_deposit(...)` | Yes |
+| `record_unit_reservation_deposit_refund(...)` | Yes |
+| `reverse_investor_settlement_payment(uuid,text)` | Yes |
+| `reverse_project_owner_closure_payment(uuid,text)` | Yes |
+
+The 8-argument legacy `record_and_post_transaction` overload and internal posting/reversal helpers are not executable by `authenticated` in the observed catalog. Do not grant them broadly. Before commercial multi-tenant release, migrate or wrap the 14 callable entry points with verified organization membership and object ownership checks, then test cross-tenant reads/writes and RPC invocation as owner/operator/viewer.
+
+### Fastest safe route to market
+
+1. Keep the latest Preview as the candidate build; do not merge/deploy Production yet.
+2. Freeze feature work except launch-blocking fixes; run focused smoke tests for sign-in, tenant onboarding, invitations/roles, subscription/trial states, project/account/transaction flows, settlement/closure, audit trail, and billing webhook.
+3. Produce a Production-only forward migration plan and a restorable clone rehearsal. Do not replay Development migration history (119 vs 63 recorded migrations) or copy Development data.
+4. Resolve all 14 authenticated-callable legacy function authorization paths and test negative cross-tenant access.
+5. Complete Paymob Sandbox end-to-end checkout and signed webhook test. No live charge until the Sandbox test matrix passes.
+6. Run backup restore and rollback rehearsal, then request explicit Production release approval.
+
+**Current release gate: Preview candidate passes CI and Cloudflare deployment. Production release remains blocked by tenant authorization/migration parity and unverified Paymob Sandbox round-trip.** No Production changes were made.

@@ -199,3 +199,12 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - In a rollback-only authenticated test, created an opening stock movement of 10 units at EGP 25, then recorded a sale of 4 units while deliberately passing an incorrect unit cost. The system valued the outgoing movement at the moving average EGP 25, leaving 6 units, stock value EGP 150, and average cost EGP 25.
 - Attempted to sell 7 units when only 6 remained; the RPC rejected the movement with the expected insufficient-stock guard.
 - No test inventory rows persisted after rollback.
+
+
+## Cross-organization inventory isolation test (Development)
+
+- Authenticated as organization A, created a temporary product, warehouse, and opening stock movement.
+- Switched the JWT subject and active-organization header to organization B within the same rollback-only transaction.
+- Verified organization B could not read organization A's product, could not see its stock-balance view row, and an attempted product update affected zero rows.
+- Verified an attempted insert explicitly assigning organization A's organization_id while organization B was active was rejected by RLS.
+- Rolled back all temporary inventory records.

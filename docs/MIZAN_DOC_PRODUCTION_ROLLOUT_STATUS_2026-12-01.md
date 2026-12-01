@@ -57,3 +57,45 @@
 ## Important operating note
 
 The application is deployed and the production tenant/security foundation is in place, but this is **not yet a fully cleared public commercial launch**. The remaining gates above are real dependencies, not cosmetic checklist items.
+
+
+## Continuation update — pilot and domain verification (2026-12-01 19:50 UTC)
+
+This section supersedes conflicting earlier deployment, tenant-schema, and release-status statements above.
+
+### Live site and custom domains
+- Production site: https://mizandoc.site
+- Alternate hostname: https://www.mizandoc.site
+- Both hostnames are attached to the Cloudflare Pages project `khaled-finance` and report `status=active`, with domain verification and HTTP validation active.
+- DNS records are CNAMEs to `khaled-finance.pages.dev` and are currently DNS-only.
+- Cloudflare Browser Rendering loaded the root hostname successfully and returned HTTP 200 with the Mizan Doc signup landing page.
+- Mobile layout probe at 390px reported document and body widths of 390px, with Arabic RTL rendering and no horizontal overflow.
+- Cloudflare Pages production branch is `main`; production build and deployment stages were successful for the current pre-documentation commit. A documentation-only commit will trigger a fresh build/deploy.
+
+### Current Production tenant schema and organization
+- Production has 46 public base tables. Four retired general-stock tables intentionally remain absent: `commercial_product_categories`, `commercial_products`, `commercial_stock_movements`, and `commercial_warehouses`.
+- All 530 Development columns for the 46 in-scope public tables match Production by table/column presence, type, and nullability; no in-scope Development column is missing from Production.
+- All 399 Development constraints for in-scope public tables exist in Production. Production additionally has 34 organization-scoped unique constraints used by tenant composite foreign keys.
+- Production has 41 tenant-scoped public tables with an `organization_id` column; all 41 have RLS enabled.
+- Current Production has one active organization, **Mizan Doc**, with two active members (organization owner and operator), one organization settings row, and one active 14-day trial subscription. The trial limits are 2 users and 3 projects.
+- Current customer financial/real-estate tables are empty (no accounts, projects, people, agreements, transactions, journal entries/lines, units, or sales). The two Auth identities, organization, membership, settings, and trial subscription remain. This is compatible with the owner's instruction that prior accounting/project rows were disposable test data and may be recreated.
+- All rows in the 41 tenant-scoped tables currently have non-null organization scope; the null-organization count is zero.
+
+### Fresh tenant-isolation smoke test
+- In a single rollback-only SQL transaction, the existing operator identity invoked the same `create_customer_organization` onboarding RPC used by the app to create a temporary second organization and 14-day trial.
+- With the temporary organization selected in the request header, authenticated RLS reads returned zero projects, accounts, transactions, and journal entries belonging to the existing Mizan Doc organization.
+- The test also confirmed that only the temporary organization's membership and subscription were visible in that tenant context.
+- The transaction was rolled back; a follow-up query confirmed that no temporary organization remained.
+- This is a database/RLS smoke test, not a complete authenticated browser E2E or adversarial role-matrix test.
+
+### Remaining pilot gates
+1. Set Supabase Auth Site URL to `https://mizandoc.site` and allow redirects for both `https://mizandoc.site/**` and `https://www.mizandoc.site/**`; verify signup confirmation and password-reset links on the custom domain.
+2. Configure and verify a production SMTP sender for Auth emails and invitation delivery. Invitation RPCs are database-backed, but email delivery has not been verified.
+3. Resolve the Supabase Auth leaked-password protection warning. Current Security Advisor still reports it disabled.
+4. Paid plans are configured at Starter EGP 999/month, Professional EGP 1,999/month, and Business EGP 2,999/month (with yearly variants) but remain inactive pending commercial approval. Only the 14-day trial is active.
+5. Paymob is not ready: Production has no deployed Edge Functions, no verified Paymob sandbox round-trip, and no live credentials. Keep paid checkout disabled.
+6. Complete authenticated browser E2E on desktop and mobile for signup, email confirmation, login, reset, organization onboarding, roles/invitations, accounts, transactions, posted journals, reports, project/real-estate lifecycle, settlements, and reversals.
+7. Complete a negative role matrix and cross-tenant UUID-substitution checks for every write RPC and sensitive read/report.
+8. Update this document after the fresh documentation-triggered build/deploy is verified.
+
+**Pilot recommendation:** do not enter either real company until gates 1–3 and the core finance/tenant E2E tests are complete. Once cleared, onboard the two companies as separate organizations with separate owner accounts and validate their data isolation before loading operational balances.

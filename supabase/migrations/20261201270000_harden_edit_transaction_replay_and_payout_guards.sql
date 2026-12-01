@@ -11,9 +11,9 @@ BEGIN
   WHERE n.nspname='private' AND p.proname='edit_transaction'
     AND pg_get_function_identity_arguments(p.oid)='p_transaction_id uuid, p_transaction_type text, p_amount numeric, p_transaction_date timestamp with time zone, p_description text, p_project_id uuid, p_person_id uuid, p_from_account_id uuid, p_to_account_id uuid, p_reason text, p_request_id uuid';
   IF v_oid IS NULL THEN RAISE EXCEPTION 'edit_transaction not found'; END IF;
-  v_definition:=pg_get_functiondef(v_oid);
+  v_definition:=replace(pg_get_functiondef(v_oid),chr(13),'');
 
-  v_old:=$old$IF FOUND THEN
+  v_old:=$old$    IF FOUND THEN
         SELECT id
         INTO v_audit_id
         FROM public.transaction_audit_log
@@ -29,7 +29,7 @@ BEGIN
 
         RAISE EXCEPTION 'رقم الطلب مستخدم في عملية أخرى';
     END IF;$old$;
-  v_new:=$new$IF FOUND THEN
+  v_new:=$new$    IF FOUND THEN
         SELECT * INTO v_replacement
         FROM public.transactions
         WHERE id = v_existing_id

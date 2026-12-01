@@ -173,3 +173,14 @@ A permissions audit found that the commercial stock movement implementation and 
 - Added and applied Development migration `grant_authenticated_stock_movement_rpc` (20261201140000): EXECUTE granted to authenticated on both the private implementation (needed by the invoker wrapper) and the public RPC.
 - Verified the authenticated owner can now invoke the public wrapper and reaches the intended product-validation guard; the call was rollback-only and created no movement.
 - This is not a full stock-module acceptance test. Development currently has zero commercial products, zero warehouses, and zero stock movements. Authenticated has no direct SELECT/INSERT grants on these three tables, and no product/warehouse CRUD RPCs were found in the schema inventory. The inventory module therefore remains blocked for end-to-end use until its secure read/create/update workflows and UI wiring are completed.
+
+
+## Commercial inventory access restoration and authenticated workflow test
+
+A source-to-schema comparison of `src/CommercialInventory.tsx` found that the UI directly reads and creates/updates products, categories, and warehouses, and reads stock movements and the `commercial_stock_balances` view. Development had tenant RLS policies for these objects but had not granted the authenticated role the corresponding table/view privileges. This made the inventory UI unable to load or save data.
+
+- Applied Development migration `restore_commercial_inventory_authenticated_access` (20261201143000): SELECT/INSERT/UPDATE on products, categories, and warehouses; SELECT on stock movements and the stock-balance view. No direct DELETE was granted. Stock movement insertion remains exclusively through the guarded RPC.
+- Authenticated rollback-only workflow test created a temporary category, product, and warehouse; recorded an opening movement; repeated the same request and received the same movement ID; verified stock balance 10 units, value 250, average cost 25; and confirmed a changed quantity using the same request ID was rejected. Product update under tenant RLS also succeeded.
+- Post-rollback verification found zero persisted test categories, products, warehouses, or stock movements.
+
+This validates the existing inventory UI's tested read/create/update path and stock movement RPC in Development. It does not replace UI browser testing or concurrent stock movement testing.

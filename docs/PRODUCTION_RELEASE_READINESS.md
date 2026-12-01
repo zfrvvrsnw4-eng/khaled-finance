@@ -549,3 +549,10 @@ Observed:
 - Zero active transactions without a posted journal entry.
 
 The clean ledger-integrity counts are positive, but they do not make Production ready for the multi-tenant commercial release. The absence of tenant columns and legacy function authorization remains a hard blocker. Production schema/data must not be upgraded by replaying Development migrations wholesale.
+
+
+## Supabase Advisor snapshot — 2026-12-01
+
+- Development Security Advisor reports one warning: leaked-password protection disabled. No SECURITY DEFINER exposure warning was returned for the tenantized Development project.
+- Production Security Advisor reports 14 authenticated-callable SECURITY DEFINER functions in the exposed `public` schema, plus the leaked-password-protection warning. These align with the legacy callable function inventory and are a release blocker until tenant-aware authorization is introduced and independently tested.
+- Performance Advisor reports unused-index informational findings (96 Development, 30 Production at observation time). These are not treated as automatic drop candidates: low traffic, newly added indexes, and foreign-key/tenant integrity indexes can legitimately have zero observed scans. Do not remove them without workload evidence and query-plan review.

@@ -245,3 +245,36 @@ Five applied versions have no same-slug branch file:
 - `20261201160124 restrict_direct_financial_org_lookup` — no same-slug branch file; recover the applied SQL or document the authoritative source.
 
 The 42 same-slug pairs should be treated as **candidate version renames only**, not confirmed equivalents. The branch-only count remains 95 and includes older legacy migration files as well as the later same-slug candidates. No file renames or database changes were performed in this comparison.
+
+## Production migration comparison — read-only (2026-12-01)
+
+The same exact-version comparison was run against Production project `vfjplrmaduoxhgpcwtsr`:
+
+- Production applied migration entries: **63**.
+- Branch SQL files: **188**.
+- Exact version matches: **50**.
+- Branch files not recorded as applied in Production: **138**.
+- Production applied versions with no same-version file in the branch: **13**.
+
+The 13 Production-only migration versions are:
+- `20261123000720` — `block_arabic_test_accounts_in_payouts`
+- `20261123001215` — `add_real_estate_units_and_sales`
+- `20261123001232` — `secure_unit_receipt_insert_and_fix_sales_summary`
+- `20261123001253` — `add_real_estate_cost_classification`
+- `20261123001308` — `atomic_project_cost_recording`
+- `20261123001537` — `link_real_estate_receipts_and_costs_to_chart_of_accounts`
+- `20261123001547` — `synchronize_unit_status_with_sale_contract`
+- `20261123001639` — `restrict_real_estate_records_to_active_projects`
+- `20261123001801` — `grant_real_estate_unit_and_sale_operations`
+- `20261123001901` — `add_real_estate_projected_and_collected_profit`
+- `20261123002012` — `guard_unit_sale_receipts_against_overcollection`
+- `20261123002110` — `require_real_estate_units_settled_before_project_closure`
+- `20261123002130` — `add_unit_installment_schedule_and_receipt_allocations`
+
+These missing Production versions cover original real-estate unit/sale, receipt, cost, status synchronization, project closure, and installment allocation functionality. Their schema effects are present in the Production baseline inventory, but their original SQL files are not represented under the same versions in the current branch. This is another reason not to replay the branch migration directory into Production.
+
+Combined release implication:
+- Development and Production each have a different exact-version relationship to the branch.
+- Production has 13 applied versions missing from the branch; Development has 47 applied versions missing from the branch.
+- Do not attempt to solve this by bulk replay or by marking all versions applied. Build a canonical, reviewed baseline/reconciliation plan that accounts for both environments' schema and historical data.
+- No Production or Development database writes were performed for this comparison.

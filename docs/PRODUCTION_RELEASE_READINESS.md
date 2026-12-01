@@ -556,3 +556,19 @@ The clean ledger-integrity counts are positive, but they do not make Production 
 - Development Security Advisor reports one warning: leaked-password protection disabled. No SECURITY DEFINER exposure warning was returned for the tenantized Development project.
 - Production Security Advisor reports 14 authenticated-callable SECURITY DEFINER functions in the exposed `public` schema, plus the leaked-password-protection warning. These align with the legacy callable function inventory and are a release blocker until tenant-aware authorization is introduced and independently tested.
 - Performance Advisor reports unused-index informational findings (96 Development, 30 Production at observation time). These are not treated as automatic drop candidates: low traffic, newly added indexes, and foreign-key/tenant integrity indexes can legitimately have zero observed scans. Do not remove them without workload evidence and query-plan review.
+
+
+## Organization invitation delivery gap — 2026-12-01
+
+Reviewed the actual UI and Development RPC definitions:
+- The owner UI calls `create_organization_invitation` and then tells the invited person to register/sign in with the same email and accept the invitation from their own account.
+- The database RPC creates or refreshes a seven-day invitation and enforces owner-only creation, allowed roles, email format, and duplicate-membership checks.
+- There is currently no email-delivery call in the UI flow and no invitation-mail Edge Function in `supabase/functions`. Therefore an invitation is recorded, but the application does not itself send the invite email or a one-click acceptance link.
+
+Release requirement before treating team onboarding as complete:
+- Add a server-side invitation delivery path (for example, Supabase Auth invitation or a dedicated Edge Function backed by the configured transactional email provider).
+- Keep provider/service-role credentials server-side; never put them in frontend environment variables.
+- Ensure invite links return to the correct Preview/Production origin, and acceptance remains bound to the verified invited email and the existing one-use/expiry/revocation checks.
+- Add rollback-only tests for delivery failure/retry and ensure a failed email send does not silently mark an invitation as delivered.
+
+No email was sent and no database or deployment settings were changed during this review.

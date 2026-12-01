@@ -34,3 +34,16 @@ This is recorded as user acceptance evidence; it is not represented as an indepe
 ## Safety boundary
 
 All work in this update is read-only except this documentation commit on `commercial-v2`. No Production resources, Production financial data, or live payment settings were changed.
+
+## Additional invitation and subscription QA — 2026-12-01
+
+Code under test: `c6a0b2fe71b040f063757b8390e4261328e2c345` on `commercial-v2`.
+
+- The invitation UI now supports manual sharing: it stores the invitation in Development and provides a copyable message with the invitee email, role, preview URL, acceptance instructions, and expiry. It no longer attempts to send through the unconfigured invitation email provider.
+- GitHub Actions for this commit: Build Khaled Finance **success**; Commercial v2 checks **success** (including migration safety, dependency audit, TypeScript/build, and production metadata checks).
+- Cloudflare Pages Preview for this exact commit: **build and deploy success** at https://8cbcc61c.khaled-finance.pages.dev.
+- Re-ran five rollback-only Development SQL regression scripts: **50/50 PASS** — invitations (10), commercial control-plane RLS/onboarding (20), subscription access expiry/grace (8), Paymob lifecycle (7), and duplicate-charge admin workflow (5).
+- Post-test cleanup query: **0** QA Auth users, **0** QA organizations, and **0** QA invitations remain.
+- Invitation security policy was rechecked directly: owner/platform-admin/invitee read policy is present; invitation acceptance requires a confirmed Auth email and exact invitee email match. No new database migration was needed for the UI change.
+- This is database-level QA and CI evidence, not a live browser signup/invitation test. The user-facing signup confirmation email and real Paymob Sandbox checkout/callback still require external setup and end-to-end verification.
+- No Production database, data, branch, or deployment was modified.

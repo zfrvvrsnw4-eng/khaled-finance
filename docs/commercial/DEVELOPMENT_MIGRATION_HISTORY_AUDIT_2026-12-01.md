@@ -492,3 +492,27 @@ Release decision:
 - Live `private.record_and_post_transaction(..., p_request_id)` takes an organization-prefixed advisory lock, checks the full financial payload for an existing request in the active organization, and returns the existing transaction only when the payload matches.
 - Live `private.edit_transaction(..., p_request_id)` performs the same organization-scoped retry validation and also checks the replacement transaction payload and audit linkage.
 - The intended runtime effect is present; do not reapply this migration merely to repeat it. This remains runtime-effect equivalence, not proof of byte-identical historical SQL. No database writes or migration-history repairs were made.
+
+
+## Fresh migration ledger reconciliation and legacy baseline scope (2026-12-01)
+
+Fresh comparison of the `commercial-v2` migration directory with both live Supabase ledgers:
+
+| Item | Development | Production |
+|---|---:|---:|
+| Recorded migrations | 140 | 63 |
+| SQL files on branch | 188 | 188 |
+| Exact version overlap with branch | 140 | 50 |
+| Applied versions with no exact branch file | 0 | 13 |
+
+- Development has 95 branch SQL files whose version prefixes are not recorded in its ledger, and 47 recorded Development versions whose exact SQL file is not present on the branch. The 15 recent runtime-equivalent cases documented above are only a subset; the remaining mismatches still require careful semantic mapping.
+- Production's 13 applied versions with no exact branch source are the previously documented unrecoverable 2026-11-23 real-estate migrations. They are absent from both the current branch and current `main` history; do not recreate them from names or current objects.
+- Development includes a legacy schema snapshot sequence at versions `20261123151857` through `20261123152359`: table, FK, index, function, view baselines and a verification block. The verification block asserts 28 legacy public tables, at least 46 public functions, 20 non-internal triggers, and five views. The baseline function files explicitly identify themselves as production-derived schema/function definitions and contain SECURITY DEFINER routines.
+- This confirms the Development baseline is a schema snapshot, not a safe substitute for replaying every historical migration and not proof that every older branch-only migration's business behavior is present. Later tenant/security migrations must be assessed independently against the live catalog.
+- No migration was applied, marked repaired, or deleted. Both ledgers and all financial/unit rows remain unchanged by this review.
+
+### Reconciliation decision
+1. Keep the 95 Development-unrecorded files and 47 applied-only ledger entries as explicit drift until each is mapped by SQL semantics or covered by an approved baseline strategy.
+2. Do not apply the 95 files in bulk; many pre-baseline files may overlap with snapshot-era schema, but this must be demonstrated file-by-file.
+3. Do not mark the 13 Production versions as repaired or apply any branch migrations to Production.
+4. A Production cutover remains blocked on source/backup recovery, tenant ownership mapping, and a Production-specific forward-only migration plan.

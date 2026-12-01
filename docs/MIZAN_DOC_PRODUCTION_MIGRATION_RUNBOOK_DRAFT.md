@@ -36,6 +36,7 @@ Production currently has 28 public base tables, all with RLS enabled and none wi
 5. Confirm every exposed table has RLS and correct grants.
 6. Verify views use security_invoker where appropriate.
 7. Keep privileged implementation functions in a non-exposed schema with strict search_path and explicit auth/organization checks.
+8. Additional Development finding: authenticated has USAGE on the `private` schema and catalog privileges show it can EXECUTE 51 SECURITY DEFINER functions there. This is safe from Data API RPC exposure only while `private` is not in the project's Exposed schemas. Verify the Supabase Dashboard API settings before relying on this boundary. Do not blindly revoke USAGE/EXECUTE: public SECURITY INVOKER wrappers currently call private implementations and would fail if their required privileges are removed. Supabase documents that a private schema is not accessible over the API by default: https://supabase.com/docs/guides/api/using-custom-schemas.
 
 ## Stage 3 — Financial RPC migration
 Development contains private-schema tenant-aware implementations for these 13 business RPCs, with tenant guards in their bodies:
@@ -91,7 +92,8 @@ Only after every rehearsal stage passes:
 
 ## Current status
 - User-confirmed manual owner/accountant/operator tests: passed.
-- Development RLS coverage: all 50 public base tables.
+- Development RLS coverage: all 50 public base tables; 45 tenant-scoped and five global.
+- Development private-schema API boundary still needs explicit verification: authenticated currently has USAGE and EXECUTE on 51 private SECURITY DEFINER functions.
 - Production RLS coverage: all 28 public base tables.
 - Production RLS policy review: 57/58 policies still rely on the legacy global role helper.
 - Performance and health issue scans: no warnings in either environment.

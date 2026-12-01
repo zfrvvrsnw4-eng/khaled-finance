@@ -107,3 +107,10 @@ Migration `harden_stock_movement_and_project_close_replay` was applied to Develo
 - Function-definition verification confirmed all expected changes.
 
 No actual stock movement or project close was executed as part of this schema-only migration. Authenticated replay and concurrency tests remain release gates.
+
+
+## Transaction edit and unit-sale cancellation hardening
+
+- Migration `harden_edit_transaction_replay_and_payout_guards` applied to Development (version 20261201131917). An edit retry now returns the prior replacement only when the replacement transaction's full business payload and the audit reason match the retry. A changed payload or reason using the same request ID is rejected. Original/replacement transaction reads and updates are explicitly scoped to the active organization. The edit routine also refuses generic editing of transactions linked to the newer owner-capital closure payout ledger, preserving its dedicated reversal path.
+- Migration `scope_unit_sale_cancellation_lock` applied to Development. The cancellation advisory lock now includes the active organization, avoiding unnecessary cross-tenant lock contention.
+- Definition checks confirmed the edit payload/reason comparisons, dedicated payout guard, and organization-scoped updates.

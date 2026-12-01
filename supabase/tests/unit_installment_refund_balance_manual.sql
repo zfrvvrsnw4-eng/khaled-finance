@@ -17,7 +17,7 @@ begin
     and m.status = 'active'
     and o.status = 'active'
     and s.status in ('active','trialing')
-    and s.current_period_end > now()
+    and coalesce(s.current_period_end, s.trial_ends_at) > now()
     and p.active = true
     and coalesce((p.features->>'real_estate')::boolean, false)
   order by m.created_at

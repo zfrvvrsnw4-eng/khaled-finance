@@ -483,3 +483,12 @@ Release decision:
 - Treat these trigger paths as part of the Production tenant-isolation remediation, not as isolated trigger patches. A safe forward-only plan must first map each existing row to an organization, then enforce organization membership in the complete call/trigger chain and all linked records.
 - Do not patch only these triggers or add organization columns with guessed mappings. Do not apply Dev migrations to Production wholesale.
 - Production inspection was read-only. No Production DDL/DML, data changes, or role changes were made.
+
+
+## Organization-scoped idempotency migration comparison (2026-12-01)
+
+- Branch file `20261201150000_scope_idempotency_keys_by_organization.sql` corresponds to applied Development version `20261201125332`.
+- Live Development indexes confirm organization-scoped unique request keys for transactions, settlement payments, project-closure payments, unit-sale receipts/refunds/cancellations, reservation deposits/refunds, project costs, owner-capital movements/closures, and commercial stock movements.
+- Live `private.record_and_post_transaction(..., p_request_id)` takes an organization-prefixed advisory lock, checks the full financial payload for an existing request in the active organization, and returns the existing transaction only when the payload matches.
+- Live `private.edit_transaction(..., p_request_id)` performs the same organization-scoped retry validation and also checks the replacement transaction payload and audit linkage.
+- The intended runtime effect is present; do not reapply this migration merely to repeat it. This remains runtime-effect equivalence, not proof of byte-identical historical SQL. No database writes or migration-history repairs were made.

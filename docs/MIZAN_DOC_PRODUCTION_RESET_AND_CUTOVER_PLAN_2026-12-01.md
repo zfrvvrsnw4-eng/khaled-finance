@@ -117,3 +117,28 @@ Abort the cutover if:
 - Added `docs/MIZAN_DOC_EDGE_FUNCTION_RELEASE_MATRIX_2026-12-01.md` documenting which functions are not required for the first release and the later Paymob release gates.
 - No Edge Functions were deployed to Production and no Paymob payment order was created.
 - Source file was fetched back from GitHub and verified to contain no `startPaymobCheckout`, `checkoutPhone`, or `checkoutBusy` references. A full TypeScript/build run has not yet been performed.
+
+
+## Production legacy SECURITY DEFINER findings — 2026-12-01
+
+Supabase Security Issues reports 14 authenticated-callable `SECURITY DEFINER` functions in Production. A read-only catalog query confirmed that all 14 are in the exposed `public` schema, use an explicit `search_path=pg_catalog, public, pg_temp`, and do not mention `organization_id` in their bodies. They call the legacy `public.current_user_role()`, which itself is SECURITY DEFINER and reads `public.user_profiles` globally.
+
+This is a tenant-isolation release blocker, even though the current Production has only two retained users. Those functions cannot be carried into a multi-organization SaaS release unchanged.
+
+Development's migration sequence provides the intended hardening pattern:
+- `20261123153417_restrict_legacy_global_role_helper.sql` revokes the legacy public role helper from authenticated clients.
+- `20261123153838_wrap_legacy_role_helper_as_invoker.sql` moves the implementation to `private.current_user_role()`, where it derives the legacy-compatible role from the active organization membership; the public function becomes a SECURITY INVOKER wrapper.
+- `20261123155335_move_tenant_financial_rpc_implementations_to_private.sql` moves sensitive implementations to `private` and replaces exposed public SECURITY DEFINER routines with invoker wrappers.
+- `20261123154423_scope_financial_rpc_authorization_to_active_org.sql` adds record-level organization checks to financial RPCs.
+- Later Development migrations add subscription gates, idempotency restrictions, and role separation.
+
+Important: Development still has SECURITY DEFINER implementations in the non-exposed `private` schema, and some implementations call the tenant-aware `public.current_user_role()` invoker wrapper. That is intentional only when the wrapper resolves the active organization context. Do not mechanically revoke every authenticated SECURITY DEFINER call; preserve the exact Development wrapper/private implementation design and verify all grants.
+
+Added diagnostic: `supabase/release/production_cutover_09_legacy_role_and_definer_gap_readonly.sql`.
+
+Required next work:
+1. Derive a Production-specific port of the tenant-aware role helper and RPC wrapper migration sequence from the exact Development definitions.
+2. Include all Production business RPCs, not only the 14 flagged functions (e.g. project costs, unit sale lifecycle, owner capital, project closure, account opening balances).
+3. Preserve the idempotent 9-argument transaction RPC and keep the 8-argument legacy overload unavailable to API roles.
+4. Verify every exposed public wrapper is SECURITY INVOKER, no anon grants exist, private implementation grants are least-privilege, and each implementation validates the organization of every referenced record.
+5. Execute only on a restored rehearsal clone after the tenant tables/columns/FKs are in place. No Production DDL/DML was performed.

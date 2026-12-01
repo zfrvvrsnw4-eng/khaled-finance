@@ -72,3 +72,10 @@ Preflight confirmed `organization_id` and `request_id` are NOT NULL on all seven
 A final scan now shows every unique request-id index in the public schema is organization-scoped (14 indexes/keys, including transactions, payouts, inventory movements, owner-capital operations, costs, reservation deposits/refunds, unit-sale receipts/refunds/cancellations, and project owner-capital basis). A duplicate-group check across all 14 scopes returned zero duplicate (organization_id, request_id) groups.
 
 These are schema and function-definition verifications only. Authenticated replay, cross-organization same-UUID, and concurrent transaction tests remain outstanding. Production remains untouched.
+
+
+## Cancellation retry hardening
+
+Migration `harden_unit_sale_cancellation_replay` was applied to Development (Supabase version 20261201130742). The unit-sale cancellation function now scopes its existing-cancellation lookup to the active organization and only returns the prior cancellation when both `request_id` and normalized cancellation reason match. Reusing the same sale cancellation with a different request ID or reason now raises an explicit error instead of silently returning the prior cancellation.
+
+Post-change function-definition verification confirmed the organization-scoped lookup and both replay comparisons. This remains a definition-level check, not an authenticated end-to-end cancellation test.

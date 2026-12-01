@@ -51,8 +51,7 @@ begin
       'settlement_owner_capital_snapshots','project_owner_capital_closure_payments',
       'unit_sale_refunds','unit_sale_cancellations',
       'unit_reservation_deposit_application_reversals','unit_sale_reservation_links',
-      'commercial_product_categories','commercial_products','commercial_warehouses',
-      'commercial_stock_movements','subscription_payment_orders',
+'subscription_payment_orders',
       'paymob_duplicate_charge_alerts'
     ])
   ) then
@@ -246,83 +245,7 @@ create table public.unit_sale_reservation_links (
     foreign key (organization_id) references public.organizations(id) on delete restrict
 );
 
-create table public.commercial_product_categories (
-  id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id) on delete restrict,
-  name text not null check (length(trim(name)) between 1 and 100),
-  parent_id uuid,
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  constraint commercial_product_categories_org_id_key unique (organization_id,id),
-  constraint commercial_product_categories_parent_org_fk
-    foreign key (organization_id,parent_id)
-    references public.commercial_product_categories(organization_id,id) on delete restrict
-);
 
-create table public.commercial_products (
-  id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id) on delete restrict,
-  category_id uuid,
-  sku text,
-  barcode text,
-  product_name text not null check (length(trim(product_name)) between 1 and 180),
-  description text,
-  base_unit text not null default 'قطعة' check (length(trim(base_unit)) between 1 and 30),
-  track_stock boolean not null default true,
-  purchase_price numeric not null default 0 check (purchase_price>=0),
-  sale_price numeric not null default 0 check (sale_price>=0),
-  reorder_level numeric not null default 0 check (reorder_level>=0),
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint commercial_products_org_id_key unique (organization_id,id),
-  constraint commercial_products_category_org_fk
-    foreign key (organization_id,category_id)
-    references public.commercial_product_categories(organization_id,id) on delete restrict
-);
-
-create table public.commercial_warehouses (
-  id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id) on delete restrict,
-  project_id uuid,
-  warehouse_name text not null check (length(trim(warehouse_name)) between 1 and 120),
-  code text,
-  is_default boolean not null default false,
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  constraint commercial_warehouses_org_id_key unique (organization_id,id),
-  constraint commercial_warehouses_project_org_fk
-    foreign key (organization_id,project_id)
-    references public.projects(organization_id,id) on delete restrict
-);
-
-create table public.commercial_stock_movements (
-  id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id) on delete restrict,
-  project_id uuid,
-  product_id uuid not null,
-  warehouse_id uuid not null,
-  movement_type text not null check (movement_type in ('opening','purchase','sale','adjustment_in','adjustment_out','customer_return','supplier_return')),
-  quantity numeric not null check (quantity>0),
-  unit_cost numeric not null check (unit_cost>=0),
-  movement_date timestamptz not null default now(),
-  reference text,
-  notes text,
-  request_id uuid not null,
-  created_by uuid not null references auth.users(id) on delete restrict,
-  created_at timestamptz not null default now(),
-  constraint commercial_stock_movements_org_id_key unique (organization_id,id),
-  constraint commercial_stock_product_org_fk
-    foreign key (organization_id,product_id)
-    references public.commercial_products(organization_id,id) on delete restrict,
-  constraint commercial_stock_warehouse_org_fk
-    foreign key (organization_id,warehouse_id)
-    references public.commercial_warehouses(organization_id,id) on delete restrict,
-  constraint commercial_stock_project_org_fk
-    foreign key (organization_id,project_id)
-    references public.projects(organization_id,id) on delete restrict,
-  constraint commercial_stock_movements_request_key unique (organization_id,request_id)
-);
 
 create table public.subscription_payment_orders (
   id uuid primary key default gen_random_uuid(),

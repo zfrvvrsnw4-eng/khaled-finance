@@ -547,3 +547,17 @@ Read-only comparison of five further same-slug migration candidates against the 
 The live function definitions and trigger catalog match the intended behaviors in these five candidate files. The Development subscription plan rows also match the later three-user limit change. This confirms current runtime-effect equivalence for these five additional candidates; it does not establish byte-identical historical SQL or authorize migration-history repair/renaming.
 
 Inspection was read-only. No subscription plans, functions, triggers, migrations, user records, or financial rows were changed. No manual tests were run.
+
+
+## Additional Development account and project-closure migration reconciliation (2026-12-01)
+
+Read-only runtime checks for four further same-slug candidates:
+
+| Applied Development version | Branch candidate | Live Development evidence |
+|---|---|---|
+| `20261125032844` | `20261125033100_harden_automatic_project_closure_rpc_grants.sql` | Both public and private `close_project_with_automatic_payouts(...)` routines exist and EXECUTE is granted to authenticated, consistent with the intended explicit grant surface. |
+| `20261125033900` | `20261125041002_allow_owner_delete_unused_archived_accounts.sql` | The exact tenant-scoped DELETE policy exists on accounts: active organization owner only, archived account only, and zero opening balance only. |
+| `20261125035131` | `20261125034600_scope_account_purge_preview_to_tenant.sql` | Private account-purge preview routine exists, and both public/private wrappers are EXECUTE-granted to authenticated. The candidate implementation is read-only and scopes account and ledger-reference inspection to the resolved organization where tenant columns exist. |
+| `20261125040747` | `20261125041001_add_owner_safe_opening_balance_reversal.sql` | Private reversal ledger table and private reversal routine exist; public/private entry points are EXECUTE-granted to authenticated. The private reversal table is not client-exposed; routine-level owner and tenant checks are present in the branch candidate. |
+
+These checks establish the presence of the expected objects, policy predicates, and RPC grant surface in Development. For the opening-balance reversal, object/grant presence alone does not prove every historical predicate is byte-identical; treat this as runtime-object corroboration, not historical SQL identity. No function, policy, table, grant, ledger entry, or financial row was changed. No manual tests were run.

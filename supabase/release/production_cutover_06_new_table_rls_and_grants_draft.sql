@@ -63,7 +63,7 @@ begin
     if public.has_active_org_membership(v_requested) then return v_requested; end if;
     return null;
   end if;
-  select min(organization_id) into v_org
+  select (array_agg(organization_id))[1] into v_org
   from public.organization_members
   where user_id=auth.uid() and status='active'
   having count(*)=1;
@@ -75,29 +75,38 @@ create or replace function private.has_financial_role(p_org uuid,p_roles text[])
 returns boolean language sql stable security definer
 set search_path=public,private,pg_temp
 as $$
-  select public.has_org_role(p_org,p_roles);
+  select private.has_active_financial_access(p_org)
+    and public.has_org_role(p_org,p_roles);
 $$;
 
 create or replace function private.has_active_financial_access(p_org uuid)
 returns boolean language sql stable security definer
 set search_path=public,private,pg_temp
 as $$
-  select public.has_active_org_membership(p_org)
+  select coalesce(
+    p_org is not null
+    and public.has_active_org_membership(p_org)
+    and exists (select 1 from public.organizations o where o.id=p_org and o.status='active')
     and exists (
-      select 1 from public.subscriptions s
-      where s.organization_id=p_org
-        and s.status in ('trialing','active')
-        and (s.status<>'trialing' or s.trial_ends_at>now())
-        and (s.current_period_end is null or s.current_period_end>now())
-    );
+      select 1 from (
+        select s.status,s.trial_ends_at,s.current_period_end
+        from public.subscriptions s
+        where s.organization_id=p_org
+        order by s.created_at desc,s.id desc limit 1
+      ) current_subscription
+      where (current_subscription.status='trialing' and current_subscription.trial_ends_at>now())
+         or (current_subscription.status='active' and current_subscription.current_period_end>now())
+         or (current_subscription.status='past_due' and current_subscription.current_period_end>now()-interval '7 days')
+    ),false
+  );
 $$;
 
 create or replace function private.current_user_email()
 returns text language sql stable security definer
-set search_path=public,private,pg_temp
-as $$
-  select lower(coalesce(auth.jwt()->>'email',''));
-$$;
+set search_path=auth,public,private,pg_temp
+as $
+  select lower(u.email) from auth.users u where u.id=(select auth.uid());
+$;
 
 revoke all on function private.current_organization_id() from public,anon;
 revoke all on function private.has_financial_role(uuid,text[]) from public,anon;

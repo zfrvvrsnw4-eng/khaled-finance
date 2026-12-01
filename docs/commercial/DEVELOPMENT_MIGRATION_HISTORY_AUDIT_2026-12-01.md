@@ -348,3 +348,19 @@ Decision:
 - Do not apply them merely to repeat the already-present behavior. Keep the branch files and this evidence until the canonical migration-history strategy is approved; do not mark or repair migration versions based only on this runtime comparison.
 - The stock/inventory access state is intentionally retired in Mizan Doc; historical tables and data remain preserved.
 - Inspection was read-only. No database writes, migration repairs, or manual tests were performed.
+
+
+## Additional Development runtime reconciliation — payout and unit-sale guards (2026-12-01)
+
+A second read-only comparison reviewed three more branch-only migrations against their applied same-slug Development versions and live function definitions:
+
+| Branch migration file | Applied Development version | Runtime finding |
+|---|---|---|
+| `20261201250000_scope_dedicated_payout_reversals.sql` | `20261201131447` | Both live private reversal routines already constrain payout and linked-transaction row locks/updates to the active organization: investor settlement payout reversal and project owner closure payout reversal. |
+| `20261201280000_scope_unit_sale_cancellation_lock.sql` | `20261201131953` | Live `private.cancel_unit_sale` already uses an advisory lock key prefixed by the active organization ID. |
+| `20261201240000_protect_owner_capital_closure_payout_cancellation.sql` | `20261201131322` | Live `private.cancel_transaction` already scopes the transaction lock/update to the active organization and blocks generic cancellation for owner-capital closure payout transactions. |
+
+Decision:
+- The three intended runtime effects are already present in Development; do not apply these files merely to repeat those protections.
+- This is runtime-effect equivalence, not proof of byte-for-byte historical SQL identity. Keep migration history unrepaired until the canonical baseline/reconciliation plan is approved.
+- Inspection was read-only. No database writes, migration repairs, or manual tests were performed.

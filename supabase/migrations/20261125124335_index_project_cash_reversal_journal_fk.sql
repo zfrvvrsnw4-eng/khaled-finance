@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS project_cash_opening_balance_reversals_reversal_journal_entry_id_idx
+ON private.project_cash_opening_balance_reversals (reversal_journal_entry_id);

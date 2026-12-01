@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
-:root{font-family:'Cairo',sans-serif;color:#182b3e;background:#f4f7fb;font-synthesis:none;text-rendering:optimizeLegibility}
+/* Use local system fonts to avoid a blocking third-party font request on startup. */
+:root{font-family:'Cairo',Tahoma,Arial,sans-serif;color:#182b3e;background:#f4f7fb;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh}button,input{font:inherit}button{cursor:pointer}
 :root{--navy:#102b46;--blue:#2463a5;--muted:#8291a2;--line:#e8edf3}
 .setup-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(140deg,#102b46,#1e527e)}.setup-card{background:#fff;border-radius:24px;padding:42px;max-width:460px;width:100%;text-align:center;box-shadow:0 24px 70px #071b2c55}.brand-mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#2b78bb,#16446e);color:#fff;display:grid;place-items:center;font-weight:800;letter-spacing:-1px;box-shadow:0 7px 18px #2463a533}.setup-card .brand-mark{margin:auto;width:60px;height:60px;font-size:20px}.eyebrow{font-size:11px;letter-spacing:1.6px;color:#6390b7;font-weight:800;margin:0 0 8px}.setup-card .eyebrow{margin-top:18px}.setup-card h1{font-size:25px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.9}.setup-note{margin-top:24px;padding:14px;background:#eff7f2;border-radius:12px;color:#26734a;display:flex;gap:10px;align-items:center;text-align:right;font-size:12px}
@@ -22,3 +22,580 @@
 @media(max-width:900px){.app-shell[dir="ltr"] .sidebar{left:-280px;right:auto}.app-shell[dir="ltr"] .sidebar.open{left:0}.app-shell[dir="ltr"] .main-area{margin-left:0}}
 
 .statement-details{margin-top:14px;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px}.statement-details summary{cursor:pointer;font-weight:700}.statement-list{display:grid;gap:8px;margin-top:12px}.statement-list .status-row{align-items:flex-start;gap:12px}.statement-list .status-row>div:first-child{display:grid;gap:4px;min-width:0}.statement-list .status-row small{display:block;overflow-wrap:anywhere}.statement-amount{text-align:left;white-space:nowrap;display:grid;gap:3px}
+
+.read-only-banner{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:12px 14px;border:1px solid #dce7ed;border-radius:12px;background:#f5f9fb;color:#36596c;font-size:13px}.read-only-mode .page-content form{pointer-events:none;opacity:.58}.read-only-mode .page-content button.primary,.read-only-mode .page-content button.secondary{pointer-events:none;opacity:.45}
+
+
+/* Consistent data-entry layout across the application */
+.project-form{grid-template-columns:minmax(145px,.34fr) minmax(0,1fr);align-items:center;gap:12px 16px;padding:20px}
+.project-form>label{grid-column:1;align-self:center;margin:0}
+.project-form>input,.project-form>select,.project-form>textarea{grid-column:2;min-width:0;min-height:42px}
+.project-form>textarea{resize:vertical;line-height:1.8}
+.project-form>.muted,.project-form>.error,.project-form>p,.project-form>.form-actions,.project-form>h3,.project-form>small,.project-form>div{grid-column:1/-1}
+.project-form .form-actions{display:flex;flex-wrap:wrap;gap:9px}
+.project-form input:focus,.project-form select:focus,.project-form textarea:focus{border-color:#3982b9;box-shadow:0 0 0 3px #3982b91a}
+.project-list{gap:12px}
+.project-row{align-items:flex-start;flex-wrap:wrap;padding:16px;gap:12px}
+.project-row .person-details{flex:1 1 260px;min-width:0}
+.project-row .person-details p{line-height:1.9;overflow-wrap:anywhere}
+.project-row>button,.project-row>.form-actions{flex:0 0 auto}
+.project-count{padding:8px 0;border-bottom:1px solid var(--line);font-weight:700}
+.closure-help{display:block;margin:12px 0 6px;line-height:1.9}
+
+/* Settlement allocation: compact, readable, horizontally scrollable table */
+.settlement-details-panel{margin-top:16px;padding:18px;border:1px solid #dce6ef;border-radius:14px;background:#f8fafc;min-width:0}
+.settlement-details-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.settlement-details-heading b{font-size:14px;color:#173b5b}
+.settlement-details-heading span{font-size:11px;color:#8191a1}
+.settlement-table-wrap{width:100%;overflow-x:auto;border:1px solid #e2e9f0;border-radius:11px;background:#fff}
+.settlement-table{width:100%;min-width:1120px;border-collapse:separate;border-spacing:0;text-align:right;font-size:11px}
+.settlement-table th{position:sticky;top:0;background:#edf3f8;color:#496176;font-weight:800;white-space:nowrap;padding:12px 10px;border-bottom:1px solid #dce5ed}
+.settlement-table td{padding:12px 10px;border-bottom:1px solid #edf1f5;vertical-align:top;line-height:1.8;color:#34495d}
+.settlement-table tbody tr:last-child td{border-bottom:0}
+.settlement-table tbody tr:hover{background:#fbfdff}
+.settlement-table td:first-child{min-width:155px}
+.settlement-table td:first-child b,.settlement-table td:first-child small{display:block}
+.settlement-table td:first-child b{color:#173b5b}
+.settlement-table td:first-child small{font-size:10px;color:#8b99a7}
+.settlement-actions-cell{min-width:230px;max-width:320px}
+.settlement-actions-cell>.secondary{white-space:nowrap}
+.settlement-payment-details{margin:0 0 10px;padding:8px;border:1px solid #e6edf3;border-radius:8px;background:#fbfcfe}
+.settlement-payment-details summary{cursor:pointer;color:#45627b;font-weight:700;font-size:10px}
+.settlement-payment-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #edf1f5;font-size:10px}
+.settlement-payment-row:last-child{border-bottom:0}
+.settlement-payment-row span{overflow-wrap:anywhere}
+.settlement-payout-form{margin:10px 0 0;padding:12px;grid-template-columns:1fr;gap:8px}
+.settlement-payout-form>label,.settlement-payout-form>input,.settlement-payout-form>select,.settlement-payout-form>.form-actions,.settlement-payout-form>small{grid-column:1}
+@media(max-width:700px){
+  .project-form{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px}
+  .project-form>label,.project-form>input,.project-form>select,.project-form>textarea,.project-form>.muted,.project-form>.error,.project-form>p,.project-form>.form-actions,.project-form>h3,.project-form>small,.project-form>div{grid-column:1}
+  .project-form>label{margin-top:5px}
+  .project-form .form-actions>*{flex:1 1 auto}
+  .project-row{padding:13px}
+  .settlement-details-panel{padding:12px;margin-inline:-2px}
+  .settlement-table{min-width:1050px}
+}
+
+
+/* Application-wide compact density: reduce vertical waste without hiding information. */
+.compact-mode .topbar{height:58px;padding-inline:22px}
+.compact-mode .page-content{padding:18px 22px}
+.compact-mode .page-heading{margin-bottom:14px;gap:10px}
+.compact-mode .page-heading h1{font-size:21px}
+.compact-mode .page-heading .muted{font-size:11px;line-height:1.55}
+.compact-mode .welcome-banner{padding:15px 20px;border-radius:12px}
+.compact-mode .welcome-banner h2{font-size:17px;margin:3px 0}
+.compact-mode .banner-icon{width:60px;height:60px;border-radius:16px}
+.compact-mode .banner-icon svg{width:34px;height:34px}
+.compact-mode .stats-grid{gap:9px;margin:12px 0}
+.compact-mode .stat-card{padding:11px;gap:9px;border-radius:10px}
+.compact-mode .stat-icon{width:34px;height:34px;border-radius:9px}
+.compact-mode .stat-card strong{font-size:18px;margin-top:1px}
+.compact-mode .content-grid{gap:11px}
+.compact-mode .panel{padding:14px;border-radius:11px}
+.compact-mode .panel-head{gap:8px}
+.compact-mode .panel-head h3{font-size:13px}
+.compact-mode .panel-head p{font-size:10px;line-height:1.5}
+.compact-mode .project-form{margin:10px 0;padding:12px;gap:7px 12px}
+.compact-mode .project-form>input,.compact-mode .project-form>select,.compact-mode .project-form>textarea{min-height:36px;padding:8px 10px}
+.compact-mode .project-form>textarea{min-height:64px}
+.compact-mode .primary,.compact-mode .secondary{padding:8px 12px;font-size:11px;border-radius:8px}
+.compact-mode .form-actions{gap:7px;margin-top:3px}
+.compact-mode .project-list{gap:7px;margin-top:10px}
+.compact-mode .project-row{padding:9px 11px;gap:9px;border-radius:9px}
+.compact-mode .project-row .empty-icon{width:34px;height:34px;flex-basis:34px;border-radius:9px}
+.compact-mode .project-row b{font-size:12px}
+.compact-mode .project-row p{font-size:10px;line-height:1.55;margin-top:2px}
+.compact-mode .project-count{font-size:10px;margin:10px 0 5px;padding:5px 0}
+.compact-mode .empty-state{padding:18px 8px}
+.compact-mode .empty-icon{width:38px;height:38px;margin-bottom:8px}
+.compact-mode .status-row{padding:8px 0;font-size:10px;gap:8px}
+.compact-mode .status-row .muted{font-size:10px;line-height:1.55}
+.compact-mode .read-only-banner{margin-bottom:10px;padding:9px 11px;font-size:11px}
+.compact-mode .settlement-details-panel{margin-top:10px;padding:12px}
+.compact-mode .settlement-table th,.compact-mode .settlement-table td{padding:8px 7px}
+.compact-mode .settlement-table{font-size:10px}
+.compact-mode .settlement-payout-form{padding:9px;gap:6px}
+.compact-mode footer{padding:16px 3px}
+.compact-mode .workflow-guide{gap:6px}
+.compact-mode .workflow-guide .status-row{padding:6px 0}
+.compact-mode details>summary{font-size:11px}
+.compact-mode .statement-details{margin-top:9px;padding:9px}
+.compact-mode .statement-list{gap:5px;margin-top:8px}
+.compact-mode .statement-list .status-row{padding:7px 0}
+
+@media(max-width:700px){
+  .compact-mode .topbar{height:54px;padding:0 10px}
+  .compact-mode .page-content{padding:14px 10px}
+  .compact-mode .page-heading{margin-bottom:10px}
+  .compact-mode .page-heading h1{font-size:18px}
+  .compact-mode .welcome-banner{padding:12px 14px}
+  .compact-mode .stats-grid{gap:7px;margin:9px 0}
+  .compact-mode .stat-card{padding:9px;gap:7px}
+  .compact-mode .stat-card strong{font-size:15px}
+  .compact-mode .panel{padding:11px}
+  .compact-mode .project-form{padding:10px;gap:6px}
+  .compact-mode .project-row{padding:8px}
+  .compact-mode .project-row .form-actions{width:100%}
+  .compact-mode .project-row .form-actions>*{flex:1 1 auto}
+  .compact-mode .form-actions>*{min-height:34px}
+}
+
+
+/* Compact navigation and form density across every authenticated section. */
+.compact-mode .sidebar{width:238px;padding:18px 14px}
+.compact-mode .main-area{margin-right:238px}
+.app-shell[dir="ltr"].compact-mode .sidebar{right:auto;left:0}
+.app-shell[dir="ltr"].compact-mode .main-area{margin-right:0;margin-left:238px}
+.compact-mode .sidebar-brand{padding-bottom:22px;gap:10px}
+.compact-mode .sidebar nav{gap:3px}
+.compact-mode .nav-link{padding:8px 10px;font-size:11px;gap:9px}
+.compact-mode .nav-caption{padding-bottom:8px}
+.compact-mode .user-chip{margin-top:10px;padding-top:12px}
+.compact-mode .topbar{height:56px}
+.compact-mode .page-content{max-width:1600px}
+.compact-mode .project-form>label{font-size:10px}
+.compact-mode .project-form>input,.compact-mode .project-form>select,.compact-mode .project-form>textarea{font-size:11px;min-height:34px}
+.compact-mode .project-form>textarea{min-height:56px}
+.compact-mode .settlement-details-heading{gap:3px;margin-bottom:9px}
+.compact-mode .settlement-details-heading b{font-size:12px}
+.compact-mode .settlement-details-heading span{font-size:10px}
+.compact-mode .settlement-table{min-width:1040px}
+.compact-mode .settlement-actions-cell{min-width:205px}
+.compact-mode .settlement-payment-details{margin-bottom:7px;padding:7px}
+.compact-mode .settlement-payment-row{padding:6px 0}
+.compact-mode .project-row .person-details p{line-height:1.55}
+.compact-mode .closure-help{margin:8px 0 4px;line-height:1.6;font-size:10px}
+.compact-mode .section-placeholder{padding:42px 18px}
+.compact-mode .section-placeholder h3{font-size:15px}
+.compact-mode .section-placeholder p{line-height:1.7}
+
+@media(max-width:700px){
+  .compact-mode .sidebar{width:275px;padding:20px 15px}
+  .compact-mode .main-area{margin-right:0;margin-left:0}
+  .app-shell[dir="ltr"].compact-mode .sidebar{left:-280px;right:auto}
+  .app-shell[dir="ltr"].compact-mode .sidebar.open{left:0}
+  .app-shell[dir="ltr"].compact-mode .main-area{margin-left:0}
+  .compact-mode .topbar{height:54px;padding:0 10px}
+  .compact-mode .page-content{padding:12px 10px}
+  .compact-mode .project-form{grid-template-columns:minmax(0,1fr);gap:6px;padding:10px}
+  .compact-mode .project-form>label,.compact-mode .project-form>input,.compact-mode .project-form>select,.compact-mode .project-form>textarea,.compact-mode .project-form>.muted,.compact-mode .project-form>.error,.compact-mode .project-form>p,.compact-mode .project-form>.form-actions,.compact-mode .project-form>h3,.compact-mode .project-form>small,.compact-mode .project-form>div{grid-column:1}
+  .compact-mode .project-form>label{margin-top:3px}
+  .compact-mode .settlement-details-panel{padding:9px}
+}
+
+
+/* Keep compact typography comfortably readable, including on small phones. */
+.compact-mode .stats-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.compact-mode .project-form>label{font-size:11px}
+.compact-mode .project-row p{font-size:11px}
+.compact-mode .status-row,.compact-mode .status-row .muted{font-size:11px}
+.compact-mode .settlement-table{font-size:11px}
+.compact-mode .settlement-details-heading span{font-size:11px}
+@media(max-width:700px){
+  .compact-mode .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .compact-mode .project-form>label{font-size:11px}
+  .compact-mode .project-row p{font-size:11px}
+  .compact-mode .status-row,.compact-mode .status-row .muted{font-size:11px}
+}
+
+/* Module-first navigation: keep the selected workspace isolated and the menu independently scrollable. */
+.sidebar{min-height:0}
+.sidebar nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:2px 2px 10px;scrollbar-width:thin;scrollbar-color:#49647d transparent}
+.sidebar nav::-webkit-scrollbar{width:5px}
+.sidebar nav::-webkit-scrollbar-thumb{background:#49647d;border-radius:8px}
+.main-area{min-width:0}
+.page-content{min-width:0}
+.section-view{min-width:0;width:100%;animation:section-enter .16s ease-out}
+.section-view>.panel,.section-view>section{min-width:0}
+.section-view .project-list,.section-view .table-wrap{max-width:100%;overflow-x:auto}
+@keyframes section-enter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.section-view{animation:none}}
+@media(max-width:760px){.sidebar nav{flex:1;overflow-y:auto}.page-content{min-width:0}.section-view{overflow-x:hidden}.section-view .panel{min-width:0}}
+
+/* Distinct module workspace navigation */
+.module-heading{align-items:center;padding:18px 20px;margin:0 0 20px;background:linear-gradient(120deg,#fff 0%,#f5f9fc 100%);border:1px solid #e2eaf1;border-radius:14px;box-shadow:0 3px 14px #173b5810}
+.module-heading-copy{min-width:0}
+.module-heading .eyebrow{margin:0 0 7px;color:#6c8295;font-size:10px;font-weight:700}
+.module-title-line{display:flex;align-items:center;gap:11px}
+.module-title-line h1{margin:0;font-size:23px;line-height:1.35;color:#173b58}
+.module-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:11px;background:#e8f2fa;color:#286da5}
+.module-heading .muted{margin:7px 0 0;font-size:11px;color:#718496}
+.module-heading-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.back-home{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.sidebar nav .nav-link{min-height:43px;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s}
+.sidebar nav .nav-link.active{background:#1f5278;border-color:#477ca2;color:#fff;box-shadow:inset -3px 0 #8bc8f1,0 3px 10px #061a2b22;font-weight:700}
+.sidebar nav .nav-link.active svg{color:#a9d9fa}
+.sidebar nav .nav-link:not(.active):hover{background:#ffffff12;border-color:#ffffff12;transform:translateX(-2px)}
+.section-view{display:block;min-height:220px}
+.section-view>section.panel:first-child{margin-top:0}
+@media(max-width:760px){.module-heading{align-items:flex-start;padding:14px;margin-bottom:14px;gap:10px}.module-title-line h1{font-size:18px}.module-icon{width:34px;height:34px;flex-basis:34px}.module-heading-actions{flex-direction:column;align-items:stretch}.back-home{font-size:10px;padding:8px 10px}.module-heading .muted{line-height:1.7}}
+
+
+/* Project picker cards: one focused record at a time */
+.workspace-project-card {
+  width: 100%;
+  text-align: right;
+  cursor: pointer;
+  border: 1px solid var(--border, #dce5ef);
+  background: var(--surface, #fff);
+  color: inherit;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.workspace-project-card:hover {
+  border-color: var(--primary, #397bb5);
+  box-shadow: 0 5px 18px rgba(25, 65, 105, .08);
+  transform: translateY(-1px);
+}
+.workspace-project-card .person-details { flex: 1; min-width: 0; }
+.workspace-project-card .person-details p { margin: 4px 0 0; }
+
+
+/* Focused record navigation */
+.project-list .project-row { cursor: pointer; }
+.project-list .project-row:hover { border-color: var(--primary, #397bb5); }
+
+
+/* Compact disclosure groups for archived and historical records */
+.archive-group > summary,
+.profit-detail-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  gap: 12px;
+}
+.archive-group > summary::-webkit-details-marker,
+.profit-detail-group > summary::-webkit-details-marker { display: none; }
+.archive-group > summary::after,
+.profit-detail-group > summary::after {
+  content: "＋";
+  flex: 0 0 auto;
+  color: var(--primary, #397bb5);
+  font-weight: 700;
+}
+.archive-group[open] > summary::after,
+.profit-detail-group[open] > summary::after { content: "−"; }
+.archive-group > summary h3,
+.profit-detail-group > summary h3 { margin: 0; }
+.archive-group[open],
+.profit-detail-group[open] { padding-bottom: 14px; }
+
+
+/* Focused record workspace: distinguish a single selected record from its index. */
+.record-detail-panel {
+  border-color: #a8c5dc;
+  box-shadow: 0 8px 24px rgba(25, 65, 105, .07);
+}
+.record-detail-panel .project-row {
+  align-items: flex-start;
+  padding: 20px;
+  border-color: #d5e3ee;
+  background: #fbfdff;
+  cursor: default;
+}
+.record-detail-panel .project-row:hover {
+  border-color: #d5e3ee;
+}
+.record-detail-panel .person-details {
+  flex: 1;
+  min-width: 0;
+}
+.record-detail-panel .form-actions {
+  flex-wrap: wrap;
+}
+@media(max-width:700px) {
+  .record-detail-panel .project-row { padding: 13px; }
+}
+
+
+/* Owner capital workspace: compact, grouped layout instead of a long vertical form */
+.owner-capital-workspace {
+  position: fixed;
+  inset: 82px 20px 20px;
+  z-index: 80;
+  width: min(1040px, calc(100vw - 40px));
+  max-width: 1040px;
+  margin-inline: auto;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  box-shadow: 0 18px 60px rgba(15, 23, 42, .22);
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+.owner-capital-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border, #dbe3ee);
+}
+.owner-capital-heading > div { display: grid; gap: 3px; }
+.owner-capital-heading b { font-size: 1.08rem; }
+.owner-capital-workspace > .status-row {
+  min-width: 0;
+  min-height: 76px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface-subtle, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+.owner-capital-workspace > .status-row b {
+  font-size: 1.12rem;
+  font-weight: 750;
+}
+.owner-capital-workspace > .person-details {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.owner-capital-workspace > form {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px 14px;
+  padding: 14px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.owner-capital-workspace > form > b,
+.owner-capital-workspace > form > small,
+.owner-capital-workspace > form > .form-actions,
+.owner-capital-workspace > form > p {
+  grid-column: 1 / -1;
+}
+.owner-capital-workspace > form > label {
+  margin: 0;
+}
+.owner-capital-workspace > form > input,
+.owner-capital-workspace > form > select,
+.owner-capital-workspace > form > textarea {
+  min-width: 0;
+  width: 100%;
+}
+.owner-capital-workspace > .form-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.owner-capital-workspace .status-row small {
+  line-height: 1.45;
+}
+.owner-capital-workspace .person-details .status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .owner-capital-workspace {
+    inset: 68px 8px 8px;
+    width: calc(100vw - 16px);
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 9px;
+  }
+  .owner-capital-workspace > form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .owner-capital-workspace > form > b,
+  .owner-capital-workspace > form > small,
+  .owner-capital-workspace > form > .form-actions,
+  .owner-capital-workspace > form > p {
+    grid-column: auto;
+  }
+  .owner-capital-workspace .person-details .status-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+
+/* Project setup guide: compact step cards, not a long vertical checklist */
+.workflow-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+.workflow-guide > b {
+  grid-column: 1 / -1;
+  font-size: 1.05rem;
+  margin-bottom: 2px;
+}
+.workflow-guide > .status-row {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border, #dbe3ee);
+  border-radius: 12px;
+  background: var(--surface-subtle, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+}
+.workflow-guide > .status-row > span {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.workflow-guide > .status-row > span > b {
+  font-size: .92rem;
+}
+.workflow-guide > .status-row small {
+  line-height: 1.45;
+}
+.workflow-guide > .status-row > button {
+  align-self: flex-start;
+  min-width: 92px;
+}
+.workflow-guide .workflow-note {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--muted, #64748b);
+  font-size: .82rem;
+}
+@media (max-width: 900px) {
+  .workflow-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .workflow-guide { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .workflow-guide > .status-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 10px;
+  }
+  .workflow-guide > .status-row > button { align-self: center; }
+}
+
+
+/* Project details workspace: clear hierarchy, compact metadata and grouped actions. */
+.record-detail-panel > .project-list > article.project-row {
+  display: block;
+  padding: 22px;
+  border: 1px solid #dce6ef;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+}
+.record-detail-panel > .project-list > article.project-row > .empty-icon {
+  display: none;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px 14px;
+  width: 100%;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > b:first-child {
+  grid-column: 1 / -1;
+  color: #173b5a;
+  font-size: 20px;
+  line-height: 1.5;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e8eef4;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > p {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #edf1f5;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #607487;
+  line-height: 1.8;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > .form-actions {
+  grid-column: 1 / -1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 2px 0;
+  padding: 10px 12px;
+  border: 1px solid #edf1f5;
+  border-radius: 11px;
+  background: #fff;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > .form-actions label {
+  margin: 0;
+  color: #607487;
+  font-size: 12px;
+  font-weight: 700;
+}
+.record-detail-panel > .project-list > article.project-row > .person-details > .form-actions select {
+  min-width: 170px;
+  max-width: 260px;
+  border: 1px solid #dce4eb;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #fff;
+  color: #243b50;
+  font: inherit;
+  font-size: 12px;
+}
+.record-detail-panel .workflow-guide {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+.record-detail-panel .project-form:not(.workflow-guide):not(.owner-capital-workspace) {
+  margin: 12px 0;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+.record-detail-panel .project-context-actions,
+.record-detail-panel > .form-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .record-detail-panel > .project-list > article.project-row { padding: 14px; }
+  .record-detail-panel > .project-list > article.project-row > .person-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .record-detail-panel > .project-list > article.project-row > .person-details > b:first-child {
+    font-size: 17px;
+  }
+  .record-detail-panel > .project-list > article.project-row > .person-details > .form-actions {
+    padding: 9px;
+  }
+  .record-detail-panel > .project-list > article.project-row > .person-details > .form-actions select {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

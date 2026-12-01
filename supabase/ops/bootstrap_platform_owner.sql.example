@@ -1,0 +1,33 @@
+-- PLATFORM OWNER BOOTSTRAP — DEVELOPMENT ONLY
+-- Run manually in the Supabase SQL Editor as postgres AFTER the intended owner
+-- has completed signup and verified their email in khaled-finance-commercial-dev.
+-- Replace the placeholder email. Never run this from a browser/client app.
+
+do $$
+declare
+  v_owner_email text := lower(trim('REPLACE_WITH_VERIFIED_OWNER_EMAIL'));
+  v_owner_id uuid;
+begin
+  if v_owner_email = '' or v_owner_email = 'replace_with_verified_owner_email' then
+    raise exception 'Replace the owner email placeholder before running this script';
+  end if;
+
+  select id into v_owner_id
+  from auth.users
+  where lower(email) = v_owner_email
+    and email_confirmed_at is not null;
+
+  if v_owner_id is null then
+    raise exception 'No confirmed Auth user found for the supplied email';
+  end if;
+
+  if exists (select 1 from public.platform_admins where user_id = v_owner_id) then
+    raise exception 'This user already has a platform-admin record; inspect it instead of changing it automatically';
+  end if;
+
+  insert into public.platform_admins(user_id, role)
+  values (v_owner_id, 'owner');
+
+  insert into public.platform_audit_logs(actor_user_id, action, target_type, target_id, metadata)
+  values (null, 'platform_owner_bootstrap', 'platform_admin', v_owner_id, jsonb_build_object('method','manual_sql_bootstrap','target_user_id',v_owner_id));
+end $$;

@@ -1,7 +1,7 @@
 {
-  "name": "Khaled Finance",
-  "short_name": "Khaled Finance",
-  "description": "نظام إدارة ومحاسبة المشروعات",
+  "name": "Mizan Doc — نظام محاسبي ومالي",
+  "short_name": "Mizan Doc",
+  "description": "إدارة الحسابات والمشروعات العقارية والاستثمارات والتقارير المالية.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",

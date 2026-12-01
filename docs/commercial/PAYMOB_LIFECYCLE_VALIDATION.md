@@ -56,3 +56,10 @@ No Production data, schema, payment configuration, or deployment was changed.
 - Post-hardening regression: **5/5 PASS** — platform-owner list access through a SECURITY INVOKER public RPC; manual review plus provider-referenced partial refund confirmation; audit trail writes; denial of direct authenticated table reads; non-owner denial; and rejection of a refunded state without provider evidence.
 - SECURITY DEFINER implementations now reside in the non-exposed `private` schema with an `auth.uid()` and platform-owner guard. Public RPC endpoints are SECURITY INVOKER wrappers. The alert table has an explicit deny-all client policy as defense in depth.
 - No Paymob API request or real refund was issued. Refund initiation remains a manual Paymob Dashboard/API step; the app records the verified provider reference only.
+
+
+## Platform-admin RPC security follow-up — 2026-12-01
+
+- Moved `admin_activate_subscription` implementation into `private` and retained a `SECURITY INVOKER` public RPC wrapper. Platform-owner guard, plan validation, manual activation semantics, and audit event are preserved.
+- Rollback-only Development regression: **3/3 PASS**. Owner can activate a synthetic subscription and audit it; non-owner is denied; denied attempt creates no subscription.
+- Supabase Security Advisor no longer reports any exposed SECURITY DEFINER functions for this workstream. The remaining leaked-password warning is an existing Free-plan setting and was not changed.

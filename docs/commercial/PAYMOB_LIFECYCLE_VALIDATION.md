@@ -18,9 +18,9 @@ The complete repeatable script is `supabase/tests/paymob_lifecycle_manual.sql`. 
 
 Post-test cleanup verification returned zero QA organizations, payment orders, billing events, and subscriptions.
 
-## Important limitation / unresolved duplicate-charge handling
+## Historical limitation — superseded by completed hardening below
 
-The database prevents a second distinct successful transaction for the same already-paid order from extending the subscription twice. However, it currently records that distinct event as another generic successful billing event and returns a duplicate result; it does not yet create a dedicated duplicate-charge alert, automatically initiate a refund, or expose a refund workflow. A real second capture must therefore be detected and reconciled operationally before live billing is enabled.
+This paragraph records the original gap at the start of the workstream and is retained for audit history only. It is superseded by the duplicate-capture alert hardening, platform-owner review workspace, callback replay classification, and alert workflow guardrails documented below. The current Development implementation creates a dedicated alert for a distinct second capture and provides a platform-owner manual review workflow. It does **not** automatically initiate refunds. External Paymob Sandbox round-trip validation remains a separate requirement before live billing.
 
 ## External Sandbox test still blocked
 

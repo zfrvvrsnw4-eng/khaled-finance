@@ -233,3 +233,18 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Recorded an EGP 100 owner-capital contribution, repeated the exact request and received the same movement ID, then retried the same request UUID with EGP 101 and confirmed rejection.
 - Reversed the contribution with a new request ID and next-day effective date. The contribution and reversal summed to zero signed owner-capital movement; the reversal journal was posted and balanced.
 - Verified rollback left zero temporary accounts, transactions, owner-capital movements, or journals.
+
+
+## Accountant/operator authorization matrix test (Development)
+
+- In a rollback-only transaction, temporarily changed the second test organization's owner membership to `accountant`. The membership resolver returned `accountant`, and the accountant successfully created a zero-opening-balance bank account through the supported RPC.
+- Temporarily changed the same membership to `operator`. The membership resolver returned `operator`, and account creation was rejected as expected.
+- With a temporary draft settlement in that same organization and membership set to `accountant`, `approve_project_settlement` rejected the approval with the explicit owner-only guard.
+- The transaction was rolled back. Verified the original membership remains `organization_owner`, with no test settlement or account left behind.
+- This is a database-level role simulation using the existing owner identity, not a complete browser test using separately authenticated staff accounts. Real invited-user login and UI testing remain outstanding.
+
+## Reservation deposit/refund test blocker
+
+- Attempted to create a temporary reservation in the second Development organization to test deposit/refund RPCs. The project is currently `project_type='other'`, and the real-estate entitlement trigger correctly rejected adding a unit to it.
+- That organization's trial plan does not include the `real_estate` feature. The first organization has the feature but its existing project is completed and existing units are sold; no production-like real-estate fixture is available for a safe deposit/refund cycle.
+- The failed attempt was rolled back. Verified zero test units, reservations, deposit accounts, and test settlement rows remain. No entitlement or project records were changed to force the test.

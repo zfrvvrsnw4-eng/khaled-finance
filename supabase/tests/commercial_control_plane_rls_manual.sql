@@ -56,8 +56,14 @@ select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000002'
 insert into qa_results select 'accountant_visible_orgs',count(*)::int from public.organizations;
 with changed as (update public.organizations set display_name='Accountant update' where id='40000000-0000-4000-8000-000000000001' returning 1)
 insert into qa_results select 'accountant_org_update',count(*)::int from changed;
-with changed as (update public.organization_members set status='suspended' where organization_id='40000000-0000-4000-8000-000000000001' and user_id='30000000-0000-4000-8000-000000000001' returning 1)
-insert into qa_results select 'accountant_membership_admin',count(*)::int from changed;
+do $qa$ declare n integer := 0; begin
+  begin
+    update public.organization_members set status='suspended' where organization_id='40000000-0000-4000-8000-000000000001' and user_id='30000000-0000-4000-8000-000000000001';
+    get diagnostics n = row_count;
+  exception when insufficient_privilege then n := 0;
+  end;
+  insert into qa_results values ('accountant_membership_admin',n);
+end $qa$;
 
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
 insert into qa_results select 'operator_visible_orgs',count(*)::int from public.organizations;

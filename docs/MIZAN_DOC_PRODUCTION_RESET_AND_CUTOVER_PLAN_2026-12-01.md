@@ -167,3 +167,19 @@ A further review found the Phase 01 partial-state guard originally checked only 
 ### Postflight diagnostics extended
 
 Phase 07 now also reports missing/disabled tenant-assignment triggers across the 28 expected tables and inventories the six private tenant helpers required by the cutover. This remains read-only and is intended to run on the restored rehearsal clone after Phase 10.
+
+
+## Execution addendum — Production cutover completed (2026-12-01)
+
+This addendum supersedes the earlier preparation-only statements above.
+
+- The user explicitly confirmed that all existing Production financial/project/accounting rows were fictitious test data and could be discarded. The reset was executed against Production project `vfjplrmaduoxhgpcwtsr`.
+- Existing Auth identities and `user_profiles` were preserved. They map to the Mizan Doc organization as `organization_owner` and `operator`.
+- The Mizan Doc organization, settings, memberships, subscription plan, and active 14-day trial are present.
+- Tenant scope, composite integrity, subscription-aware authorization, RLS, RPC hardening, and tenant-assignment triggers were applied using reviewed Production-specific forward changes.
+- All 41 tenant-scoped tables have RLS enabled; no null `organization_id` rows remain.
+- Customer financial and real-estate tables are empty after the cutover and rollback-only smoke tests. No temporary smoke-test rows remain.
+- General commercial inventory remains out of scope and its four tables remain absent.
+- Production Edge Functions are deployed, but email and Paymob integrations are not considered operational until their secrets and end-to-end tests are verified.
+- Supabase migration histories remain divergent. Do not run `supabase db push`, migration repair, or bulk replay of Development history against Production.
+- This was a test-data reset and new-tenant cutover, not a public commercial launch approval. Auth email/redirect configuration, leaked-password protection, browser E2E, pricing approval, and platform-owner assignment remain separate gates.

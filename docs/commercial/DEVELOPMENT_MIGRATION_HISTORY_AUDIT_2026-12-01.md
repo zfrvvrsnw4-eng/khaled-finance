@@ -364,3 +364,23 @@ Decision:
 - The three intended runtime effects are already present in Development; do not apply these files merely to repeat those protections.
 - This is runtime-effect equivalence, not proof of byte-for-byte historical SQL identity. Keep migration history unrepaired until the canonical baseline/reconciliation plan is approved.
 - Inspection was read-only. No database writes, migration repairs, or manual tests were performed.
+
+
+## Supabase security advisor snapshot (2026-12-01)
+
+A current Supabase Issues scan was run read-only against Development and Production (severity warning and above).
+
+Development project `buvaukrdvsxvfynwyoku`:
+- Security, performance, and health checks all completed.
+- The only reported warning was disabled leaked-password protection.
+- No additional warning-level database security, performance, or health findings were returned.
+- The project remains on the Free organization plan; enabling native leaked-password protection requires an eligible paid plan. The existing UI warning is only a partial mitigation.
+
+Production project `vfjplrmaduoxhgpcwtsr`:
+- Security, performance, and health checks all completed.
+- Warnings include disabled leaked-password protection and 14 authenticated-callable SECURITY DEFINER functions in the public schema.
+- The 14 routines include settlement approval/preparation, transaction edit/cancel/post, project close, investor and owner payout creation/reversal, unit reservation deposit/refund operations, account opening-balance creation, and the legacy role helper.
+- These findings align with the previously documented Production legacy authorization risk. Do not mass-revoke EXECUTE: some RPCs are application workflows and need an organization-aware authorization review and Production-specific remediation plan.
+- No Production DDL/DML, privilege changes, or configuration changes were made.
+
+This is an advisor snapshot, not proof of complete security or tenant-isolation correctness. The Development scan does not remove the separate migration-history reconciliation and release blockers.

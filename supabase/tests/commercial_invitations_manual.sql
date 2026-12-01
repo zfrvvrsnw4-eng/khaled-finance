@@ -14,6 +14,14 @@ values
 
 insert into public.organizations(id,legal_name,display_name)
 values ('60000000-0000-4000-8000-000000000001','Invite QA Org','Invite QA');
+
+-- Invitation creation is subscription-gated; seed the QA plan before owner membership/invites.
+insert into public.subscriptions(organization_id,plan_id,status,current_period_start,current_period_end,provider)
+select o.id,sp.id,'active',now(),now()+interval '1 month','manual'
+from public.organizations o
+cross join public.subscription_plans sp
+where o.id='60000000-0000-4000-8000-000000000001'
+  and sp.code='professional_monthly';
 insert into public.organization_members(organization_id,user_id,role,status)
 values ('60000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','organization_owner','active');
 

@@ -384,3 +384,19 @@ Production project `vfjplrmaduoxhgpcwtsr`:
 - No Production DDL/DML, privilege changes, or configuration changes were made.
 
 This is an advisor snapshot, not proof of complete security or tenant-isolation correctness. The Development scan does not remove the separate migration-history reconciliation and release blockers.
+
+
+## Additional Development runtime reconciliation — cost, receipt, refund, and cancellation replay (2026-12-01)
+
+A third read-only comparison reviewed three more branch-only migrations against their applied same-slug Development versions and live catalog/function definitions:
+
+| Branch migration file | Applied Development version | Runtime finding |
+|---|---|---|
+| `20261201190000_scope_cost_and_unit_sale_idempotency.sql` | `20261201130220` | Live project-cost, unit-sale receipt, and unit-sale refund RPCs already use active-organization request locks/lookups and compare the relevant replay payload fields before returning an existing record. |
+| `20261201220000_scope_unit_sale_cancellation_request_ids.sql` | `20261201130617` | Both reversal/cancellation tables already have organization-scoped unique constraints on `(organization_id, request_id)`; their prior global request-ID unique constraints are absent. |
+| `20261201230000_harden_unit_sale_cancellation_replay.sql` | `20261201130746` | Live `private.cancel_unit_sale` already scopes the existing cancellation lookup by organization and rejects retries whose request ID or reason differs. |
+
+Decision:
+- These three intended runtime effects are already present in Development; do not apply these files merely to repeat them.
+- This is runtime-effect equivalence, not proof of byte-for-byte historical SQL identity. Preserve migration-history provenance and do not repair/mark versions based only on this comparison.
+- Inspection was read-only. No database writes, migration repairs, or manual tests were performed.

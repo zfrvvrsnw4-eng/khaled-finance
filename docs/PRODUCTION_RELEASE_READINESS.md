@@ -475,3 +475,18 @@ Preview verification:
 - Commit `356b0c1f0817ae0b50f6cee11bf429347cde28e9` completed both GitHub workflows successfully: Build Khaled Finance and Commercial v2 checks.
 - Cloudflare Pages Preview deployment `84e01b70-63f6-4499-b35f-945a6be0d943` reached `deploy: success`.
 - Preview URL: https://84e01b70.khaled-finance.pages.dev
+
+
+## Private-schema privilege and helper-function review — 2026-12-01
+
+Further read-only Development checks established:
+- `private` schema USAGE: denied to `anon`, granted to `authenticated`; `public` remains available to API roles as expected.
+- Across public/private schemas, 51 SECURITY DEFINER functions are executable by `authenticated`; zero are executable by `anon` in the observed ACL snapshot. All 51 are in `private`.
+- The private helpers inspected return only the caller's own organization role/email, verify active membership/platform-admin status, or perform explicit organization-owner checks for invitation creation/revocation.
+- `assign_financial_organization_id` is a trigger function, not a regular callable RPC. It derives tenant scope from parent rows, rejects cross-organization references, and requires an allowed organization role.
+- `create_organization_invitation` requires authentication and organization-owner membership, limits invited roles to accountant/operator/viewer, and validates the email.
+- `revoke_organization_invitation` locks and scopes the invitation, then checks organization-owner membership before revoking.
+
+Security boundary still to verify:
+- Database ACLs alone do not establish whether PostgREST exposes the `private` schema as an API schema. The database setting query did not expose the active PostgREST configuration. Verify the Supabase API exposed-schema setting/configuration explicitly before release. If `private` is exposed, review the callable private RPC surface and narrow it to intended wrappers; do not assume the schema name alone prevents RPC access.
+- No grants or function definitions were changed. No financial data or Production resources were modified.

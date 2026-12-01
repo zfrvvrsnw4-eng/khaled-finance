@@ -404,3 +404,18 @@ The 8-argument legacy `record_and_post_transaction` overload and internal postin
 6. Run backup restore and rollback rehearsal, then request explicit Production release approval.
 
 **Current release gate: Preview candidate passes CI and Cloudflare deployment. Production release remains blocked by tenant authorization/migration parity and unverified Paymob Sandbox round-trip.** No Production changes were made.
+
+
+## Migration ordering and latest CI checkpoint — 2026-12-01
+
+- A repository-wide scan of all 170 SQL migration files found four duplicate version prefixes across two pairs of files.
+- Renamed the four files to unique timestamp prefixes while preserving their SQL contents:
+  - `20261125041000_add_owner_safe_opening_balance_reversal.sql` → `20261125041001_add_owner_safe_opening_balance_reversal.sql`
+  - `20261125041000_allow_owner_delete_unused_archived_accounts.sql` → `20261125041002_allow_owner_delete_unused_archived_accounts.sql`
+  - `20261129140000_run_project_plan_guard_after_tenant_assignment.sql` → `20261129140001_run_project_plan_guard_after_tenant_assignment.sql`
+  - `20261129140000_set_three_users_for_all_subscription_tiers.sql` → `20261129140002_set_three_users_for_all_subscription_tiers.sql`
+- Re-scanned all 170 SQL migration files: no duplicate version prefixes remain.
+- GitHub Build Khaled Finance passed on commit `b71540a45230b67232cd5a578e79c7c28a56fa92`.
+- Both Commercial v2 check runs observed for that commit passed, including migration-safety and frontend build/dependency audit.
+- The corresponding Cloudflare Preview deployment was still reporting `active` at the last status poll; do not treat it as successful until Cloudflare reports `success`.
+- Production remains unchanged. These timestamp renames are source-control hygiene only; no migration was applied to either Supabase project.

@@ -269,3 +269,9 @@ This section supersedes the older Preview, CI, and Paymob alert status above. Th
 6. Obtain explicit approval before any Production migration, merge, live Paymob configuration, or Production deployment.
 
 **Release decision: NOT APPROVED for Production or live payments.** Development build, migration-safety, and frontend CI checks are green; provider E2E, Production migration rehearsal, and operational/legal gates remain open.
+### Paymob Sandbox operator setup guide — 2026-12-01
+
+- Added `docs/commercial/PAYMOB_SANDBOX_SETUP.md` with the exact environment variable names read by the deployed Development Edge Functions, the Development callback endpoint, the Sandbox-only boundary, and the required provider test matrix.
+- Exact custom secret names: `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_IDS` (or the supported singular `PAYMOB_INTEGRATION_ID`), `PAYMOB_HMAC_SECRET`, and `PAYMOB_MODE=test`.
+- The guide does not contain credentials. No secret values were read, changed, or printed. No Sandbox payment was initiated.
+- Supabase Edge Function secrets must be added by an authorized project administrator in the Development dashboard. This connected tool session does not expose a safe secret-write/readback operation, so secret configuration is still pending the administrator's action.

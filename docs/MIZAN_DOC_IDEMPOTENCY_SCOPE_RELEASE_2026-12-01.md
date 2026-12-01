@@ -216,3 +216,11 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Reusing that request UUID with different notes was rejected.
 - Executed `reverse_project_owner_capital_closure_payment` inside a rollback-only transaction. The generated reversal journal was posted, balanced, and contained at least two lines; the payout transitioned to `reversed` within the transaction.
 - After rollback, the original payout remained `completed` and no test reversal journal persisted.
+
+
+## Unit-sale receipt replay test (Development)
+
+- Authenticated owner replayed an existing completed unit-sale receipt with its exact sale, account, amount, timestamp, null reference/notes, and request UUID; the original receipt ID was returned.
+- Reusing that request UUID with a changed reference number was rejected.
+- No data was changed (rollback-only test).
+- First-time unit-sale refund execution remains untested: the existing receipt's cash/bank account currently has zero available balance, and the associated project is already completed, so a legitimate funding transaction cannot be introduced through the normal posting RPC. No balances or project status were altered to force this test.

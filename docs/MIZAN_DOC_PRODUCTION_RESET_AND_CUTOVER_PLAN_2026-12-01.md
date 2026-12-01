@@ -107,3 +107,13 @@ Abort the cutover if:
 - Reviewed the live 14-table Development catalog: columns, constraints, indexes, and RLS policies. The Phase 04 draft was amended to include the exact Paymob duplicate-refund confirmation check. The warehouse policy tautology remains corrected in Phase 06.
 - Development's actual invitation and commercial table policies use `private.current_organization_id()`, `private.has_financial_role()`, and subscription-aware access checks. New-table draft policies must continue to be compared to these exact live definitions during clone rehearsal.
 - Phase 08 is diagnostic only; no legacy RPC definitions or grants have been applied to Production.
+
+
+## Frontend and Edge Function release decision — 2026-12-01
+
+- Live Supabase Edge Function inventory: Development has `send-organization-invitation` v11, `create-paymob-checkout` v23, and `paymob-webhook` v19; Production has no Edge Functions.
+- Verified current frontend invitation path in `src/CommercialPortal.tsx`: create/accept/revoke are direct authenticated RPC calls and invitation details are copied for manual sharing. Email invitation Edge Function is not invoked by the UI.
+- Paymob checkout was still exposed in the subscription UI despite the decision to defer payments. Updated `src/CommercialPortal.tsx` on `commercial-v2` to remove the checkout invocation, phone input/state, and checkout handler; plan comparison remains visible and the payment CTA is disabled with clear post-launch wording.
+- Added `docs/MIZAN_DOC_EDGE_FUNCTION_RELEASE_MATRIX_2026-12-01.md` documenting which functions are not required for the first release and the later Paymob release gates.
+- No Edge Functions were deployed to Production and no Paymob payment order was created.
+- Source file was fetched back from GitHub and verified to contain no `startPaymobCheckout`, `checkoutPhone`, or `checkoutBusy` references. A full TypeScript/build run has not yet been performed.

@@ -17,7 +17,7 @@ Migration source: supabase/migrations/20261201150000_scope_idempotency_keys_by_o
 - Migration history reports scope_idempotency_keys_by_organization at version 20261201125332.
 - All three organization-scoped unique indexes exist with the expected (organization_id, request_id) key and non-null predicate.
 - Four private function definitions contain organization-scoped request lookups and organization-qualified advisory locks.
-- No duplicate (organization_id, request_id) groups were found in the pre-migration check.
+- No duplicate (organization_id, request_id) groups were found in the post-migration check. The prior global unique indexes/constraint also guaranteed no duplicate request IDs at migration time.
 - GitHub migration-safety workflow passed for the migration commit.
 - Frontend/build workflow was still running at the time this record was written; do not report final build status until rechecked.
 

@@ -1,0 +1,31 @@
+# Mizan Doc — Organization-Scoped Idempotency Release Record (2026-12-01)
+
+## Change
+The Development database migration scope_idempotency_keys_by_organization was applied successfully. Supabase recorded migration version 20261201125332.
+
+Project: Development only (buvaukrdvsxvfynwyoku). Production was not modified.
+Git branch: commercial-v2.
+Migration source: supabase/migrations/20261201150000_scope_idempotency_keys_by_organization.sql.
+
+## What changed
+- Replaced global request_id uniqueness with organization-scoped unique indexes for transactions, settlement_payments, and project_closure_payments.
+- Updated the private 9-argument record_and_post_transaction implementation to scope idempotency lookup and advisory lock to the active organization.
+- Updated private.edit_transaction, private.record_investor_settlement_payment, and private.record_project_owner_closure_payment the same way.
+- Existing rows were not rewritten. The previous global unique indexes/constraint guaranteed no duplicate request IDs during the index transition.
+
+## Post-migration verification
+- Migration history reports scope_idempotency_keys_by_organization at version 20261201125332.
+- All three organization-scoped unique indexes exist with the expected (organization_id, request_id) key and non-null predicate.
+- Four private function definitions contain organization-scoped request lookups and organization-qualified advisory locks.
+- No duplicate (organization_id, request_id) groups were found in the pre-migration check.
+- GitHub migration-safety workflow passed for the migration commit.
+- Frontend/build workflow was still running at the time this record was written; do not report final build status until rechecked.
+
+## Not yet verified
+- No live authenticated end-to-end replay test has been run after this migration.
+- No two-organization test has yet demonstrated that the same request UUID can be used independently in both organizations.
+- No concurrency test has yet been run for transaction posting, edits, investor payouts, or closure payouts.
+- Metadata replay comparison remains incomplete for payment_date, reference_number, and notes in payout functions.
+
+## Production disposition
+No Production migration or function update was executed. Port only after full clone rehearsal, authenticated integration tests, backup/restore rehearsal, and explicit cutover approval.

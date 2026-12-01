@@ -54,3 +54,21 @@ The following follow-up migrations were also applied successfully to Development
 - The Development sample currently contains two organizations with one active `organization_owner` membership each; no accountant/operator membership was observed. Confirm intended membership and role assignment before release. No role was changed.
 - Cross-organization reuse of the same request UUID still needs a live authenticated test using separate valid records in each organization.
 - Backup/restore rehearsal, restored-clone negative tests, Production RPC/trigger port, and explicit Production cutover approval remain mandatory.
+
+
+## Final unique-key audit (Development)
+
+A full `pg_indexes` scan found two additional legacy global constraints after the earlier follow-up:
+- `unit_reservation_deposit_application_reversals(request_id)`
+- `unit_sale_cancellations(request_id)`
+
+Preflight confirmed `organization_id` and `request_id` are NOT NULL on all seven affected legacy tables, and no foreign keys reference the two request-id unique constraints being replaced. The following migrations were applied successfully to Development:
+
+| Migration | Supabase recorded version | Tables |
+|---|---:|---|
+| scope_legacy_request_id_constraints | 20261201130539 | project_cost_entries, unit_reservation_deposit_refunds, unit_reservation_deposits, unit_sale_receipts, unit_sale_refunds |
+| scope_unit_sale_cancellation_request_ids | 20261201130617 | unit_reservation_deposit_application_reversals, unit_sale_cancellations |
+
+A final scan now shows every unique request-id index in the public schema is organization-scoped (14 indexes/keys, including transactions, payouts, inventory movements, owner-capital operations, costs, reservation deposits/refunds, unit-sale receipts/refunds/cancellations, and project owner-capital basis). A duplicate-group check across all 14 scopes returned zero duplicate (organization_id, request_id) groups.
+
+These are schema and function-definition verifications only. Authenticated replay, cross-organization same-UUID, and concurrent transaction tests remain outstanding. Production remains untouched.

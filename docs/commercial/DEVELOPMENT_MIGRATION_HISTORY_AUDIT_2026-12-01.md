@@ -177,7 +177,7 @@ An exact set comparison (not a comparison against only the highest timestamp) sh
 
 1. Freeze all migration application in both environments.
 2. Export the exact applied Development migration ledger and the complete branch file manifest (this report).
-3. For each of the 48 applied-but-missing versions, recover the original SQL from the commit/authoritative migration source; if unavailable, document the missing provenance and do not fabricate it.
+3. For each of the 47 applied-but-missing versions, recover the original SQL from the commit/authoritative migration source; if unavailable, document the missing provenance and do not fabricate it.
 4. For each of the 94 branch-only versions, classify it as genuinely new, duplicate implementation already applied under another version, obsolete, or required for a clean rebuild.
 5. Produce a single canonical migration history for future clean environments, with an explicit baseline strategy and no duplicate schema effects.
 6. Only after reconciliation, rehearse on a disposable Development clone and update the release runbook. Production remains blocked pending a restorable backup and organization-aware tenant migration plan.
@@ -186,5 +186,5 @@ An exact set comparison (not a comparison against only the highest timestamp) sh
 
 - The branch contains 188 SQL migration files and no duplicate 14-digit version prefixes.
 - The Development ledger contains 140 applied migration entries at the time of this check.
-- Exact version intersection is 92; branch-only is 94; applied-only is 48.
+- Exact version intersection is 93; branch-only is 95; applied-only is 47.
 - No changes were made to the Supabase migration ledger during this check.

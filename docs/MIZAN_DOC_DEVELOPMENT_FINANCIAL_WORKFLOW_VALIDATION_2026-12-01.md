@@ -1,0 +1,89 @@
+# Mizan Doc — Development Financial Workflow Validation (2026-12-01)
+
+Environment: Development Supabase project `buvaukrdvsxvfynwyoku`  
+Git branch reviewed: `commercial-v2`  
+Production: untouched.  
+Data handling: every fixture used by the validation scripts was wrapped in a transaction and rolled back.
+
+## Completed in this validation pass
+
+### Settlement allocation and loss recovery
+Executed `supabase/tests/owner_capital_settlement_distribution_manual.sql` successfully.
+
+Validated:
+- Actual investor capital is calculated from posted investment/withdrawal transactions at the settlement cutoff.
+- Owner capital participation is separated from investor capital participation.
+- Developer profit share is calculated only from investor profit after recovery of prior losses.
+- Developer allocation does not absorb project losses.
+- Investor and owner losses carry forward and recover from their own future profit shares.
+- Owner-only projects can be settled without creating empty investor allocations.
+- Approved owner capital snapshots are immutable to direct authenticated updates.
+
+### Closure entitlements and payout reversal
+Executed `supabase/tests/owner_capital_closure_entitlements_manual.sql` successfully.
+
+Validated:
+- Developer entitlement and owner-capital profit entitlement remain separate.
+- Closure payout replay with the same request ID and same payload returns the original payment.
+- Reusing the same request ID with a different payload is rejected.
+- Reversing owner-capital profit payout restores the payable and allows a new payout.
+- Cash and owner-capital ledgers reconcile.
+- Direct authenticated mutation of finalized payout rows is denied.
+
+### Owner capital ledger and investor validation
+Executed successfully:
+- `supabase/tests/project_owner_capital_ledger_manual.sql`
+- `supabase/tests/owner_capital_investor_validation_manual.sql`
+
+### Tenant-aware transaction RPC authorization
+Executed `supabase/tests/tenant_financial_rpc_authorization_manual.sql` successfully. All six assertions passed:
+- Cross-tenant financial RPC request rejected.
+- Duplicate request posts once.
+- Duplicate request reuses the same transaction.
+- Idempotent overload available.
+- Legacy non-idempotent overload denied.
+- Valid transfer posts balanced journal entries.
+
+### Atomic end-to-end project closure
+Executed an additional Development-only transactional fixture test against `public.close_project_with_automatic_payouts`. The test passed and rolled back all fixture rows.
+
+Validated in one database transaction:
+- Final approved settlement is required.
+- Investor principal is returned.
+- Owner principal is returned through the owner-capital ledger.
+- Outstanding investor profit is paid.
+- Developer profit entitlement is paid.
+- Owner-capital profit entitlement is paid separately.
+- Project-funds balance reconciles to zero.
+- Project is marked completed only after the full workflow succeeds.
+- Replaying the same closure request returns the same closure and does not create a duplicate closure.
+
+One initial assertion in the ad-hoc test incorrectly expected owner-capital principal return to appear as a generic transaction withdrawal. The implementation records that movement in `project_owner_capital_movements`; the assertion was corrected, and the complete test then passed. Both test runs were rolled back.
+
+## Security hardening in this pass
+
+Revoked direct `EXECUTE` from `authenticated` on:
+
+`private.financial_record_organization_id(text, uuid)`
+
+Post-change verification:
+- `authenticated`: cannot execute the helper directly.
+- `postgres`: retains execution.
+- The settlement, closure, and tenant RPC tests above passed after the change.
+
+No blanket schema privileges or RLS policies were changed.
+
+## Advisor snapshot
+
+- Security: one warning remains — Supabase leaked-password protection is disabled.
+- Performance: 94 unused-index informational findings. No index was removed; usage statistics in a development environment are not sufficient evidence for destructive index cleanup.
+- Health: no findings.
+
+## Remaining release gates
+
+- Verify whether the `private` schema is included in Supabase Data API exposed schemas; this project setting was not readable through the available project metadata.
+- Enable leaked-password protection after reviewing sign-in impact and user communications.
+- Complete a browser-level acceptance pass for all owner/accountant/operator screens and mobile layouts.
+- Keep Production migration planning separate: Production schema and tenant architecture differ materially from Development.
+
+No Production DDL/DML, Production deployment, or custom-domain change was performed.

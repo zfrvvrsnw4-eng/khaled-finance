@@ -152,3 +152,8 @@ Required next work:
 - Confirmed the frontend calls `prepare_project_settlement_v2` (not the older non-v2 routine), plus the settlement, payout, transaction, reservation deposit/refund, and closure payment RPCs listed in the RPC gap report.
 - GitHub Actions build succeeded for latest documentation commit `66f0c4cbbad8c481b9e84e265be29d5ee6fa14a4` (run `46570339865`); install and application build steps completed successfully.
 - No Production SQL changes were made. The tenant-aware RPC/trigger port remains blocked on a restored Production clone and cross-tenant negative tests.
+
+
+### Phase 10 — tenant assignment triggers (draft only)
+
+Created `supabase/release/production_cutover_10_tenant_assignment_triggers_draft.sql`. It ports the Development tenant-assignment trigger behavior to the Production release sequence, includes the fixed-allowlist parent lookup helper, and covers 28 existing/new financial and real-estate tables. The trigger role check uses the Phase 06 subscription-aware `private.has_financial_role` helper. A read-only Production schema check confirmed all legacy columns referenced by the trigger function exist. This phase has not been executed and must be rehearsed on a restored Production clone.

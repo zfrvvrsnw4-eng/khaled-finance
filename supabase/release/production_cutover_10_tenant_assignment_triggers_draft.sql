@@ -12,9 +12,9 @@ do $guard$
 declare
   v_missing text;
 begin
-  if to_regclass('private.financial_record_organization_id(text,uuid)') is null
-     or to_regclass('private.current_organization_id()') is null
-     or to_regclass('public.has_org_role(uuid,text[])') is null then
+  if to_regprocedure('private.financial_record_organization_id(text,uuid)') is null
+     or to_regprocedure('private.current_organization_id()') is null
+     or to_regprocedure('public.has_org_role(uuid,text[])') is null then
     raise exception 'Phase 10 aborted: tenant authorization helpers missing';
   end if;
 

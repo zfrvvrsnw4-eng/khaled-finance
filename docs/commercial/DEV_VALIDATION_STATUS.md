@@ -365,3 +365,14 @@ This update records the latest confirmed Development-only work and supersedes ea
 
 
 - Post-test cleanup verification on Development returned zero residual QA users (`@kfinvalid.test`), zero QA organizations, zero temporary `qa_*` plan rows, and zero QA invitations.
+
+### Subscription expiry and grace-period regression — 2026-12-01
+
+- Added `supabase/tests/subscription_expiry_access_manual.sql` to exercise the Development database access guard with rollback-only fixtures.
+- Development run: **7/7 PASS**:
+  - Active 14-day trial permits financial access; expired trial denies it.
+  - Active paid period permits access; expired paid period denies it.
+  - `past_due` permits access only during the seven-day grace period; after that it denies access.
+  - Cancelled subscriptions deny access even when the stored period-end timestamp is in the future.
+- All Auth, organization, membership, and subscription test fixtures were rolled back. No existing organization, subscription, financial data, or Production resource was modified.
+- Explicitly reported Development SQL assertions: **122** (115 previously recorded plus these seven). This remains database-level QA, not browser E2E or Production certification.

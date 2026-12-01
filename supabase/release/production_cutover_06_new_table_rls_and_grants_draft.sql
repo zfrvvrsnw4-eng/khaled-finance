@@ -2,7 +2,7 @@
 -- DRAFT ONLY. NOT EXECUTED.
 -- Apply only after phases 01-05 on a restored Production clone.
 -- This phase establishes tenant context helpers and least-privilege read/write
--- policies for the 14 new tenant tables. It does not expose direct ledger writes.
+-- policies for the new non-inventory tenant tables. It does not expose direct ledger writes.
 
 begin;
 set local lock_timeout='10s';
@@ -99,10 +99,10 @@ $$;
 
 create or replace function private.current_user_email()
 returns text language sql stable security definer
-set search_path=auth,public,private,pg_temp
-as $
+set search_path=pg_catalog,auth,public,private,pg_temp
+as $function$
   select lower(u.email) from auth.users u where u.id=(select auth.uid());
-$;
+$function$;
 
 revoke all on function private.current_organization_id() from public,anon;
 revoke all on function private.has_financial_role(uuid,text[]) from public,anon;

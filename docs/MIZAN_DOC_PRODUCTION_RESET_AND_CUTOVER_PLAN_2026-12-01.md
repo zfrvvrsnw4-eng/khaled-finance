@@ -157,3 +157,8 @@ Required next work:
 ### Phase 10 — tenant assignment triggers (draft only)
 
 Created `supabase/release/production_cutover_10_tenant_assignment_triggers_draft.sql`. It ports the Development tenant-assignment trigger behavior to the Production release sequence, includes the fixed-allowlist parent lookup helper, and covers 28 existing/new financial and real-estate tables. The trigger role check uses the Phase 06 subscription-aware `private.has_financial_role` helper. A read-only Production schema check confirmed all legacy columns referenced by the trigger function exist. This phase has not been executed and must be rehearsed on a restored Production clone.
+
+
+### Phase 01 preflight hardening
+
+A further review found the Phase 01 partial-state guard originally checked only three control-plane tables while the script creates eight. The guard is now expanded to abort if **any** of the eight target tables already exists (`organizations`, `organization_members`, `platform_admins`, `subscription_plans`, `subscriptions`, `billing_events`, `organization_settings`, `platform_audit_logs`). This prevents `CREATE TABLE IF NOT EXISTS` from silently accepting a partially created or structurally divergent control plane. Draft only; not executed.

@@ -184,7 +184,8 @@ These Auth settings are not exposed by the connected database/project actions an
    - Redirect URLs: `https://mizandoc.site/**`, `https://www.mizandoc.site/**`, `https://*.khaled-finance.pages.dev/**`, and `http://localhost:5173/**`.
 2. **Authentication → SMTP Settings**
    - Configure a verified transactional email sender using the Mizan Doc domain.
-   - Send and verify signup confirmation, password reset, and organization invitation emails.
+   - Send and verify signup confirmation and password-reset emails.
+   - Organization invitations are currently created in-app and shared manually using the copyable invitation details (for example, via WhatsApp); automatic invitation email is not implemented.
    - Do not paste SMTP passwords or API secrets into chat; enter them only in the Supabase Dashboard/provider.
 3. **Authentication → Password Security**
    - Enable leaked-password protection if supported by the selected Supabase plan. The current Security Advisor warning remains until enabled.

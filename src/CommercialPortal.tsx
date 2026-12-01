@@ -219,8 +219,11 @@ export default function CommercialPortal() {
           setNotice("تم إنشاء حسابك بنجاح. أكمل بيانات المؤسسة لبدء التجربة المجانية.");
         }
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
+        if (data.weakPassword?.reasons?.includes("pwned")) {
+          setNotice("كلمة المرور الحالية ظهرت في تسريب بيانات معروف. تم تسجيل الدخول، لكن يُرجى تغييرها إلى كلمة مرور جديدة وفريدة لحماية حسابك.");
+        }
       }
     } catch (e: any) { setError(friendlyError(e.message || "تعذر إتمام العملية.")); }
     finally { setBusy(false); }

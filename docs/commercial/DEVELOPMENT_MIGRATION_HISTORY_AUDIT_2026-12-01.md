@@ -295,3 +295,35 @@ This establishes that the security behavior represented by the missing applied-o
 The same live inspection also confirmed `private.current_organization_id()` validates an explicit organization header against active membership and otherwise resolves an organization only when the authenticated user has exactly one active membership. `private.require_current_organization()` additionally requires active financial access and an allowed organization role.
 
 No database writes, migration repairs, or manual tests were performed during this inspection.
+
+
+## Production-only historical migration source recovery (2026-12-01)
+
+A follow-up read-only recovery check compared the 13 Production-applied migration versions missing from the current `commercial-v2` branch against both the current `main` tree and GitHub commit history for each exact historical path.
+
+Result: none of the 13 exact SQL paths exists in the current `main` tree, and GitHub path history returned zero commits for all 13 exact paths. The missing versions are:
+
+- `20261123000720_block_arabic_test_accounts_in_payouts`
+- `20261123001215_add_real_estate_units_and_sales`
+- `20261123001232_secure_unit_receipt_insert_and_fix_sales_summary`
+- `20261123001253_add_real_estate_cost_classification`
+- `20261123001308_atomic_project_cost_recording`
+- `20261123001537_link_real_estate_receipts_and_costs_to_chart_of_accounts`
+- `20261123001547_synchronize_unit_status_with_sale_contract`
+- `20261123001639_restrict_real_estate_records_to_active_projects`
+- `20261123001801_grant_real_estate_unit_and_sale_operations`
+- `20261123001901_add_real_estate_projected_and_collected_profit`
+- `20261123002012_guard_unit_sale_receipts_against_overcollection`
+- `20261123002110_require_real_estate_units_settled_before_project_closure`
+- `20261123002130_add_unit_installment_schedule_and_receipt_allocations`
+
+This means the migration ledger alone is not sufficient to reconstruct these SQL files. Do not fabricate historical migration contents from current schema objects, and do not mark these versions repaired. The safe recovery path is an authorized Production backup/restore or a Supabase schema/DDL export, followed by a forward-only Production reconciliation migration authored from observed schema and behavior. The current Production schema and data remain untouched.
+
+## Latest Development preview verification (2026-12-01)
+
+- Current branch head: `bda1f905b39fd02e889ad43538f903449c3fc8d7`.
+- Cloudflare Pages Preview build and deploy both completed successfully for that exact commit.
+- Preview URL: https://3d37d448.khaled-finance.pages.dev
+- Branch alias: https://commercial-v2.khaled-finance.pages.dev
+- Preview is configured against Development Supabase project `buvaukrdvsxvfynwyoku`, not Production.
+- This is a successful frontend build/deploy signal only; it is not an application acceptance test or Production-readiness approval.

@@ -417,3 +417,44 @@ Decision:
 - These four intended runtime effects are already present in Development; do not apply these files merely to repeat them.
 - This remains runtime-effect verification, not proof of historical SQL byte identity. Do not mark migration versions repaired based on this inspection.
 - Inspection was read-only. No database writes, migration repairs, or manual tests were performed.
+
+
+## Paymob Development runtime and release-gate review (2026-12-01)
+
+Read-only inspection of Development project `buvaukrdvsxvfynwyoku`, its deployed Edge Functions, branch source, and UI confirmed:
+
+### Runtime security and behavior
+- `create-paymob-checkout` is deployed ACTIVE with JWT verification enabled. It requires an authenticated session, an active organization-owner membership, an active EGP plan, and Sandbox credentials. It rejects any `PAYMOB_MODE` other than `test`; absent credentials produce HTTP 503 and do not create a provider checkout.
+- `paymob-webhook` is deployed ACTIVE with JWT verification disabled as required for provider callbacks. It independently verifies the Paymob HMAC, checks test/live environment and configured integration ID, validates the payment order, ignores pending/auth-only callbacks, and only treats captured/standalone successful events as payment success. The database processor is EXECUTE-granted only to `service_role`, not `anon` or `authenticated`.
+- The webhook's SECURITY DEFINER processor distinguishes a callback replay carrying the original transaction ID from a distinct second successful transaction. The former is recorded as replay; the latter creates a manual-review alert and never extends the paid subscription again.
+- `paymob_duplicate_charge_alerts` has RLS enabled, no direct anon/authenticated table grants, and an explicit deny-all policy for both roles. Platform-owner RPC implementations live in `private`; public RPCs are SECURITY INVOKER wrappers. Each private implementation checks authenticated identity and `private.is_platform_owner()`.
+- `billing_events` has RLS enabled with SELECT restricted to platform owners. The private project cash opening-balance reversal table also has an explicit deny-all policy for anon/authenticated.
+- The manual subscription activation RPC is SECURITY INVOKER publicly and calls a private SECURITY DEFINER implementation with platform-owner authorization and audit logging.
+
+### Branch migration/runtime equivalence
+The following seven branch migration files have their intended runtime effects already present in Development under earlier applied migration versions; the comparison used live function definitions, grants, policies, indexes/constraints, and the applied migration ledger:
+
+| Branch file | Applied Development version | Verified effect |
+|---|---|---|
+| `20261201010000_paymob_duplicate_alert_admin_workflow.sql` | `20261201004048` | Platform-owner duplicate-charge review and refund-evidence workflow |
+| `20261201012000_enforce_paymob_refund_confirmation.sql` | `20261201004121` | Refunded status requires provider transaction reference, bounded amount, and confirmation timestamp |
+| `20261201014000_harden_paymob_admin_rpc_surface.sql` | `20261201004254` | Private SECURITY DEFINER implementations, invoker wrappers, and fail-closed alert table policy |
+| `20261201015000_harden_platform_subscription_activation_rpc.sql` | `20261201004338` | Private owner-guarded manual activation with invoker wrapper |
+| `20261201015500_index_paymob_alert_resolver.sql` | `20261201004438` | Resolver foreign-key index exists |
+| `20261201016000_distinguish_paymob_callback_replay.sql` | `20261201004439` | Same transaction callback is classified as replay; distinct capture becomes alert |
+| `20261201017000_explicitly_deny_client_access_to_private_reversals.sql` | `20261201004621` | Explicit deny-all policy exists on private reversal records |
+
+Decision:
+- Do not reapply these seven files solely to repeat runtime behavior already present. This is runtime-effect equivalence, not proof of byte-for-byte historical SQL identity; do not rewrite migration history based only on this review.
+- The branch UI currently renders the Paymob payment button disabled with “الدفع عبر Paymob قريبًا” and states no payment order or charge is created. This is consistent with the release gate.
+- External Paymob Sandbox credentials and their presence in Supabase secrets were not exposed or verified in this review. No real provider checkout/HMAC callback round-trip was performed. The Edge Functions are deployed but checkout remains unavailable until valid Development test secrets are configured.
+- Keep live payments disabled. Do not add Production secrets, enable live mode, or change Production schema/deployment without a separately approved release.
+- Inspection was read-only; no migrations, secrets, payments, or database rows were changed.
+
+## Latest Cloudflare preview confirmation — commit b571ef5 (2026-12-01)
+
+- Cloudflare Pages build and deploy completed successfully for `b571ef5f17e892ee70d5ae303c4f85e0f24b286a`.
+- Preview URL: https://e2c0fbcd.khaled-finance.pages.dev
+- Branch preview: https://commercial-v2.khaled-finance.pages.dev
+- GitHub checks for frontend build, general build, migration safety, Workers build, and Cloudflare Pages all completed successfully.
+- Preview remains connected to Development Supabase only. This confirms build/deploy status, not full acceptance or Production readiness.

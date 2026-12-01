@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowLeft, BarChart3, Building2, CheckCircle2, Clock3, ShieldCheck, Sparkles, WalletCards } from "lucide-react";
-import { supabase, isSupabaseConfigured, isCommercialDevProject, setActiveOrganizationId } from "./lib/commercialSupabase";
+import { supabase, isSupabaseConfigured, setActiveOrganizationId } from "./lib/commercialSupabase";
 import App from "./App";
 import "./commercial.css";
 
@@ -495,8 +495,8 @@ export default function CommercialPortal() {
     ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "long" }).format(new Date(value))
     : "—";
 
-  if (!isSupabaseConfigured || !supabase || !isCommercialDevProject) {
-    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Mizan Doc</h1><h2>{!isSupabaseConfigured ? "إعداد الاتصال مطلوب" : "هذه ليست بيئة التطوير المعتمدة"}</h2><p>{!isSupabaseConfigured ? "تحقق من إعدادات الاتصال بمشروع التطوير. تم تضمين إعداد افتراضي آمن لبيئة التطوير في هذا الفرع." : "تم إيقاف وظائف التسجيل والكتابة لحماية قاعدة الإنتاج. اربط معاينة هذا الفرع بمشروع التطوير المعتمد فقط."}</p><code>khaled-finance-commercial-dev · buvaukrdvsxvfynwyoku</code></section></main>;
+  if (!isSupabaseConfigured || !supabase) {
+    return <main className="kf-portal"><section className="kf-config"><div className="kf-brand-mark"><WalletCards /></div><h1>Mizan Doc</h1><h2>إعداد الاتصال مطلوب</h2><p>تعذر التحقق من إعدادات Supabase لهذه البيئة. تأكد من تطابق رابط المشروع ومعرّف المشروع ومفتاح النشر في إعدادات الاستضافة.</p></section></main>;
   }
 
   if (passwordRecovery && !session?.user && !loading) {

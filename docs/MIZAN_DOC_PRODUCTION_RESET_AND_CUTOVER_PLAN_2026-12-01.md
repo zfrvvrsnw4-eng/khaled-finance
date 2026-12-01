@@ -35,6 +35,21 @@ Before running it, take a backup and prove that it can be restored to an isolate
 
 ## Production-specific migration sequence
 
+Implementation drafts now committed on `commercial-v2`:
+- `supabase/release/production_cutover_01_control_plane_draft.sql` — guarded control-plane foundation plus one Mizan Doc organization, owner/operator membership mapping, settings, and a 14-day trial.
+- `supabase/release/production_cutover_02_tenant_columns_draft.sql` — adds tenant scope to the 27 legacy tables only after verifying they are empty.
+- `supabase/release/production_cutover_03_composite_foreign_keys_draft.sql` — adds tenant-aware composite FKs while preserving the original single-column FKs.
+- `supabase/release/production_test_data_reset_review.sql` — reviewed reset draft, updated to restart the standalone journal-entry number sequence explicitly.
+
+The Production Auth identity mapping was checked read-only:
+- one existing `owner` profile maps to an existing Auth user;
+- one existing `operator` profile maps to an existing Auth user.
+The Phase 01 draft maps these to `organization_owner` and `operator` without creating or deleting Auth users. It intentionally does not grant either account platform-admin privileges.
+
+These SQL files are drafts and have not been run on Production or on a restored clone.
+
+## Production-specific migration sequence
+
 Do not replay either environment's migration history. Development and Production migration histories have no common prefix.
 
 1. **Backup and clone rehearsal** — create a restorable backup and restore it to an isolated Supabase project. Run the read-only preflight there.
@@ -61,7 +76,10 @@ Abort the cutover if:
 
 - User authorization to discard fictitious legacy financial/business data: **confirmed**.
 - Organization legal/display name: **Mizan Doc / Mizan Doc**.
-- Reset SQL draft committed and read back from GitHub: **yes**.
+- Reset SQL draft committed, read back, and corrected for the standalone journal sequence: **yes**.
+- Phase 01 control-plane draft committed: **yes**.
+- Phase 02 tenant-column draft committed: **yes**.
+- Phase 03 composite-FK draft committed: **yes**.
 - Reset executed on Production: **no**.
 - Production DDL/migrations executed: **no**.
 - Backup restore rehearsal: **not yet verified**.

@@ -134,3 +134,14 @@ These tests cover authenticated RPC execution, exact replay, changed-payload rej
 - All reviewed financial ledger tables have RLS enabled. The reviewed tables expose SELECT-only policies except the tenant-scoped project-settlement INSERT policy.
 - The current Development membership sample contains two active memberships, both `organization_owner`, and no accountant/operator membership. No membership was changed. Before release, explicitly decide whether this role distribution is intentional and verify operator/accountant permissions with dedicated test accounts.
 - Latest Development Security Advisor remains at one warning: leaked-password protection disabled. Health Advisor reports no lints.
+
+
+## Authenticated settlement and closure-payment replay tests (Development)
+
+Using the authenticated owner role and the active organization header, tested the existing approved settlement and completed payment rows without creating or changing financial records:
+
+- Investor settlement payment: exact retry with the original allocation, cash account, amount, timestamp, null reference/notes, and request UUID returned the existing payment ID. Reusing the same request UUID with a different reference number was rejected.
+- Project owner/developer closure payment: exact retry with the original closure, account, amount, timestamp, null reference, original notes, and request UUID returned the existing payment ID. Reusing the same request UUID with different notes was rejected.
+- Both checks ran inside rollback-only transactions and only exercised the idempotent existing-record path.
+
+The existing test fixture already has its investor allocation fully paid, so a new payout was deliberately not created. This test does not prove the first-time payout posting path or payout reversal path.

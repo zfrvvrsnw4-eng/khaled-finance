@@ -38,3 +38,13 @@ No Production data, schema, payment configuration, or deployment was changed.
 - Post-test cleanup verification: **0** QA organizations, payment orders, billing events, and duplicate-charge alerts remain.
 - This is a manual reconciliation alert only. A refund still requires an authorized operator to reconcile the provider dashboard and initiate the provider-supported refund process. Do not automate refunds or enable live mode until the Paymob refund API and approval controls are implemented and tested.
 - External Paymob Sandbox credentials remain unconfigured; no real provider round-trip was tested. Production remains untouched.
+
+
+## Platform-owner duplicate-charge review workspace — 2026-12-01
+
+- Added a platform-owner-only review RPC surface and a dashboard section in the Mizan Doc portal.
+- Platform owners can list alerts, record a manual Paymob refund request, or close an alert when no refund is required. Every decision requires a 5–500 character note and is written to `platform_audit_logs`.
+- A refund can only be marked confirmed after entering the provider refund transaction reference, a positive amount not exceeding the duplicate capture, and a verification note. Database constraints require all provider refund evidence before status `refunded` is accepted.
+- The workflow does not call Paymob or send money. Operators must first process the refund through the Paymob merchant dashboard/API and verify its successful result. No automatic refund or customer-visible refund claim is made.
+- RPC functions check `auth.uid()` and `private.is_platform_owner()`; execute is revoked from PUBLIC/anon and granted only to authenticated users. The underlying alert table remains inaccessible to direct anon/authenticated table reads.
+- Development rollback-only role/flow QA is being run before considering the frontend preview complete. Production remains untouched.

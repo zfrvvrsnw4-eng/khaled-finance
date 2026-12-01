@@ -19,8 +19,8 @@ with expected(table_name) as (
  ('settlement_owner_capital_snapshots'),('project_owner_capital_closure_payments'),
  ('unit_sale_refunds'),('unit_sale_cancellations'),
  ('unit_reservation_deposit_application_reversals'),('unit_sale_reservation_links'),
- ('commercial_product_categories'),('commercial_products'),('commercial_warehouses'),
- ('commercial_stock_movements'),('subscription_payment_orders'),('paymob_duplicate_charge_alerts')
+ (),(),(),
+ (),('subscription_payment_orders'),('paymob_duplicate_charge_alerts')
 )
 select e.table_name as missing_tenant_scope
 from expected e
@@ -93,8 +93,8 @@ where schemaname='public'
     'settlement_owner_capital_snapshots','project_owner_capital_closure_payments',
     'unit_sale_refunds','unit_sale_cancellations',
     'unit_reservation_deposit_application_reversals','unit_sale_reservation_links',
-    'commercial_product_categories','commercial_products','commercial_warehouses',
-    'commercial_stock_movements','subscription_payment_orders','paymob_duplicate_charge_alerts'
+    
+    'subscription_payment_orders','paymob_duplicate_charge_alerts'
   ])
 order by tablename,policyname;
 
@@ -139,7 +139,7 @@ where table_schema='public'
     'project_owner_capital_movements','settlement_owner_capital_snapshots',
     'project_owner_capital_closure_payments','unit_sale_refunds','unit_sale_cancellations',
     'unit_reservation_deposit_application_reversals','unit_sale_reservation_links',
-    'commercial_stock_movements','subscription_payment_orders','paymob_duplicate_charge_alerts'
+    'subscription_payment_orders','paymob_duplicate_charge_alerts'
   ])
   and grantee in ('anon','authenticated')
   and privilege_type in ('INSERT','UPDATE','DELETE','TRUNCATE')

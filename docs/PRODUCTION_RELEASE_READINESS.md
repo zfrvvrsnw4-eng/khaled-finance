@@ -502,3 +502,16 @@ Additional read-only Development checks:
 - This is a catalog/definition review, not a substitute for authenticated negative tests using two separate organizations. Those tests remain required before production release.
 
 Outstanding API exposure question remains: the available project metadata and SQL catalog did not return the active PostgREST exposed-schema configuration. Do not infer that `private` is hidden solely because it is named private. Confirm the API exposed-schema allowlist in Supabase project API settings before release.
+
+
+## Executed Dev tenant-isolation QA — 2026-12-01
+
+Executed four existing manual QA scripts against `khaled-finance-commercial-dev` only. Each script was checked for its Dev-only header and explicit `BEGIN`/`ROLLBACK` boundary before execution; all synthetic fixtures were rolled back.
+
+Results:
+- `commercial_legacy_tenant_rls_manual.sql`: 23/23 PASS. Includes tenant A/B separation, outsider visibility, role-based visibility, hidden audit logs, direct browser write denial, cross-tenant project/account FK rejection, and tenant-scoped summary view visibility.
+- `organization_context_manual.sql`: 4/4 PASS. Owner/accountant role follows selected organization; non-member and ambiguous multi-organization context are rejected.
+- `financial_organization_propagation_manual.sql`: 3/3 PASS. Child financial rows inherit organization scope, explicit wrong organization is rejected, and non-members cannot create root records.
+- `tenant_financial_rpc_authorization_manual.sql`: 6/6 PASS. Cross-tenant financial RPC rejected; idempotent overload is available; legacy non-idempotent overload denied; repeated request reuses the transaction and posts once; valid transfer journal is balanced.
+
+Total executed tenant-isolation checks: 36/36 PASS. These results apply to the Development schema and synthetic rollback-only fixtures only. They do not certify Production, Paymob live settlement, browser end-to-end behavior, or PostgREST schema exposure.

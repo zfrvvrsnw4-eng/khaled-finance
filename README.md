@@ -1,6 +1,6 @@
 # Mizan Doc
 
-> **Mizan Doc production rollout:** the Commercial v2 portal and financial workspace are deployed on Cloudflare Pages and connected to the tenant-scoped Production Supabase schema. The production tenant foundation and RLS smoke tests are verified, but public launch is still gated on Auth hardening, paid-plan/pricing activation, Paymob credentials, and authenticated browser E2E testing. See the [verified production rollout status](docs/MIZAN_DOC_PRODUCTION_ROLLOUT_STATUS_2026-12-01.md) and [commercial architecture](docs/commercial/README.md).
+> **Mizan Doc pilot site:** [mizandoc.site](https://mizandoc.site) (also [www.mizandoc.site](https://www.mizandoc.site)) is live on Cloudflare Pages and connected to the Production Supabase project. The tenant schema and a rollback-only two-organization RLS smoke test are verified. The platform is **not yet cleared for real company data**: Auth email/redirect setup, leaked-password protection, full authenticated browser E2E, role/RPC negative tests, and payment readiness remain open. The current Mizan Doc tenant has no financial test rows; it can be populated from scratch. See the [latest rollout and pilot gates](docs/MIZAN_DOC_PRODUCTION_ROLLOUT_STATUS_2026-12-01.md) and [commercial architecture](docs/commercial/README.md).
 
 نظام إدارة مالي داخلي مبني باستخدام React + TypeScript + Vite وSupabase.
 
@@ -94,3 +94,13 @@ npm run preview
 ## النشر
 
 الـ GitHub Actions يشغّل `npm run build` عند تحديث `main`. إذا كان Cloudflare Pages مربوطًا بالمستودع، راجع سجل Deployments في Cloudflare للتأكد من اكتمال النشر الفعلي بعد نجاح البناء.
+
+
+## Pilot launch state — 2026-12-01
+
+- Live domain: https://mizandoc.site and https://www.mizandoc.site.
+- Production has one Mizan Doc organization, two active members, and a 14-day trial limited to 2 users and 3 projects.
+- The 41 tenant-scoped public tables have RLS enabled. A rollback-only onboarding/RLS test confirmed that a temporary second organization could not read the first organization's projects, accounts, transactions, or journal entries.
+- The existing financial and real-estate tables are currently empty; do not assume any demo balances or transactions exist.
+- Paid plans remain inactive; Paymob checkout is not enabled or verified.
+- Do not onboard the two pilot companies until Auth redirects/email delivery and the authenticated E2E/role test gates in the rollout status are completed.

@@ -100,6 +100,7 @@ export default function CommercialPortal() {
   const [checkoutPhone, setCheckoutPhone] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [passwordCompromisedWarning, setPasswordCompromisedWarning] = useState(false);
   const [error, setError] = useState("");
 
   const loadWorkspace = useCallback(async (userId: string) => {
@@ -185,7 +186,7 @@ export default function CommercialPortal() {
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
-      if (event === "SIGNED_OUT") setPasswordRecovery(false);
+      if (event === "SIGNED_OUT") { setPasswordRecovery(false); setPasswordCompromisedWarning(false); }
       setSession(nextSession);
       if (!nextSession) {
         setActiveOrganizationId(null); setActiveWorkspace(null); setBillingWorkspace(null);
@@ -221,9 +222,7 @@ export default function CommercialPortal() {
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
-        if (data.weakPassword?.reasons?.includes("pwned")) {
-          setNotice("كلمة المرور الحالية ظهرت في تسريب بيانات معروف. تم تسجيل الدخول، لكن يُرجى تغييرها إلى كلمة مرور جديدة وفريدة لحماية حسابك.");
-        }
+        setPasswordCompromisedWarning(Boolean(data.weakPassword?.reasons?.includes("pwned")));
       }
     } catch (e: any) { setError(friendlyError(e.message || "تعذر إتمام العملية.")); }
     finally { setBusy(false); }
@@ -603,6 +602,7 @@ export default function CommercialPortal() {
       fullName={session.user.user_metadata?.full_name || session.user.email || ""}
       planLimits={activeWorkspace.planLimits}
       planFeatures={activeWorkspace.planFeatures}
+      passwordCompromisedWarning={passwordCompromisedWarning}
       onExit={() => { setActiveOrganizationId(null); setActiveWorkspace(null); }}
     />;
   }

@@ -157,3 +157,10 @@ Executed both dedicated public reversal RPCs as the authenticated organization o
 - After rollback, independently verified that both original payout rows remained `completed` and zero test reversal journal entries persisted.
 
 This verifies the reversal RPC logic and journal construction without changing the existing Development fixture.
+
+
+## Authenticated final project-close replay test (Development)
+
+- Called `close_project_with_automatic_payouts` as the authenticated organization owner against the existing completed project closure, using the original project, approved final settlement, closing date, and null notes. The routine returned the existing closure ID without issuing duplicate payouts.
+- Reused the same request UUID while changing the notes; the routine rejected the conflicting retry.
+- Both calls ran in a rollback-only transaction; no closure or payout records were modified.

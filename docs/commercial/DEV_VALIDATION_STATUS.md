@@ -302,3 +302,22 @@ This section supersedes the earlier “Latest validation snapshot” for current
 - This is a source/catalog/policy review only. It does not replace authenticated HTTP/API execution tests, two-tenant isolation testing, or full browser acceptance. No SQL writes, migrations, user creation, or Production operations were performed during this audit.
 - GitHub Actions for the branch head before this documentation update (`526d4ad3903ff1e2d75bffcd21ef58750bee92fe`): Build Khaled Finance **success**; Commercial v2 checks **success**.
 - PR #1 remains Draft and unmerged. Production and `main` remain untouched.
+
+
+## Development verification update — 2026-12-01
+
+This update records the latest confirmed Development-only work and supersedes earlier CI/test counts where they differ.
+
+- GitHub Actions retry on the same commit `5ddfe7d6fa99017d13a9305f21098cb3c7ca4923` completed successfully without changing the GitHub plan or workflow configuration:
+  - Build Khaled Finance run `46540566480`: **success**; checkout, Node setup, dependency install, and application build all completed.
+  - Commercial v2 checks run `46540566466`, retry attempt 2: **success**; frontend build, production dependency audit, TypeScript/Vite build, Mizan Doc PWA metadata verification, and migration-safety check all completed.
+  - The initial attempts had failed with no step records; the retry executed normally. This does not establish the exact cause of the first failure, but it provides no evidence that a GitHub Pro upgrade is required.
+- Development-only rollback SQL suites now have **76 explicitly reported PASS assertions** across previously verified financial authorization, tenant propagation, composite-FK, control-plane, organization-context, scoped-master-data, and tenant read/write isolation checks. The latest reruns added:
+  - `commercial_org_context_manual.sql`: **8/8 PASS**.
+  - `scoped_master_data_updates_manual.sql`: **8/8 PASS**.
+  - `tenant_readonly_rls_manual.sql`: **20/20 PASS**.
+- The tenant read/write isolation test was strengthened so three UPDATE-denial checks now inspect affected-row counts and also treat PostgreSQL permission-denied responses as blocked writes. The revised script was rerun successfully on Development; all 20 assertions passed. The QA transaction ended with `ROLLBACK`.
+- Four additional owner-capital regression scripts (`owner_capital_investor_validation_manual.sql`, `owner_capital_settlement_distribution_manual.sql`, `project_owner_capital_ledger_manual.sql`, and `owner_capital_closure_entitlements_manual.sql`) were rerun on Development and returned no SQL errors; their scripts emit no explicit result rows, so they are not included in the 76 explicit PASS count.
+- These tests use temporary QA fixtures and rollback transactions. They do not certify browser-level behavior, email delivery, live payment processing, backup/restore, or Production readiness.
+- The Development Security Advisor still reports the leaked-password-protection warning because that control is not included in the current Free plan. Do not treat CAPTCHA as a substitute, and do not upgrade solely to clear the warning without evaluating the wider launch controls.
+- PR #1 remains open, Draft, and unmerged. Production Supabase and `main` remain untouched. No Production deployment or live Paymob payment was performed.

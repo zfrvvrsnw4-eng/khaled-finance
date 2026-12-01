@@ -25,7 +25,8 @@ function defaultKey(jsonEnvName: string): string | null {
 }
 
 function json(data: unknown, status = 200, origin?: string) {
-  const allowedOrigin = isAllowedOrigin(origin || "") ? origin : "https://mizandoc.site";
+  const requestOrigin = origin || "";
+  const allowedOrigin = isAllowedOrigin(requestOrigin) ? requestOrigin : "https://mizandoc.site";
   return new Response(JSON.stringify(data), {
     status,
     headers: { ...corsHeaders, "Access-Control-Allow-Origin": allowedOrigin, "Content-Type": "application/json" },

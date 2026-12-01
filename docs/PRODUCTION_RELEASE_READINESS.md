@@ -572,3 +572,22 @@ Release requirement before treating team onboarding as complete:
 - Add rollback-only tests for delivery failure/retry and ensure a failed email send does not silently mark an invitation as delivered.
 
 No email was sent and no database or deployment settings were changed during this review.
+
+
+## Organization invitation email implementation — 2026-12-01
+
+Implemented on the commercial-v2 branch and deployed to the isolated Development Supabase project:
+- Added `supabase/functions/send-organization-invitation/index.ts` as a JWT-protected Edge Function.
+- Active Development function: `send-organization-invitation`, version 2, `verify_jwt=true`.
+- The function verifies the caller's Supabase session, checks the invitation is still pending and unexpired, and independently confirms the caller is an active organization owner before sending.
+- It uses a strict application-origin allowlist (production Pages host, Pages preview subdomains, and localhost), escapes organization/role content for HTML, and sends Arabic HTML + text email through Resend.
+- The frontend now invokes the delivery function after creating/upserting the invitation and distinguishes "invitation saved but email not sent" from confirmed delivery.
+- Resend credentials are read only from Edge Function secrets: `RESEND_API_KEY` and `INVITATION_FROM_EMAIL`. They are not frontend variables and were not supplied or exposed in this implementation session.
+- Until those two secrets are configured in Development, the function intentionally returns a configuration error and no email is sent. Re-submitting the same invitation refreshes its seven-day validity and retries delivery.
+
+Validation:
+- Development Edge Function deployment succeeded (version 2, JWT verification enabled).
+- The UI and function source are committed to `commercial-v2`.
+- CI is running for the latest implementation commits; no browser end-to-end email delivery was attempted.
+- No invitation email was sent and no real recipient was contacted.
+- This implementation has not been deployed to Production or to the Pages Preview site yet.

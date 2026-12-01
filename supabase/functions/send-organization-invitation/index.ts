@@ -25,7 +25,7 @@ function defaultKey(jsonEnvName: string): string | null {
 }
 
 function json(data: unknown, status = 200, origin?: string) {
-  const allowedOrigin = isAllowedOrigin(origin) ? origin : "https://mizandoc.site";
+  const allowedOrigin = isAllowedOrigin(origin || "") ? origin : "https://mizandoc.site";
   return new Response(JSON.stringify(data), {
     status,
     headers: { ...corsHeaders, "Access-Control-Allow-Origin": allowedOrigin, "Content-Type": "application/json" },
@@ -41,8 +41,7 @@ function escapeHtml(value: string) {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   if (req.method === "OPTIONS") return new Response("ok", {
-    headers: { ...corsHeaders, "Access-Control-Allow-Origin": (
-      isAllowedOrigin(origin) ? origin : "https://mizandoc.site" },
+    headers: { ...corsHeaders, "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "https://mizandoc.site" },
   });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
 

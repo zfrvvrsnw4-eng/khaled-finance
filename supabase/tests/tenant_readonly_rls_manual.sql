@@ -57,9 +57,13 @@ values('61000000-0000-4000-8000-000000000001','QA Person A');
 insert into public.project_settlements(id,project_id,period_start,period_end)
 values('71000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','2026-01-01','2026-01-31');
 insert into qa_tenant_results select 'owner_reads_own_org_only',count(*)::int from public.projects;
-do $qa$ declare affected integer; begin
-  update public.projects set description='owner update allowed' where id='51000000-0000-4000-8000-000000000001';
-  get diagnostics affected = row_count;
+do $qa$ declare affected integer := 0; begin
+  begin
+    update public.projects set description='owner update allowed' where id='51000000-0000-4000-8000-000000000001';
+    get diagnostics affected = row_count;
+  exception when insufficient_privilege then
+    affected := 0;
+  end;
   insert into qa_tenant_results values ('owner_direct_project_update_blocked',case when affected=0 then 0 else 1 end);
 end $qa$;
 insert into qa_tenant_results select 'owner_reads_own_draft_settlement',count(*)::int
@@ -127,9 +131,13 @@ do $qa$ begin
     insert into qa_tenant_results values ('cross_tenant_account_rpc_blocked',1);
   end;
 end $qa$;
-do $qa$ declare affected integer; begin
-  update public.projects set project_name='cross-tenant attack' where id='51000000-0000-4000-8000-000000000002';
-  get diagnostics affected = row_count;
+do $qa$ declare affected integer := 0; begin
+  begin
+    update public.projects set project_name='cross-tenant attack' where id='51000000-0000-4000-8000-000000000002';
+    get diagnostics affected = row_count;
+  exception when insufficient_privilege then
+    affected := 0;
+  end;
   insert into qa_tenant_results values ('owner_cross_tenant_update',case when affected=0 then 0 else 1 end);
 end $qa$;
 do $$ begin
@@ -153,9 +161,13 @@ end $$;
 select set_config('request.jwt.claim.sub','31000000-0000-4000-8000-000000000005',true);
 select set_config('request.headers','{"x-organization-id":"41000000-0000-4000-8000-000000000002"}',true);
 insert into qa_tenant_results select 'viewer_reads_own_org_only',count(*)::int from public.projects;
-do $qa$ declare affected integer; begin
-  update public.projects set description='viewer forbidden' where id='51000000-0000-4000-8000-000000000002';
-  get diagnostics affected = row_count;
+do $qa$ declare affected integer := 0; begin
+  begin
+    update public.projects set description='viewer forbidden' where id='51000000-0000-4000-8000-000000000002';
+    get diagnostics affected = row_count;
+  exception when insufficient_privilege then
+    affected := 0;
+  end;
   insert into qa_tenant_results values ('viewer_update_blocked',case when affected=0 then 0 else 1 end);
 end $qa$;
 do $$ begin

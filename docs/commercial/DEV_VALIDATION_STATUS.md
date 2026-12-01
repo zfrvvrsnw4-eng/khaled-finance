@@ -376,3 +376,14 @@ This update records the latest confirmed Development-only work and supersedes ea
   - Cancelled subscriptions deny access even when the stored period-end timestamp is in the future.
 - All Auth, organization, membership, and subscription test fixtures were rolled back. No existing organization, subscription, financial data, or Production resource was modified.
 - Explicitly reported Development SQL assertions: **122** (115 previously recorded plus these seven). This remains database-level QA, not browser E2E or Production certification.
+
+### Subscription plan-feature enforcement regression — 2026-12-01
+
+- Added `supabase/tests/subscription_plan_features_manual.sql` and ran it on Development with rollback-only fixtures.
+- **5/5 PASS**:
+  - Starter allows standard projects.
+  - Starter rejects real-estate projects and investment transactions at the database trigger layer.
+  - Professional allows real-estate projects and investment transactions.
+- This verifies server-side entitlement enforcement in addition to the UI's existing feature-aware navigation and action guards. It does not constitute a browser end-to-end test.
+- All synthetic Auth, organization, membership, subscription, project, and transaction records were rolled back.
+- Explicitly reported Development SQL assertions: **127** (122 previously recorded plus these five). Production remains untouched.

@@ -267,3 +267,11 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Recorded a full refund of the receipt and verified exact replay returned the same refund ID.
 - Verified the receipt transitioned to `reversed`, the refund reversal journal was posted and balanced, and the bank and revenue balances returned to EGP 1,000 and EGP 0 respectively.
 - After rollback, verified zero temporary projects, units, sales, receipts, refunds, or accounts remained.
+
+
+## Unit-sale cancellation workflow test (Development)
+
+- In a rollback-only transaction, created a temporary active real-estate project, bank/revenue accounts, unit, and sale; recorded and fully refunded a sale receipt first.
+- Called `cancel_unit_sale` with a reason and request UUID. Exact replay returned the same cancellation ID; reusing the request UUID with a different reason was rejected.
+- Verified the sale transitioned to `cancelled` and the unit returned to `available`.
+- Post-rollback verification found zero temporary projects, sales, cancellation records, or accounts.

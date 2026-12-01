@@ -72,3 +72,19 @@ The new-table policy model deliberately keeps direct writes disabled for owner-c
 - Phase 06 RLS and least-privilege grants for the 14 tables: draft committed.
 - Remaining: tenant-scope triggers/RPC rewrites and grants for legacy financial write APIs; views/security_invoker review; full pre/postflight and restore rehearsal.
 - Production reset, DDL, and migrations: not executed.
+
+
+## Additional security corrections
+
+The Development warehouse insert/update policy contained a tautological comparison. The Production draft compares the referenced project's `organization_id` to the warehouse's `organization_id`.
+
+The Phase 06 tenant helpers were aligned with Development's actual subscription access logic:
+- organization status must be active;
+- trial access ends at the exact trial end timestamp;
+- paid active access requires a future current-period end;
+- past-due access is limited to the configured seven-day grace period;
+- financial role checks also require active financial access;
+- single-membership fallback uses `array_agg(...)[1]` rather than unsupported `min(uuid)`;
+- helper functions are created in dependency order.
+
+Phase 07 read-only postflight script: `supabase/release/production_cutover_07_postflight_readonly.sql`.

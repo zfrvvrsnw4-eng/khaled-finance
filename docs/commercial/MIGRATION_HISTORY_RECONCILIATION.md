@@ -80,3 +80,15 @@ A fresh read-only comparison was performed against the Production project's migr
 | `20261123002130` | `add_unit_installment_schedule_and_receipt_allocations` |
 
 **Required safe resolution:** recover the exact SQL from a trusted backup, source-control archive, or Supabase migration artifact; verify each recovered file against the live Production schema and function/policy definitions; then rehearse the complete ordered history on a restored isolated copy. Do not reconstruct from migration names, create placeholder migrations, run `db push`, or alter Production's migration history to make the versions appear reconciled.
+
+
+## Current verification superseding earlier inventory — 2026-12-01
+
+A fresh read-only check confirms:
+- Production applied migrations: **63**.
+- Development applied migrations: **119**.
+- Current `commercial-v2` migration SQL files: **170**.
+- Migration filename scan: **no duplicate version prefixes**.
+- The same 13 Production-applied versions listed above remain absent from the current branch. Their exact original SQL is still not recovered.
+
+The Development project has progressed substantially since the historical 43-migration snapshot in the original review. This does not resolve Production's missing migration source history. Do not infer equivalence from the larger Development count or apply all 170 files to Production. Preserve the exact Production schema and recover the 13 authoritative migration bodies before designing a production-specific forward-only chain. All checks were read-only.

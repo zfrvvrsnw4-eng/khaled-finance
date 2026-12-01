@@ -117,3 +117,16 @@ Added `supabase/release/production_cutover_10_tenant_assignment_triggers_draft.s
 - The trigger's role check is intentionally upgraded to `private.has_financial_role(...)` rather than copying Development's older `private.has_org_role(...)`, so Phase 06 subscription entitlement gating applies to new writes too.
 - Guarded on the restored clone: required helpers, all 28 tables, `organization_id` on each table, and absence of pre-existing trigger names. It does not backfill or rewrite existing rows.
 - No Production DDL/DML was executed. The draft still requires a complete restored-clone rehearsal, including parent/child organization mismatch tests and INSERT/UPDATE tests for each relationship family.
+
+
+## RPC implementation parity check
+
+A further catalog comparison confirmed that all 13 Production business RPCs have corresponding tenant-aware private implementations in Development, with matching function names and argument signatures. The Development private versions include `private.require_financial_record_org(...)` guards (or equivalent tenant-aware checks) and the intended role/subscription logic.
+
+However, the Production public implementation bodies and Development private implementation bodies are **not byte-identical**. Therefore the Production port must not be reduced to a blind `ALTER FUNCTION ... SET SCHEMA private` operation or a wrapper-only change. Each Production RPC needs a deliberate body-level port/reconciliation against its current Production definition, while retaining its current frontend signature and business behavior. The 8-argument non-idempotent transaction overload must remain unavailable to authenticated users; the 9-argument request-ID overload is the supported frontend path.
+
+Read-only Development catalog also confirms:
+- Public wrappers for the business RPCs are SECURITY INVOKER.
+- Their private implementations are SECURITY DEFINER.
+- The 8-argument private transaction implementation is not executable by authenticated; the 9-argument private overload is.
+- Public 8-argument transaction wrapper is not executable by authenticated; public 9-argument wrapper is.

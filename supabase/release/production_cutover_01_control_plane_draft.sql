@@ -12,10 +12,15 @@ begin
   if to_regclass('public.user_profiles') is null then
     raise exception 'Mizan Doc cutover aborted: expected legacy public.user_profiles is missing';
   end if;
-  if to_regclass('public.organizations') is not null
-     or to_regclass('public.organization_members') is not null
-     or to_regclass('public.subscriptions') is not null then
-    raise exception 'Mizan Doc cutover aborted: partial control-plane objects already exist; reconcile before applying';
+  if exists (
+    select 1
+    from unnest(array[
+      'organizations','organization_members','platform_admins','subscription_plans',
+      'subscriptions','billing_events','organization_settings','platform_audit_logs'
+    ]::text[]) as expected(table_name)
+    where to_regclass(format('public.%I',expected.table_name)) is not null
+  ) then
+    raise exception 'Mizan Doc cutover aborted: one or more control-plane objects already exist; reconcile before applying';
   end if;
   if (select count(*) from public.user_profiles where role='owner') <> 1
      or (select count(*) from public.user_profiles where role='operator') <> 1 then

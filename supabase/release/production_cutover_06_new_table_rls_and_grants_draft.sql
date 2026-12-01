@@ -25,17 +25,13 @@ begin
      or to_regclass('public.unit_sale_cancellations') is null
      or to_regclass('public.unit_reservation_deposit_application_reversals') is null
      or to_regclass('public.unit_sale_reservation_links') is null
-     or to_regclass('public.commercial_product_categories') is null
-     or to_regclass('public.commercial_products') is null
-     or to_regclass('public.commercial_warehouses') is null
-     or to_regclass('public.commercial_stock_movements') is null
      or to_regclass('public.subscription_payment_orders') is null
      or to_regclass('public.paymob_duplicate_charge_alerts') is null then
     raise exception 'Phase 06 aborted: required control-plane or tenant tables missing';
   end if;
-  if to_regprocedure('public.has_active_org_membership(uuid)') is null
-     or to_regprocedure('public.has_org_role(uuid,text[])') is null
-     or to_regprocedure('public.is_platform_admin()') is null then
+  if to_regprocedure('private.has_active_org_membership(uuid)') is null
+     or to_regprocedure('private.has_org_role(uuid,text[])') is null
+     or to_regprocedure('private.is_platform_admin()') is null then
     raise exception 'Phase 06 aborted: Phase 01 organization authorization helpers missing';
   end if;
 end;
@@ -60,7 +56,7 @@ begin
     begin v_requested:=v_header::uuid;
     exception when invalid_text_representation then return null;
     end;
-    if public.has_active_org_membership(v_requested) then return v_requested; end if;
+    if private.has_active_org_membership(v_requested) then return v_requested; end if;
     return null;
   end if;
   select (array_agg(organization_id))[1] into v_org
@@ -77,7 +73,7 @@ set search_path=public,private,pg_temp
 as $$
   select coalesce(
     p_org is not null
-    and public.has_active_org_membership(p_org)
+    and private.has_active_org_membership(p_org)
     and exists (select 1 from public.organizations o where o.id=p_org and o.status='active')
     and exists (
       select 1 from (
@@ -98,7 +94,7 @@ returns boolean language sql stable security definer
 set search_path=public,private,pg_temp
 as $$
   select private.has_active_financial_access(p_org)
-    and public.has_org_role(p_org,p_roles);
+    and private.has_org_role(p_org,p_roles);
 $$;
 
 create or replace function private.current_user_email()
@@ -122,8 +118,7 @@ revoke all on public.organization_invitations,
  public.project_owner_capital_movements,public.settlement_owner_capital_snapshots,
  public.project_owner_capital_closure_payments,public.unit_sale_refunds,
  public.unit_sale_cancellations,public.unit_reservation_deposit_application_reversals,
- public.unit_sale_reservation_links,public.commercial_product_categories,
- public.commercial_products,public.commercial_warehouses,public.commercial_stock_movements,
+ public.unit_sale_reservation_links,
  public.subscription_payment_orders,public.paymob_duplicate_charge_alerts
 from anon,authenticated;
 
@@ -135,18 +130,14 @@ alter table public.unit_sale_refunds enable row level security;
 alter table public.unit_sale_cancellations enable row level security;
 alter table public.unit_reservation_deposit_application_reversals enable row level security;
 alter table public.unit_sale_reservation_links enable row level security;
-alter table public.commercial_product_categories enable row level security;
-alter table public.commercial_products enable row level security;
-alter table public.commercial_warehouses enable row level security;
-alter table public.commercial_stock_movements enable row level security;
 alter table public.subscription_payment_orders enable row level security;
 alter table public.paymob_duplicate_charge_alerts enable row level security;
 
 create policy organization_invitations_read_owner_or_invitee
 on public.organization_invitations for select to authenticated
 using (
-  public.has_org_role(organization_id,array['organization_owner'])
-  or public.is_platform_admin()
+  private.has_org_role(organization_id,array['organization_owner'])
+  or private.is_platform_admin()
   or (
     invite_email=private.current_user_email()
     and accepted_at is null and revoked_at is null and expires_at>now()
@@ -188,76 +179,6 @@ on public.unit_sale_reservation_links for select to authenticated
 using (organization_id=private.current_organization_id()
   and private.has_active_financial_access(organization_id));
 
-create policy commercial_categories_read
-on public.commercial_product_categories for select to authenticated
-using (organization_id=private.current_organization_id()
-  and private.has_active_financial_access(organization_id));
-create policy commercial_categories_insert
-on public.commercial_product_categories for insert to authenticated
-with check (organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator']));
-create policy commercial_categories_update
-on public.commercial_product_categories for update to authenticated
-using (organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator']))
-with check (organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator']));
-
-create policy commercial_products_read
-on public.commercial_products for select to authenticated
-using (organization_id=private.current_organization_id()
-  and private.has_active_financial_access(organization_id));
-create policy commercial_products_insert
-on public.commercial_products for insert to authenticated
-with check (organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator']));
-create policy commercial_products_update
-on public.commercial_products for update to authenticated
-using (organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator']))
-with check (organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator']));
-
-create policy commercial_warehouses_read
-on public.commercial_warehouses for select to authenticated
-using (organization_id=private.current_organization_id()
-  and private.has_active_financial_access(organization_id));
-create policy commercial_warehouses_insert
-on public.commercial_warehouses for insert to authenticated
-with check (
-  organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator'])
-  and (
-    project_id is null or exists (
-      select 1 from public.projects p
-      where p.id=commercial_warehouses.project_id
-        and p.organization_id=commercial_warehouses.organization_id
-        and p.project_type='commercial' and p.status='active'
-    )
-  )
-);
-create policy commercial_warehouses_update
-on public.commercial_warehouses for update to authenticated
-using (organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator']))
-with check (
-  organization_id=private.current_organization_id()
-  and private.has_financial_role(organization_id,array['organization_owner','accountant','operator'])
-  and (
-    project_id is null or exists (
-      select 1 from public.projects p
-      where p.id=commercial_warehouses.project_id
-        and p.organization_id=commercial_warehouses.organization_id
-        and p.project_type='commercial' and p.status='active'
-    )
-  )
-);
-
-create policy commercial_stock_movements_read
-on public.commercial_stock_movements for select to authenticated
-using (organization_id=private.current_organization_id()
-  and private.has_active_financial_access(organization_id));
-
 create policy subscription_payment_orders_owner_read
 on public.subscription_payment_orders for select to authenticated
 using (exists (
@@ -277,10 +198,7 @@ grant select on public.organization_invitations,
  public.project_owner_capital_movements,public.settlement_owner_capital_snapshots,
  public.project_owner_capital_closure_payments,public.unit_sale_refunds,
  public.unit_sale_cancellations,public.unit_reservation_deposit_application_reversals,
- public.unit_sale_reservation_links,public.commercial_product_categories,
- public.commercial_products,public.commercial_warehouses,public.commercial_stock_movements,
+ public.unit_sale_reservation_links,
  public.subscription_payment_orders to authenticated;
-grant insert,update on public.commercial_product_categories,public.commercial_products,
- public.commercial_warehouses to authenticated;
 
 commit;

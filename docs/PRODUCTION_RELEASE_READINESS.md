@@ -515,3 +515,17 @@ Results:
 - `tenant_financial_rpc_authorization_manual.sql`: 6/6 PASS. Cross-tenant financial RPC rejected; idempotent overload is available; legacy non-idempotent overload denied; repeated request reuses the transaction and posts once; valid transfer journal is balanced.
 
 Total executed tenant-isolation checks: 36/36 PASS. These results apply to the Development schema and synthetic rollback-only fixtures only. They do not certify Production, Paymob live settlement, browser end-to-end behavior, or PostgREST schema exposure.
+
+
+## Executed control-plane and subscription QA — 2026-12-01
+
+Executed six more existing rollback-only Development scripts. Each script was verified to target the isolated Development project and contain an explicit transaction rollback before execution.
+
+- `commercial_control_plane_rls_manual.sql`: 20/20 PASS — owner/accountant/operator/viewer/outsider visibility, role-restricted organization changes, platform owner/support separation, verified-email onboarding, and 14-day trial creation.
+- `commercial_invitations_manual.sql`: 10/10 PASS — owner invite/revoke, allowed invite roles, invitee email visibility and acceptance, rejection for unrelated users, and blocked direct membership writes.
+- `subscription_access_expiry_manual.sql`: 8/8 PASS — active/trial access, expiry, cancellation, inactive organization, and seven-day past-due grace.
+- `subscription_plan_features_manual.sql`: 5/5 PASS — Starter/Professional investment and real-estate feature gating.
+- `subscription_member_limits_manual.sql`: 4/4 PASS — trial two-member and Professional three-member limits.
+- `subscription_project_limits_manual.sql`: 4/4 PASS — Starter five-project and Professional thirty-project limits.
+
+Additional checks in this pass: 51/51 PASS. Combined executed tenant, control-plane and subscription checks recorded in this report: 87/87 PASS. All fixture transactions rolled back. This is Development-only QA; it does not certify Production or real Paymob payment settlement.

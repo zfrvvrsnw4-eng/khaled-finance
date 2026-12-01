@@ -19,6 +19,12 @@ insert into public.organizations(id,legal_name,display_name) values
 ('71000000-0000-4000-8000-000000000001','Tenant A Legal','Tenant A'),
 ('71000000-0000-4000-8000-000000000002','Tenant B Legal','Tenant B');
 
+-- QA-only plan allows four distinct test roles; the whole script rolls back this plan row.
+insert into public.subscription_plans(code,name,billing_interval,price_minor,currency,limits,features,active)
+values ('qa_tenant_rls_4users','QA tenant RLS (4 seats)','month',0,'EGP',
+        '{"users":4,"projects":100}'::jsonb,
+        '{"accounting":true,"investments":true,"reports":true,"real_estate":true}'::jsonb,true);
+
 -- This isolation fixture needs four active members in Tenant A, exceeding the trial plan's two-seat cap.
 insert into public.subscriptions(organization_id,plan_id,status,current_period_start,current_period_end,provider)
 select o.id,sp.id,'active',now(),now()+interval '1 month','manual'
@@ -28,7 +34,7 @@ where o.id in (
   '71000000-0000-4000-8000-000000000001',
   '71000000-0000-4000-8000-000000000002'
 )
-and sp.code='professional_monthly';
+and sp.code='qa_tenant_rls_4users';
 
 insert into public.organization_members(organization_id,user_id,role,status) values
 ('71000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000001','organization_owner','active'),

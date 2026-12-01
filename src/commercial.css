@@ -16,3 +16,13 @@
 
 .kf-billing-content{display:block;max-width:780px;margin:44px auto;padding:0 20px 48px}.kf-billing-gate{padding:32px}.kf-billing-gate h2{font-size:24px;margin:12px 0}.kf-billing-gate>p{font-size:13px;line-height:1.9;color:#718391}.kf-billing-gate .kf-org-meta{margin-top:7px}.kf-billing-gate .kf-open-org{margin-top:20px}
 @media(max-width:520px){.kf-billing-content{padding:0 14px 30px;margin:22px auto}.kf-billing-gate{padding:22px 18px}.kf-billing-gate h2{font-size:20px}}
+
+/* Paymob duplicate-charge review workspace */
+.kf-form textarea{min-height:84px;border:1px solid #dce5eb;border-radius:10px;padding:11px 13px;font:inherit;font-size:13px;outline:none;background:#fbfcfd;color:#16344c;resize:vertical}
+.kf-form textarea:focus{border-color:#6c9bb2;box-shadow:0 0 0 3px #6c9bb21c}
+.kf-form-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
+.kf-form-actions .kf-primary,.kf-form-actions .kf-ghost{flex:1 1 190px;margin-top:0}
+.kf-org-card .kf-form{margin-top:12px}
+.kf-org-card .kf-primary{min-height:44px;height:auto;padding:10px 14px;line-height:1.5;white-space:normal}
+.kf-org-card .kf-ghost{min-height:44px;height:auto;padding:10px 14px;line-height:1.5;white-space:normal}
+@media(max-width:640px){.kf-form-actions{display:grid;grid-template-columns:1fr}.kf-org-meta{gap:12px;align-items:flex-start}.kf-org-meta b{text-align:left;overflow-wrap:anywhere;max-width:60%}}

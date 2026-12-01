@@ -71,14 +71,6 @@ begin
 end;
 $$;
 
-create or replace function private.has_financial_role(p_org uuid,p_roles text[])
-returns boolean language sql stable security definer
-set search_path=public,private,pg_temp
-as $$
-  select private.has_active_financial_access(p_org)
-    and public.has_org_role(p_org,p_roles);
-$$;
-
 create or replace function private.has_active_financial_access(p_org uuid)
 returns boolean language sql stable security definer
 set search_path=public,private,pg_temp
@@ -99,6 +91,14 @@ as $$
          or (current_subscription.status='past_due' and current_subscription.current_period_end>now()-interval '7 days')
     ),false
   );
+$$;
+
+create or replace function private.has_financial_role(p_org uuid,p_roles text[])
+returns boolean language sql stable security definer
+set search_path=public,private,pg_temp
+as $$
+  select private.has_active_financial_access(p_org)
+    and public.has_org_role(p_org,p_roles);
 $$;
 
 create or replace function private.current_user_email()

@@ -12,6 +12,13 @@ type BillingWorkspace = { organization: Organization; role: string; subscription
 type Invitation = { id: string; organization_id: string; invite_email: string; role: string; expires_at: string };
 type SubscriptionPlan = { code: string; name: string; billing_interval: string; price_minor: number; currency: string; limits: Record<string, number>; features: Record<string, boolean>; active: boolean };
 type PaymentOrder = { id: string; amount_minor: number; currency: string; status: string; created_at: string; paid_at: string | null };
+type DuplicateChargeAlert = {
+  alert_id: string; organization_id: string; organization_name: string; payment_order_id: string;
+  original_transaction_id: string | null; duplicate_transaction_id: string; provider_event_id: string;
+  amount_minor: number; currency: string; status: string; detected_at: string; resolved_at: string | null;
+  resolution_note: string | null; provider_refund_transaction_id: string | null;
+  refund_amount_minor: number | null; refund_confirmed_at: string | null;
+};
 
 const roleLabels: Record<string, string> = {
   organization_owner: "مالك المؤسسة",
@@ -84,6 +91,10 @@ export default function CommercialPortal() {
   const [checkoutPhone, setCheckoutPhone] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [paymentHistory, setPaymentHistory] = useState<PaymentOrder[]>([]);
+  const [duplicateChargeAlerts, setDuplicateChargeAlerts] = useState<DuplicateChargeAlert[]>([]);
+  const [alertNotes, setAlertNotes] = useState<Record<string, string>>({});
+  const [alertRefundRefs, setAlertRefundRefs] = useState<Record<string, string>>({});
+  const [alertRefundAmounts, setAlertRefundAmounts] = useState<Record<string, string>>({});
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean> } | null>(null);
   const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
@@ -97,6 +108,13 @@ export default function CommercialPortal() {
     if (adminError) throw adminError;
     const platformAdmin = Boolean(adminRow);
     setIsPlatformAdmin(platformAdmin);
+    if (platformAdmin) {
+      const { data: alertRows, error: alertError } = await supabase.rpc("admin_list_paymob_duplicate_charge_alerts");
+      if (alertError) throw alertError;
+      setDuplicateChargeAlerts((alertRows || []) as DuplicateChargeAlert[]);
+    } else {
+      setDuplicateChargeAlerts([]);
+    }
     const { data: planRows, error: planError } = await supabase
       .from("subscription_plans")
       .select("code,name,billing_interval,price_minor,currency,limits,features,active")
@@ -406,6 +424,48 @@ export default function CommercialPortal() {
     finally { setBusy(false); }
   }
 
+  async function reviewDuplicateChargeAlert(alertId: string, status: "no_refund_required" | "refund_requested") {
+    if (!supabase || !session?.user) return;
+    const note = (alertNotes[alertId] || "").trim();
+    if (note.length < 5) { setError("اكتب ملاحظة مراجعة لا تقل عن 5 أحرف."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: reviewError } = await supabase.rpc("admin_review_paymob_duplicate_charge_alert", {
+        p_alert_id: alertId, p_status: status, p_note: note,
+      });
+      if (reviewError) throw reviewError;
+      await loadWorkspace(session.user.id);
+      setNotice(status === "refund_requested"
+        ? "تم تسجيل أن طلب الاسترداد أُرسل يدويًا إلى Paymob. أكّد الاسترداد بعد ظهور العملية بنجاح في لوحة Paymob."
+        : "تم إغلاق التنبيه مع تسجيل سبب عدم الحاجة إلى الاسترداد.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر حفظ مراجعة التنبيه.")); }
+    finally { setBusy(false); }
+  }
+
+  async function confirmDuplicateChargeRefund(alertId: string) {
+    if (!supabase || !session?.user) return;
+    const refundReference = (alertRefundRefs[alertId] || "").trim();
+    const refundAmountMinor = Math.round(Number(alertRefundAmounts[alertId]) * 100);
+    const note = (alertNotes[alertId] || "").trim();
+    if (!refundReference || !Number.isFinite(refundAmountMinor) || refundAmountMinor < 1 || note.length < 5) {
+      setError("أدخل رقم معاملة الاسترداد والمبلغ الصحيح وملاحظة التحقق.");
+      return;
+    }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: refundError } = await supabase.rpc("admin_confirm_paymob_duplicate_refund", {
+        p_alert_id: alertId,
+        p_refund_transaction_id: refundReference,
+        p_refund_amount_minor: refundAmountMinor,
+        p_note: note,
+      });
+      if (refundError) throw refundError;
+      await loadWorkspace(session.user.id);
+      setNotice("تم تسجيل الاسترداد بعد إدخال مرجع العملية. راجع سجل Paymob للتأكد من تطابقه مع العملية الأصلية.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر تأكيد الاسترداد.")); }
+    finally { setBusy(false); }
+  }
+
   async function signOut() {
     if (!supabase) return;
     setActiveOrganizationId(null);
@@ -568,6 +628,32 @@ export default function CommercialPortal() {
           : isPlatformAdmin ? (
             <><div className="kf-panel-heading"><span className="kf-eyebrow">لوحة إدارة المنصة</span><h2>نظرة عامة على العملاء</h2><p>عرض مركزي للمؤسسات والاشتراكات. صلاحيات الإدارة منفصلة عن بيانات العملاء المالية.</p></div>
               <div className="kf-admin-stats"><article><small>إجمالي المؤسسات</small><b>{organizations.length}</b></article><article><small>فترات تجريبية</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="trialing").length}</b></article><article><small>اشتراكات نشطة</small><b>{organizations.filter(org=>subscriptions[org.id]?.status==="active").length}</b></article></div>
+              <section className="kf-panel" style={{marginTop:18}}>
+                <div className="kf-panel-heading"><span className="kf-eyebrow">مراجعة تحصيلات Paymob</span><h3>تنبيهات التحصيل المكرر</h3><p>هذه الشاشة لا ترسل استردادًا إلى Paymob تلقائيًا. سجّل المراجعة بعد التحقق من لوحة التاجر، ثم أدخل رقم معاملة الاسترداد بعد نجاحها.</p></div>
+                {duplicateChargeAlerts.length === 0 ? <p className="kf-muted">لا توجد تنبيهات تحصيل مكرر.</p> : <div className="kf-org-list">{duplicateChargeAlerts.map(alert => <article className="kf-org-card" key={alert.alert_id}>
+                  <div className="kf-org-head"><span className="kf-org-icon"><ShieldCheck/></span><span><b>{alert.organization_name}</b><small>{alert.status === "requires_review" ? "يحتاج مراجعة" : alert.status === "refund_requested" ? "طلب استرداد مسجل — بانتظار التأكيد" : alert.status === "refunded" ? "تم تأكيد الاسترداد" : "لا يلزم استرداد"}</small></span></div>
+                  <div className="kf-org-meta"><span>قيمة التحصيل المكرر</span><b>{(Number(alert.amount_minor)/100).toLocaleString("ar-EG")} {alert.currency}</b></div>
+                  <div className="kf-org-meta"><span>تاريخ التنبيه</span><b>{dateLabel(alert.detected_at)}</b></div>
+                  <div className="kf-org-meta"><span>معاملة الدفع الأصلية</span><b>{alert.original_transaction_id || "—"}</b></div>
+                  <div className="kf-org-meta"><span>معاملة التحصيل المكرر</span><b>{alert.duplicate_transaction_id}</b></div>
+                  <div className="kf-org-meta"><span>معرّف إشعار Paymob</span><b>{alert.provider_event_id}</b></div>
+                  {alert.resolution_note && <p className="kf-muted">ملاحظة المراجعة: {alert.resolution_note}</p>}
+                  {alert.status === "requires_review" && <>
+                    <label className="kf-form">ملاحظة المراجعة<textarea value={alertNotes[alert.alert_id] || ""} onChange={e=>setAlertNotes(current=>({...current,[alert.alert_id]:e.target.value}))} minLength={5} maxLength={500} placeholder="اكتب نتيجة مطابقة التحصيل مع لوحة Paymob"/></label>
+                    <div className="kf-form-actions">
+                      <button type="button" className="kf-primary" disabled={busy} onClick={()=>reviewDuplicateChargeAlert(alert.alert_id,"refund_requested")}>سجل إرسال طلب الاسترداد يدويًا</button>
+                      <button type="button" className="kf-ghost" disabled={busy} onClick={()=>reviewDuplicateChargeAlert(alert.alert_id,"no_refund_required")}>لا يلزم استرداد</button>
+                    </div>
+                  </>}
+                  {alert.status === "refund_requested" && <>
+                    <label className="kf-form">رقم معاملة الاسترداد في Paymob<input value={alertRefundRefs[alert.alert_id] || ""} onChange={e=>setAlertRefundRefs(current=>({...current,[alert.alert_id]:e.target.value}))} maxLength={100} placeholder="Refund transaction ID"/></label>
+                    <label className="kf-form">المبلغ المسترد بالجنيه<input type="number" min="0.01" max={Number(alert.amount_minor)/100} step="0.01" value={alertRefundAmounts[alert.alert_id] || String(Number(alert.amount_minor)/100)} onChange={e=>setAlertRefundAmounts(current=>({...current,[alert.alert_id]:e.target.value}))}/></label>
+                    <label className="kf-form">ملاحظة التحقق<input value={alertNotes[alert.alert_id] || ""} onChange={e=>setAlertNotes(current=>({...current,[alert.alert_id]:e.target.value}))} minLength={5} maxLength={500} placeholder="تأكدت من نجاح الاسترداد في لوحة Paymob"/></label>
+                    <button type="button" className="kf-primary" disabled={busy} onClick={()=>confirmDuplicateChargeRefund(alert.alert_id)}>تأكيد الاسترداد بعد التحقق</button>
+                  </>}
+                  {alert.status === "refunded" && <div className="kf-org-meta"><span>الاسترداد المسجل</span><b>{(Number(alert.refund_amount_minor || 0)/100).toLocaleString("ar-EG")} جنيه · {alert.provider_refund_transaction_id}</b></div>}
+                </article>)}</div>}
+              </section>
               <section className="kf-panel" style={{marginTop:18}}>
                 <div className="kf-panel-heading"><span className="kf-eyebrow">خطط الاشتراك المعتمدة</span><h3>الأسعار والحدود والمميزات</h3><p>الأسعار بالجنيه المصري. التفعيل اليدوي يسجل في سجل التدقيق ولا يمثل تحصيلًا إلكترونيًا.</p></div>
                 <div className="kf-org-list">{subscriptionPlans.map(plan=><article className="kf-org-card" key={plan.code}>

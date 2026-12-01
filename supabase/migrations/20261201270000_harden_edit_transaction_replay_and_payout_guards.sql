@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Make transaction-edit retries payload-identical and protect dedicated payout ledgers.
 DO $migration$
 DECLARE
@@ -97,3 +99,5 @@ BEGIN
   EXECUTE v_definition;
 END
 $migration$;
+
+COMMIT;

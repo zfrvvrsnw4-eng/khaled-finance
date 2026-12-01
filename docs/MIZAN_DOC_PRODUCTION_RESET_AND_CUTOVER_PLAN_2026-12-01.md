@@ -43,6 +43,7 @@ Implementation drafts now committed on `commercial-v2`:
 - `supabase/release/production_cutover_05_new_table_indexes_draft.sql` — reproduces the required indexes, partial uniqueness, and idempotency constraints.
 - `supabase/release/production_cutover_06_new_table_rls_and_grants_draft.sql` — adds tenant context helpers, RLS policies, and least-privilege grants for those 14 tables.
 - `supabase/release/production_cutover_07_postflight_readonly.sql` — read-only postflight checks for tenant coverage, RLS, identity mapping, cross-tenant FK coverage, ledger integrity, SECURITY DEFINER grants, and remaining legacy rows.
+- `supabase/release/production_cutover_08_legacy_rpc_trigger_review_readonly.sql` — read-only inventory of legacy financial RPC signatures, SECURITY DEFINER/search_path/grants, tenant helper definitions, trigger coverage, and views.
 - `supabase/release/production_test_data_reset_review.sql` — reviewed reset draft, updated to restart the standalone journal-entry number sequence explicitly.
 
 The Production Auth identity mapping was checked read-only:
@@ -94,3 +95,15 @@ Abort the cutover if:
 - Production DDL/migrations executed: **no**.
 - Backup restore rehearsal: **not yet verified**.
 - Final production cutover: **not approved/executed**.
+
+
+## Additional Development catalog review — 2026-12-01
+
+- Queried live Development definitions for tenant helper functions, financial transaction/edit/cancel/posting RPCs, settlement/payment RPCs, unit-sale lifecycle functions, and commercial stock movement RPC.
+- Confirmed the canonical tenant access helper checks the latest subscription row, active organization state, trial end, active period end, and seven-day past-due grace. Phase 06 helper was aligned to this behavior and its dependency order was corrected.
+- Confirmed the financial write path is routed through `private.*` SECURITY DEFINER implementations and thin `public.*` wrappers; the idempotent 9-argument transaction function is executable by authenticated users, while the legacy 8-argument overload is not. The latter must not be used as the app's write path.
+- Confirmed `reverse_transaction_journal` is not executable by authenticated clients directly; cancellation/edit functions invoke it from privileged function context after their own tenant and role checks.
+- Found the public `prepare_project_settlement(uuid)` wrapper is not executable by authenticated users in Development. Its intended app invocation path must be confirmed (trusted Edge Function or another RPC) before carrying permissions into Production.
+- Reviewed the live 14-table Development catalog: columns, constraints, indexes, and RLS policies. The Phase 04 draft was amended to include the exact Paymob duplicate-refund confirmation check. The warehouse policy tautology remains corrected in Phase 06.
+- Development's actual invitation and commercial table policies use `private.current_organization_id()`, `private.has_financial_role()`, and subscription-aware access checks. New-table draft policies must continue to be compared to these exact live definitions during clone rehearsal.
+- Phase 08 is diagnostic only; no legacy RPC definitions or grants have been applied to Production.

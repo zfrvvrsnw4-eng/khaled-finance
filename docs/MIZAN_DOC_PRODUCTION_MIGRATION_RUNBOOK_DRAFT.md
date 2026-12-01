@@ -1,0 +1,97 @@
+# Mizan Doc — Production Migration Runbook (Draft, Not Executed)
+Date: 2026-12-01
+Target: Production Supabase project vfjplrmaduoxhgpcwtsr
+Reference: Development Supabase project buvaukrdvsxvfynwyoku
+Status: Planning only. No Production changes authorized or executed.
+
+## Hard safety constraints
+- Never run `supabase db push` or replay the entire Development migration history into Production.
+- Never merge a Supabase development branch into Production as a substitute for a reviewed migration.
+- Never disable RLS or broadly revoke authenticated RPC execution as a shortcut.
+- Preserve all existing Production users, user_profiles, owner/operator identities, accounts, journal history, transactions, investor agreements, real-estate units, reservations, contracts, receipts, refunds, installments, and settlements.
+- Do not grant platform_admin.
+- No live Paymob, domain attachment, or Production release promotion until separate approval.
+
+## Stage 0 — Freeze and capture
+1. Record current Production schema/migration version, table counts, function signatures, trigger definitions, grants, policies, views, indexes, and constraints.
+2. Obtain a provider-supported Production backup/PITR restore point and verify restore instructions.
+3. Create an isolated rehearsal database from a genuine Production backup. A Supabase development branch alone is not acceptable because it does not include Production data.
+4. Record row counts and accounting control totals before any rehearsal migration: cash/bank balances, investor capital, project funds, posted journal debits/credits, open settlements, active reservations, contract totals, receipts, refunds, and installment balances.
+
+## Stage 1 — Schema reconciliation
+Production currently has 28 public base tables, all with RLS enabled and none with organization_id. Development has 50 public base tables, all with RLS enabled; 45 are tenant-scoped and five are global: organizations, platform_admins, platform_audit_logs, subscription_plans, user_profiles.
+1. Compare all 28 Production tables to Development table-by-table and column-by-column.
+2. Identify missing Development tables and columns, but add only the structures required by approved product scope.
+3. Add organizations and organization_members in the rehearsal copy.
+4. Create the initial organization mapping for existing Production data without changing any existing user identity.
+5. Add organization_id to each tenant-owned financial/real-estate table. Backfill all historical records to the correct organization before setting NOT NULL.
+6. Add composite tenant-consistent foreign keys and indexes only after verifying every historical relationship.
+7. Keep platform/global tables global; do not blindly add organization_id to all tables.
+
+## Stage 2 — Role and row authorization
+1. Port the organization-aware membership model and role resolver, not the legacy global role logic.
+2. Require active membership in the selected organization; reject missing, suspended, ambiguous, or unauthorized organization context.
+3. Port RLS policies using organization membership and correct role sets for owner, accountant, operator, and viewer.
+4. Confirm every exposed table has RLS and correct grants.
+5. Verify views use security_invoker where appropriate.
+6. Keep privileged implementation functions in a non-exposed schema with strict search_path and explicit auth/organization checks.
+
+## Stage 3 — Financial RPC migration
+Development contains private-schema tenant-aware implementations for these 13 business RPCs, with tenant guards in their bodies:
+- approve_project_settlement(uuid)
+- cancel_transaction(uuid,text)
+- close_project_after_reconciliation(uuid,uuid,date,text)
+- create_account_with_opening_balance(text,text,uuid,uuid,text,numeric,text)
+- edit_transaction(uuid,text,numeric,timestamptz,text,uuid,uuid,uuid,uuid,text,uuid)
+- prepare_project_settlement_v2(uuid)
+- record_and_post_transaction(text,numeric,timestamptz,text,uuid,uuid,uuid,uuid)
+- record_and_post_transaction(text,numeric,timestamptz,text,uuid,uuid,uuid,uuid,uuid)
+- record_investor_settlement_payment(uuid,uuid,numeric,timestamptz,text,text,uuid)
+- record_project_owner_closure_payment(uuid,uuid,numeric,timestamptz,text,text,uuid)
+- record_unit_reservation_deposit(uuid,uuid,numeric,timestamptz,text,uuid)
+- record_unit_reservation_deposit_refund(uuid,uuid,numeric,timestamptz,text,uuid)
+- reverse_investor_settlement_payment(uuid,text)
+- reverse_project_owner_closure_payment(uuid,text)
+
+Note: record_and_post_transaction has two overloads in Development; Production currently exposes the 9-argument signature. Keep the app-facing signature stable and retire unsafe legacy overloads only after confirming no client references remain.
+- current_user_role() must become an invoker-safe public wrapper over the private organization-aware resolver, not a public SECURITY DEFINER implementation.
+- Compare every referenced column, enum/check constraint, FK, and side effect against Production before porting. Development functions are reference implementations, not drop-in migrations.
+
+## Stage 4 — Trigger hardening
+Review and test:
+- allocate_unit_receipt_to_installments()
+- convert_active_reservations_on_unit_sale()
+- protect_user_profile_role()
+The first two rely on tenant assignment/parent consistency around their trigger writes rather than an explicit current-organization guard in their function body. Prove the whole trigger chain rejects cross-tenant references before porting.
+The user_profiles role trigger uses the legacy global role helper; reconcile it with organization_members and the self-read-only policy. Do not simply drop it or copy it unchanged.
+
+## Stage 5 — Negative and accounting tests on the restored copy
+Use two separate organizations with distinct owner, accountant, operator, and viewer identities.
+- Attempt SELECT/INSERT/UPDATE/DELETE using foreign organization UUIDs.
+- Substitute foreign project, person, account, agreement, transaction, journal, settlement, unit, reservation, sale, receipt, refund, and installment IDs into every relevant RPC.
+- Verify all unauthorized attempts fail without partial writes.
+- Verify owner/accountant/operator allowed workflows and viewer read-only restrictions.
+- Verify posted journals remain balanced; idempotency/replay protections; edit/cancel/reversal audit trails; investor and owner payout calculations; real-estate deposit conversion, refunds, receipts, and installment allocation.
+- Compare pre/post accounting control totals and row counts.
+
+## Stage 6 — Auth and operational readiness
+- Enable leaked-password protection in the rehearsal project and test signup, login, password reset, and invite acceptance.
+- Verify backup/restore and recovery procedure.
+- Run Supabase security, performance, and health checks.
+- Confirm production monitoring, audit access, and incident rollback plan.
+
+## Stage 7 — Release gate
+Only after every rehearsal stage passes:
+1. Present exact migration plan, expected lock time, rollback method, and backup identifier.
+2. Obtain explicit owner approval for Production DDL/data migration.
+3. Apply reviewed migrations in small ordered batches during a maintenance window.
+4. Verify all control totals, roles, RLS, RPCs, and real-estate workflows in Production.
+5. Keep Paymob disabled until successful real end-to-end merchant test; connect mizandoc.site only after Production security sign-off.
+
+## Current status
+- User-confirmed manual owner/accountant/operator tests: passed.
+- Development RLS coverage: all 50 public base tables.
+- Production RLS coverage: all 28 public base tables.
+- Performance and health issue scans: no warnings in either environment.
+- Security: Development warning is leaked-password protection disabled. Production additionally has 14 authenticated-callable SECURITY DEFINER functions and the same leaked-password warning.
+- Production remains unchanged. This runbook is not an executable migration.

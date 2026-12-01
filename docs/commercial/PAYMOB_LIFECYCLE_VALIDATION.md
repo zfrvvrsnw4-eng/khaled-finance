@@ -79,3 +79,9 @@ No Production data, schema, payment configuration, or deployment was changed.
 - Repeatable test: `supabase/tests/paymob_callback_replay_vs_duplicate_charge_manual.sql`.
 
 - Additional independent regression `supabase/tests/paymob_callback_replay_vs_duplicate_charge_manual.sql`: **3/3 PASS** for original-transaction replay classification, second distinct capture alert/no extension, and retention of both provider events.
+
+
+## Alert workflow guardrails — 2026-12-01
+
+- Additional rollback-only Development regression: **4/4 PASS**. Invalid status transitions, short review notes, confirming before a refund request, and refund amounts exceeding the duplicate charge are rejected.
+- Repeatable test: `supabase/tests/paymob_duplicate_alert_guardrails_manual.sql`.

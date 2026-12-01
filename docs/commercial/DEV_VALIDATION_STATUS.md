@@ -425,7 +425,7 @@ This update records the latest confirmed Development-only work and supersedes ea
 
 - The manual subscription activation SECURITY DEFINER implementation was moved to the non-exposed `private` schema; the public RPC is now a SECURITY INVOKER wrapper preserving the same platform-owner guard and audit behavior.
 - Rollback-only Development authorization regression: **3/3 PASS** — owner activation/audit, non-owner denial, and no subscription mutation on denied requests. Repeatable test: `supabase/tests/platform_subscription_activation_manual.sql`.
-- Cumulative explicitly reported Development SQL assertions: **146 PASS** (one additional Paymob replay-classification regression assertion after the 145 previously recorded). This count is separate from user-accepted financial/settlement/closure/archive UI tests.
+- Cumulative explicitly reported Development SQL assertions: **149 PASS** (146 prior + 3 additional callback replay/second-capture reconciliation assertions). This count is separate from user-accepted financial/settlement/closure/archive UI tests.
 - Latest Supabase security advisor now reports no exposed SECURITY DEFINER functions from this workstream. Remaining warning: leaked-password protection is disabled on the Free project; it was not changed. One INFO item is an existing private fail-closed table with RLS and no policies.
 - No Production changes or live payment/refund operations.
 
@@ -437,3 +437,5 @@ This update records the latest confirmed Development-only work and supersedes ea
 - Repeated callback for the original captured transaction is now distinguished from a second successful capture. Only a different successful transaction ID creates a duplicate-capture alert; neither case extends the subscription twice.
 - Regression test: **3/3 PASS**, rollback-only. Explicit Development SQL assertions now total **145 PASS** (142 prior + 3 latest). This excludes the user's separate acceptance of financial, settlement, closure and archive tests.
 - Latest migration `distinguish_paymob_callback_replay` is applied in Development. Production remains untouched.
+
+- Additional independent replay-vs-capture regression: `supabase/tests/paymob_callback_replay_vs_duplicate_charge_manual.sql` passed **3/3** in a rollback-only Development run.

@@ -24,7 +24,7 @@ Positive:
 Risks / verification:
 - Idempotency lookup `SELECT id FROM public.transactions WHERE request_id = p_request_id` is global, not organization-scoped. Current global unique index makes collisions impossible but a request ID belonging to another organization can still change the response path (generic used-in-another-operation error). Prefer organization-scoped lookup and unique index `(organization_id, request_id)` after validating existing data and migration implications.
 - Confirm organization identity on reversal journal header and journal lines is assigned by triggers and enforced by composite foreign keys.
-- Confirm role vocabulary: function allows organization_owner and accountant; Development currently has two organization_members rows with role organization_owner and no accountant role in sampled aggregate. Verify intended operator/accountant mapping and least-privilege matrix before release.
+- Confirm role vocabulary: function allows organization_owner and accountant. The Development private.current_user_role resolver maps organization_owner to owner, accountant to accountant, and operator to operator. The sampled Development organization_members aggregate showed two organization_owner rows and no accountant/operator rows; verify intended user-role assignments and least-privilege matrix before release.
 
 ### 2. Development cancel_transaction
 Positive:
@@ -35,7 +35,7 @@ Positive:
 - Calls journal reversal, marks transaction cancelled, and writes audit record.
 
 Risks / verification:
-- Role check uses public.current_user_role() = owner, while other commercial logic uses organization membership roles. Verify compatibility mapping and confirm operator cannot cancel another organization's record.
+- Role check uses public.current_user_role() = owner. I inspected the Development resolver: public.current_user_role() delegates to private.current_user_role(), which resolves the active organization from the validated x-organization-id header (or a single active membership) and maps organization_owner -> owner, accountant -> accountant, operator -> operator. So this is tenant-aware in Development, not the legacy global Production resolver. Still test owner/operator behavior with explicit organization switching.
 - Calls public.reverse_transaction_journal. That routine itself checks transaction organization; it is SECURITY DEFINER and authenticated cannot execute it directly. Confirm journal header and lines inherit transaction organization and all account IDs belong to that organization.
 - Test exactly-once behavior under two concurrent cancel requests; row lock and reversal pointer should prevent a second reversal.
 

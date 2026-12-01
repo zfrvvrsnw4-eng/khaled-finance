@@ -31,10 +31,11 @@ Production currently has 28 public base tables, all with RLS enabled and none wi
 ## Stage 2 — Role and row authorization
 1. Port the organization-aware membership model and role resolver, not the legacy global role logic.
 2. Require active membership in the selected organization; reject missing, suspended, ambiguous, or unauthorized organization context.
-3. Port RLS policies using organization membership and correct role sets for owner, accountant, operator, and viewer.
-4. Confirm every exposed table has RLS and correct grants.
-5. Verify views use security_invoker where appropriate.
-6. Keep privileged implementation functions in a non-exposed schema with strict search_path and explicit auth/organization checks.
+3. Production currently has 58 public RLS policies across all 28 tables; 57 of those policies reference the legacy global `current_user_role()` helper. None is a literal unconditional TRUE policy. This confirms that simply adding tenant columns will not create tenant isolation: policy predicates must be deliberately replaced with organization membership checks.
+4. Port RLS policies using organization membership and correct role sets for owner, accountant, operator, and viewer.
+5. Confirm every exposed table has RLS and correct grants.
+6. Verify views use security_invoker where appropriate.
+7. Keep privileged implementation functions in a non-exposed schema with strict search_path and explicit auth/organization checks.
 
 ## Stage 3 — Financial RPC migration
 Development contains private-schema tenant-aware implementations for these 13 business RPCs, with tenant guards in their bodies:
@@ -92,6 +93,7 @@ Only after every rehearsal stage passes:
 - User-confirmed manual owner/accountant/operator tests: passed.
 - Development RLS coverage: all 50 public base tables.
 - Production RLS coverage: all 28 public base tables.
+- Production RLS policy review: 57/58 policies still rely on the legacy global role helper.
 - Performance and health issue scans: no warnings in either environment.
 - Security: Development warning is leaked-password protection disabled. Production additionally has 14 authenticated-callable SECURITY DEFINER functions and the same leaked-password warning.
 - Production remains unchanged. This runbook is not an executable migration.

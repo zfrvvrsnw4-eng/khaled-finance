@@ -426,7 +426,7 @@ This update records the latest confirmed Development-only work and supersedes ea
 - The manual subscription activation SECURITY DEFINER implementation was moved to the non-exposed `private` schema; the public RPC is now a SECURITY INVOKER wrapper preserving the same platform-owner guard and audit behavior.
 - Rollback-only Development authorization regression: **3/3 PASS** — owner activation/audit, non-owner denial, and no subscription mutation on denied requests. Repeatable test: `supabase/tests/platform_subscription_activation_manual.sql`.
 - Cumulative explicitly reported Development SQL assertions: **149 PASS** (146 prior + 3 additional callback replay/second-capture reconciliation assertions). This count is separate from user-accepted financial/settlement/closure/archive UI tests.
-- Latest Supabase security advisor now reports no exposed SECURITY DEFINER functions from this workstream. Remaining warning: leaked-password protection is disabled on the Free project; it was not changed. One INFO item is an existing private fail-closed table with RLS and no policies.
+- Latest Supabase Security Advisor reports **one warning only**: leaked-password protection is disabled on the Free project. It reports no exposed SECURITY DEFINER findings and no RLS-without-policy findings after the explicit deny policy was added to the private reversal ledger. No Auth setting was changed.
 - No Production changes or live payment/refund operations.
 
 - Paymob replay regression: a new callback event carrying the original captured transaction ID is now classified as `subscription_payment_replayed`, not a duplicate charge; the updated lifecycle suite passes **7/7**.

@@ -162,3 +162,8 @@ Created `supabase/release/production_cutover_10_tenant_assignment_triggers_draft
 ### Phase 01 preflight hardening
 
 A further review found the Phase 01 partial-state guard originally checked only three control-plane tables while the script creates eight. The guard is now expanded to abort if **any** of the eight target tables already exists (`organizations`, `organization_members`, `platform_admins`, `subscription_plans`, `subscriptions`, `billing_events`, `organization_settings`, `platform_audit_logs`). This prevents `CREATE TABLE IF NOT EXISTS` from silently accepting a partially created or structurally divergent control plane. Draft only; not executed.
+
+
+### Postflight diagnostics extended
+
+Phase 07 now also reports missing/disabled tenant-assignment triggers across the 28 expected tables and inventories the six private tenant helpers required by the cutover. This remains read-only and is intended to run on the restored rehearsal clone after Phase 10.

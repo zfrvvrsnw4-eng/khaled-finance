@@ -71,7 +71,7 @@ export default function CommercialPortal() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [showResetRequest, setShowResetRequest] = useState(false);
-  const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
+  const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.search).get("flow") === "recovery" || new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [email, setEmail] = useState("");
@@ -234,7 +234,7 @@ export default function CommercialPortal() {
     setBusy(true); setError(""); setNotice("");
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin,
+        redirectTo: `${window.location.origin}/?flow=recovery`,
       });
       if (resetError) throw resetError;
       setNotice("إذا كان البريد مسجلًا، ستصلك رسالة تحتوي على رابط آمن لإعادة تعيين كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوب فيها.");

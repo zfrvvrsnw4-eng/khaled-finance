@@ -91,3 +91,8 @@ The function now:
 - retains the initial `require_financial_record_org('transactions', ...)` guard.
 
 Post-migration definition checks confirmed all three controls. No live payout was modified, and no authenticated reversal test has yet been performed.
+
+
+## Dedicated payout reversal tenant scoping
+
+Migration `scope_dedicated_payout_reversals` was applied to Development. Both the investor settlement payout reversal and the legacy project-owner closure payout reversal now constrain payment and linked transaction row locks/updates to the active organization, in addition to their initial financial-record organization guard. Function-definition checks confirmed the explicit organization predicates. This does not replace the required authenticated test of a reversal attempt using a payment ID from another organization.

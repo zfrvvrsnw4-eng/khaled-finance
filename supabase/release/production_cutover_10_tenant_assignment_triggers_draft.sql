@@ -8,6 +8,38 @@ begin;
 set local lock_timeout='10s';
 set local statement_timeout='5min';
 
+CREATE OR REPLACE FUNCTION private.financial_record_organization_id(p_table text, p_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'private', 'pg_temp'
+AS $function$
+declare v_org_id uuid;
+begin
+  if p_id is null then return null; end if;
+  if p_table not in (
+    'accounts','agreements','audit_logs','journal_entries','journal_lines',
+    'party_loss_ledger','party_loss_recovery_links','people',
+    'project_closure_payments','project_closures','project_cost_entries',
+    'project_settlements','project_units','projects',
+    'settlement_agreement_snapshots','settlement_allocations','settlement_payments',
+    'transaction_audit_log','transactions','unit_installment_allocations',
+    'unit_installments','unit_reservation_deposit_applications',
+    'unit_reservation_deposit_refunds','unit_reservation_deposits',
+    'unit_reservations','unit_sale_receipts','unit_sales'
+  ) then
+    raise exception 'Unsupported financial parent table';
+  end if;
+  execute format('select organization_id from public.%I where id = $1',p_table)
+    into v_org_id using p_id;
+  return v_org_id;
+end;
+$function$
+
+
+revoke all on function private.financial_record_organization_id(text,uuid) from public, anon;
+grant execute on function private.financial_record_organization_id(text,uuid) to authenticated;
+
 do $guard$
 declare
   v_missing text;
@@ -201,7 +233,7 @@ $function$
 
 
 revoke all on function private.assign_financial_organization_id() from public, anon;
-grant execute on function private.assign_financial_organization_id() to authenticated, service_role;
+grant execute on function private.assign_financial_organization_id() to authenticated;
 
 do $triggers$
 declare v_table text;

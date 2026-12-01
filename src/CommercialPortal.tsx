@@ -28,6 +28,7 @@ const roleLabels: Record<string, string> = {
 };
 
 function friendlyError(message: string) {
+  if (/weak_password|password is known to be weak|pwned password|password.*(leaked|compromised)/i.test(message)) return "كلمة المرور دي ظهرت ضمن كلمات مرور مسرّبة أو غير آمنة. اختار كلمة مرور جديدة وطويلة ومختلفة عن كلمات المرور المستخدمة في مواقع تانية."; 
   if (/Invalid login credentials/i.test(message)) return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
   if (/Email not confirmed|Email verification required/i.test(message)) return "أكد بريدك الإلكتروني أولاً من رسالة التفعيل.";
   if (/User already registered/i.test(message)) return "هذا البريد مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.";

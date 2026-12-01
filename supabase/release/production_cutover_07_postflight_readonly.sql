@@ -171,8 +171,7 @@ with expected(table_name) as (
 )
 select e.table_name as missing_tenant_assignment_trigger
 from expected e
-left join pg_class c on c.relname=e.table_name
-left join pg_namespace n on n.oid=c.relnamespace and n.nspname='public'
+left join pg_class c on c.relname=e.table_name and c.relnamespace='public'::regnamespace
 where c.oid is not null
   and not exists (
     select 1 from pg_trigger t

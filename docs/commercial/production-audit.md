@@ -34,3 +34,12 @@ The Auth advisor also reports leaked-password protection disabled. Enable after 
 
 ## Safe implementation rule
 No `organization_id` columns, RLS rewrites, function replacements, trial records, billing records, or test transactions have been written to production. The isolated development project now contains the schema-only baseline and tenant-scoped layer; 95 rollback-only checks pass there and its security advisor reports zero findings. This does not change the production release gate: any tenant migration must still be rehearsed against a verified backup, full row backfill, and accounting reconciliation before production rollout.
+
+
+## Superseding verification note — 2026-12-01
+
+The historical snapshot above is retained for audit history. The current release-readiness report supersedes its Development QA counts and tenant-schema inventory:
+- Current Development tenant schema: 45 organization-scoped public base tables with non-null `organization_id`, plus tenant composite foreign-key constraints.
+- Current executed rollback-only tenant/control-plane/subscription QA recorded in `docs/PRODUCTION_RELEASE_READINESS.md`: 90/90 PASS.
+- Current Supabase Advisor: Development has the leaked-password-protection warning only; Production still has 14 authenticated-callable public SECURITY DEFINER warnings and the leaked-password warning.
+- Production remains unchanged and is not approved for commercial multi-tenant release. See `docs/PRODUCTION_RELEASE_READINESS.md` for the current blockers and evidence.

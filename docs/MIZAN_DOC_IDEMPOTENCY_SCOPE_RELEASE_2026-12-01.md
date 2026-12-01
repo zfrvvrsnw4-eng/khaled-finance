@@ -184,3 +184,11 @@ A source-to-schema comparison of `src/CommercialInventory.tsx` found that the UI
 - Post-rollback verification found zero persisted test categories, products, warehouses, or stock movements.
 
 This validates the existing inventory UI's tested read/create/update path and stock movement RPC in Development. It does not replace UI browser testing or concurrent stock movement testing.
+
+
+## Commercial customer/supplier UI permission correction
+
+Source review of `src/CommercialParties.tsx` found the UI creates and reads `people` records and toggles `is_active`. Development already had the tenant-scoped `people_tenant_update` RLS policy, but the authenticated role lacked the table UPDATE grant.
+
+- Applied Development migration `grant_people_update_for_commercial_parties` (20261201150000) to grant UPDATE while retaining the existing tenant and role RLS policy.
+- Authenticated rollback-only test created a temporary customer, read it inside its organization, and successfully deactivated it. The transaction was rolled back.

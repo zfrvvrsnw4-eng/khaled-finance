@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Harden inventory movement idempotency and tenant-scope project final-close locks.
 DO $migration$
 DECLARE
@@ -115,3 +117,5 @@ BEGIN
   EXECUTE v_definition;
 END
 $migration$;
+
+COMMIT;

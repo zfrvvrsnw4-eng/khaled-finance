@@ -10,7 +10,7 @@ const CompletedProjectsArchive = lazy(() => import("./CompletedProjectsArchive")
 const ProfitDetails = lazy(() => import("./ProfitDetails"));
 
 type Profile = { full_name: string; role: "owner" | "accountant" | "operator" | "viewer" };
-type AppProps = { organizationId: string; organizationRole: string; organizationName: string; organizationLegalName: string; fullName: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean>; onExit: () => void };
+type AppProps = { organizationId: string; organizationRole: string; organizationName: string; organizationLegalName: string; fullName: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean>; passwordCompromisedWarning?: boolean; onExit: () => void };
 type Section = "home" | "projects" | "completedArchive" | "profitDetails" | "realEstate" | "people" | "agreements" | "settlements" | "accounts" | "transactions" | "journal" | "reports" | "settings";
 
 function isTestLabel(value: unknown) { const text = String(value ?? "").toLowerCase(); return text.includes("test") || text.includes("تجريب"); }
@@ -48,7 +48,7 @@ const navItems = [
   { id: "settings" as const, label: "الإعدادات", icon: Settings },
 ];
 
-export default function App({ organizationId, organizationRole, organizationName, organizationLegalName, fullName, planLimits, planFeatures, onExit }: AppProps) {
+export default function App({ organizationId, organizationRole, organizationName, organizationLegalName, fullName, planLimits, planFeatures, passwordCompromisedWarning = false, onExit }: AppProps) {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const canManageOperations = profile?.role === "owner" || profile?.role === "operator";
@@ -2885,6 +2885,7 @@ export default function App({ organizationId, organizationRole, organizationName
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Mizan Doc</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> {language === "ar" ? "اتصال آمن" : "Secure connection"}</span><button className="icon-btn"><CircleHelp/></button></div></header>
+      {passwordCompromisedWarning && <div className="read-only-banner" role="status"><ShieldCheck size={17}/> {language === "ar" ? "كلمة المرور الحالية ظهرت ضمن تسريب بيانات معروف. سجّل الخروج واستخدم «نسيت كلمة المرور» لاختيار كلمة مرور جديدة وفريدة." : "Your current password appears in a known data breach. Sign out and use “Forgot password” to choose a new, unique password."}</div>}
       <div className="page-content">
         <div className={"page-heading module-heading" + (section === "home" ? " home-heading" : "")}><div className="module-heading-copy"><p className="eyebrow">المؤسسة: {organizationName || "مساحة المؤسسة"}</p>{organizationLegalName && <p className="muted">الاسم القانوني: {organizationLegalName}</p>}<div className="module-title-line">{section !== "home" && <span className="module-icon"><>{(() => { const Icon = navItems.find(item => item.id === section)?.icon || Activity; return <Icon size={21}/>; })()}</></span>}<h1>{section==="home" ? "أهلاً بيك في Mizan Doc" : title}</h1></div></div><div className="module-heading-actions">{section !== "home" && <button type="button" className="secondary back-home" onClick={()=>{setSection("home");setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);}}><LayoutDashboard size={16}/> الرئيسية</button>}{(section==="home" || section==="transactions") && <button className="primary" disabled={profile.role==="viewer"} onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button>}</div></div>{profile.role==="viewer" && <div className="read-only-banner"><ShieldCheck size={17}/> وضع المشاهدة مفعّل. يمكنك الاطلاع على البيانات والتقارير دون تعديلها.</div>}
         <div className="section-view" key={section}>

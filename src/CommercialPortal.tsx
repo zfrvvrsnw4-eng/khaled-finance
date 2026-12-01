@@ -96,6 +96,8 @@ export default function CommercialPortal() {
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState<{ organization: Organization; role: string; planLimits: Record<string, number>; planFeatures: Record<string, boolean> } | null>(null);
   const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
+  const [checkoutPhone, setCheckoutPhone] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -392,6 +394,29 @@ export default function CommercialPortal() {
   }
 
 
+  async function startPaymobCheckout(planCode: string) {
+    if (!supabase || !billingWorkspace || !checkoutPhone.trim()) return;
+    setCheckoutBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: checkoutError } = await supabase.functions.invoke("create-paymob-checkout", {
+        body: {
+          organizationId: billingWorkspace.organization.id,
+          planCode,
+          phone: checkoutPhone.trim(),
+        },
+      });
+      if (checkoutError) throw checkoutError;
+      if (!data?.checkout_url || typeof data.checkout_url !== "string") {
+        throw new Error(data?.error || "Could not start the payment session.");
+      }
+      window.location.assign(data.checkout_url);
+    } catch (e: any) {
+      setError(friendlyError(e.message || "تعذر بدء الدفع."));
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
+
   async function activateOrganizationSubscription(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !activationOrganizationId || !activationPlanCode || activationNote.trim().length < 5) return;
@@ -531,8 +556,9 @@ export default function CommercialPortal() {
             <div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div>
             <div className="kf-org-meta"><span>الباقة الحالية</span><b>{currentPlan?.name || "لا توجد باقة مدفوعة"}</b></div>
             <div className="kf-org-meta"><span>نهاية الفترة الحالية</span><b>{dateLabel(expiry)}</b></div>
-            <p>{billingWorkspace.role === "organization_owner" ? "يمكنك مراجعة الباقات وحدود كل باقة هنا. تفعيل الاشتراك متاح حاليًا من خلال إدارة المنصة بعد مراجعة الطلب؛ الدفع الإلكتروني مؤجل إلى ما بعد الإطلاق." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
+            <p>{billingWorkspace.role === "organization_owner" ? "يمكنك مراجعة الباقات وحدود كل باقة هنا. تكامل Paymob محفوظ، وسيتم فتح الدفع الإلكتروني للعملاء بعد اعتماد الإطلاق وإتمام اختبار بوابة الدفع." : "اطلب من مالك المؤسسة مراجعة الاشتراك وتجديده."}</p>
             {billingWorkspace.role === "organization_owner" && <>
+              <label className="kf-form">رقم الهاتف للتواصل وإتمام الدفع<input type="tel" value={checkoutPhone} onChange={e=>setCheckoutPhone(e.target.value)} placeholder="+2010xxxxxxxx" autoComplete="tel"/></label>
               <div className="kf-org-list">
                 {subscriptionPlans.map(plan=><article className="kf-org-card" key={plan.code}>
                   <div className="kf-org-head"><span className="kf-org-icon"><WalletCards/></span><span><b>{plan.name} · {plan.billing_interval === "year" ? "سنوي" : "شهري"}</b><small>{(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه مصري</small></span></div>
@@ -545,10 +571,10 @@ export default function CommercialPortal() {
                   <div className="kf-org-meta"><span>إدارة الفريق</span><b>{plan.features.team_management ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>الدعم ذو الأولوية</span><b>{plan.features.priority_support ? "متاح" : "غير متاح"}</b></div>
                   <div className="kf-org-meta"><span>المساعدة في الإعداد</span><b>{plan.features.onboarding_support ? "متاحة" : "غير متاحة"}</b></div>
-                  <button className="kf-primary kf-open-org" type="button" disabled>الدفع الإلكتروني بعد الإطلاق</button>
+                  <button className="kf-primary kf-open-org" type="button" disabled={true || checkoutBusy || !checkoutPhone.trim() || (activePaidPeriod && currentPlan?.code !== plan.code)} onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : activePaidPeriod && currentPlan?.code !== plan.code ? "متاح بعد نهاية الفترة الحالية" : "الدفع عبر Paymob بعد الإطلاق"}</button>
                 </article>)}
               </div>
-              <p className="kf-muted">الدفع الإلكتروني غير متاح في مرحلة الإطلاق الأولى. يمكن لإدارة المنصة تفعيل الاشتراك يدويًا بعد مراجعة الطلب، مع تسجيل سبب التفعيل في سجل المراجعة. لن يتم إنشاء طلب دفع أو تحصيل أي مبلغ إلكتروني الآن.</p>
+              <p className="kf-muted">واجهة Paymob وخطوة إدخال رقم الهاتف محفوظتان. زر الدفع سيظل غير نشط في نسخة الإطلاق الأولى إلى أن نعتمد بوابة الدفع ونكمل اختبارها؛ لن يتم إنشاء طلب دفع أو تحصيل مبلغ إلكتروني حاليًا. يمكن لإدارة المنصة تفعيل الاشتراك يدويًا بعد مراجعة الطلب وتسجيل السبب.</p>
             </>}
             {billingWorkspace.role === "organization_owner" && <section className="kf-panel" style={{marginTop:18}}>
               <div className="kf-panel-heading"><span className="kf-eyebrow">سجل المدفوعات</span><h3>آخر عمليات الاشتراك</h3></div>

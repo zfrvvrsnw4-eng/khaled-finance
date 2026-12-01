@@ -294,15 +294,23 @@ export default function CommercialPortal() {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: inviteError } = await supabase.rpc("create_organization_invitation", {
+      const { data: invitationId, error: inviteError } = await supabase.rpc("create_organization_invitation", {
         p_organization_id: organizationId,
         p_email: inviteEmail.trim(),
         p_role: inviteRole,
       });
       if (inviteError) throw inviteError;
+      const { data: delivery, error: deliveryError } = await supabase.functions.invoke("send-organization-invitation", {
+        body: { invitationId },
+      });
       await loadWorkspace(session.user.id);
       setInviteEmail("");
-      setNotice("تم إنشاء الدعوة بنجاح، وصلاحيتها 7 أيام. على المدعو التسجيل أو الدخول بالبريد نفسه ثم قبول الدعوة من حسابه.");
+      if (deliveryError || !delivery?.sent) {
+        const deliveryMessage = delivery?.error || deliveryError?.message || "تعذر إرسال البريد حاليًا.";
+        setNotice(`تم إنشاء الدعوة وحفظها لمدة 7 أيام، لكن لم يتم تأكيد إرسال البريد: ${deliveryMessage} يمكنك إعادة المحاولة بإرسال الدعوة مرة أخرى بعد ضبط إعدادات البريد.`);
+      } else {
+        setNotice("تم إنشاء الدعوة وإرسال البريد الإلكتروني بنجاح. على المدعو التسجيل أو الدخول بالبريد نفسه ثم قبول الدعوة من حسابه.");
+      }
     } catch (e: any) { setError(friendlyError(e.message || "تعذر إنشاء الدعوة.")); }
     finally { setBusy(false); }
   }

@@ -275,3 +275,12 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Called `cancel_unit_sale` with a reason and request UUID. Exact replay returned the same cancellation ID; reusing the request UUID with a different reason was rejected.
 - Verified the sale transitioned to `cancelled` and the unit returned to `available`.
 - Post-rollback verification found zero temporary projects, sales, cancellation records, or accounts.
+
+
+## Project settlement approval and investor accrual test (Development)
+
+- Created a temporary draft settlement for the first test organization's project, with a single investor allocation payable of EGP 100.
+- Called `approve_project_settlement` as the authenticated organization owner.
+- Verified the settlement transitioned to `approved` and the investor-profit accrual journal was posted with balanced debit/credit lines.
+- The complete test ran in a rollback-only transaction; the temporary settlement, allocation, generated accounts, and journal were not persisted.
+- Separate accountant-role simulation confirmed that an accountant cannot approve a settlement; the function returned the explicit owner-only authorization error.

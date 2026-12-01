@@ -436,3 +436,21 @@ Read-only checks on Supabase Development project `buvaukrdvsxvfynwyoku`:
 ### Production migration parity remains a hard blocker
 
 Development has 119 recorded migrations while Production has 63. The Development chain includes the commercial control-plane, organization context, tenant-scoped financial RLS/RPC, invitations, subscription entitlement, owner-capital, and Paymob lifecycle work. Production has not received those changes. Do not replay the Development chain wholesale; build a separately reviewed forward-only Production migration set and rehearse it on a restorable clone.
+
+
+## Tenant-schema verification — 2026-12-01 (read-only Development review)
+
+A focused catalog review was run against Development after the migration-history comparison. This is evidence about the Development schema only; it does not authorize or imply a Production migration.
+
+- All 45 public base tables carrying `organization_id` declare that column NOT NULL. The earlier catalog query also returned `commercial_stock_balances` because it is a view, not a base table; its projected `organization_id` is naturally nullable in information_schema and is not a nullable tenant key on a stored table.
+- Six public views were inspected. All six have `security_invoker=true`; none grants SELECT to `anon`. Five are SELECT-accessible to `authenticated`; `commercial_stock_balances` is not directly SELECT-accessible to either API role in the observed ACL snapshot.
+- The tenant schema contains organization-scoped composite foreign keys linking important financial relationships, including transaction-to-account/project/person, journal-line-to-account/journal-entry, settlement allocations/payments, project closure payments, unit sale/receipt/refund, reservation deposits/applications, and inventory movements to products/warehouses/projects. These constraints prevent cross-organization references even when record IDs are known.
+- Read-only inspection confirmed the Development tenant schema is materially more complete than the Production schema snapshot (45 tenant-scoped public base tables in Development; zero in Production).
+- No database writes, migrations, financial data changes, secret reads, or Production actions were performed during this review.
+
+### Interpretation and remaining verification
+
+- The Development tenant foundation has stronger structural safeguards than a simple `organization_id` column: NOT NULL tenant keys, organization-scoped composite FKs, RLS policies, and invoker-secured views.
+- This catalog check does not prove every RLS policy or every SECURITY DEFINER RPC is correct. Continue the function-by-function authorization review and negative cross-tenant tests before release.
+- The Production upgrade must be designed against the actual Production schema and rehearsed against a restorable Production clone. Do not apply Development migrations wholesale, and do not invent tenant backfill mappings for existing Production financial rows.
+- Release remains NOT APPROVED for Production or live Paymob payments. Explicit approval is still required before any Production migration, merge, or deployment.

@@ -145,3 +145,15 @@ Using the authenticated owner role and the active organization header, tested th
 - Both checks ran inside rollback-only transactions and only exercised the idempotent existing-record path.
 
 The existing test fixture already has its investor allocation fully paid, so a new payout was deliberately not created. This test does not prove the first-time payout posting path or payout reversal path.
+
+
+## Authenticated payout reversal integration tests (Development)
+
+Executed both dedicated public reversal RPCs as the authenticated organization owner inside one rollback-only transaction:
+
+- Reversed the existing completed investor profit payout using `reverse_investor_settlement_payment`.
+- Reversed the existing completed project owner/developer closure payout using `reverse_project_owner_closure_payment`.
+- For each reversal, checked that the reversal journal was posted, contained at least two lines, balanced to zero, and that the associated payout row transitioned to `reversed` with the reversal journal ID.
+- After rollback, independently verified that both original payout rows remained `completed` and zero test reversal journal entries persisted.
+
+This verifies the reversal RPC logic and journal construction without changing the existing Development fixture.

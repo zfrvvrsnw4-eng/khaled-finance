@@ -65,3 +65,42 @@ The Development implementation is a reference, not a drop-in migration: Producti
 ## Frontend build verification
 
 GitHub Actions workflow `Build Khaled Finance` completed successfully for branch `commercial-v2`, commit `64b32e1f1b6b54ac4c75256fb06dc5a1974e4757` (run `46570098276`, job `build`; Install dependencies and Build application both succeeded). This verifies that commit's build only; it is not a Production deployment or database verification.
+
+
+## Trigger and view comparison (read-only follow-up)
+
+### Tenant-assignment triggers
+
+- Development has tenant-assignment triggers calling `private.assign_financial_organization_id()` on the existing financial tables (including accounts, agreements, journal entries/lines, projects, transactions, settlements, and real-estate tables).
+- Production currently has **zero** such tenant-assignment triggers in its legacy schema.
+- This is an additional cutover dependency: when Phase 02 adds `organization_id`, the Production release must install and test the tenant assignment trigger on every applicable table, with safeguards against caller-supplied or mismatched organization IDs. Do not rely on the frontend to set tenant IDs.
+
+### Trigger functions requiring specific port/review
+
+- Production `convert_active_reservations_on_unit_sale()` is SECURITY DEFINER, uses the legacy global `public.current_user_role()`, and has no organization guard in its body. Development's corresponding trigger function checks organization ownership in the implementation.
+- Production `allocate_unit_receipt_to_installments()` is SECURITY DEFINER and has no explicit organization guard. Its safety must be demonstrated through tenant-aware parent/child constraints and trigger ordering on the restored clone, or the function must be ported with an explicit tenant check.
+- Production `protect_user_profile_role()` is SECURITY DEFINER and depends on the legacy global role resolver. This trigger belongs to the legacy profile model; it must be reconciled with the new organization membership role model without breaking the two existing owner/operator identities.
+- Unit status synchronization and other trigger bodies must be compared and retained where business behavior is required; do not replace them wholesale with Development copies.
+
+### Views
+
+- Production has 5 public views; Development has 6 (the additional Development view is `commercial_stock_balances`).
+- All 5 Production views and all 6 Development views returned `security_invoker=true` in the live catalog check.
+- Keep the existing invoker property and verify grants/RLS on all underlying tables after the Production tenant migration. The extra Development stock view depends on the new commercial stock tables and belongs to the new-table rollout.
+
+## Frontend RPC call graph confirmation
+
+The current `src/App.tsx` frontend calls the following RPCs directly:
+
+- `prepare_project_settlement_v2(p_settlement_id)`
+- `approve_project_settlement(p_settlement_id)`
+- `record_investor_settlement_payment(..., p_request_id)`
+- `record_and_post_transaction(..., p_request_id)` (including investor capital returns and normal transaction entry)
+- `edit_transaction(..., p_request_id)`
+- `reverse_investor_settlement_payment(p_payment_id,p_reason)`
+- `record_unit_reservation_deposit(..., p_request_id)`
+- `record_unit_reservation_deposit_refund(..., p_request_id)`
+- `record_project_owner_closure_payment(..., p_request_id)`
+- `reverse_project_owner_closure_payment(p_payment_id,p_reason)`
+
+This confirms the UI uses `prepare_project_settlement_v2`, not the older `prepare_project_settlement` function. The Production port must retain these exact public RPC names and parameter names/types, unless a coordinated frontend change is made and tested. The Development private implementations are not to be called directly from the browser.

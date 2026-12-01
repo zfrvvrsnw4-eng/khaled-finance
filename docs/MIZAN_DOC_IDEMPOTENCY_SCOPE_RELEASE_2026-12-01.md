@@ -79,3 +79,15 @@ These are schema and function-definition verifications only. Authenticated repla
 Migration `harden_unit_sale_cancellation_replay` was applied to Development (Supabase version 20261201130746). The unit-sale cancellation function now scopes its existing-cancellation lookup to the active organization and only returns the prior cancellation when both `request_id` and normalized cancellation reason match. Reusing the same sale cancellation with a different request ID or reason now raises an explicit error instead of silently returning the prior cancellation.
 
 Post-change function-definition verification confirmed the organization-scoped lookup and both replay comparisons. This remains a definition-level check, not an authenticated end-to-end cancellation test.
+
+
+## Generic cancellation protection for owner-capital closure payouts
+
+Migration `protect_owner_capital_closure_payout_cancellation` was applied to Development. The generic `cancel_transaction` path previously protected investor settlement payments and legacy project closure payments, but did not recognize the newer `project_owner_capital_closure_payments` ledger. That omission could allow a generic transaction cancellation to reverse the journal while leaving the dedicated payout record marked completed.
+
+The function now:
+- rejects generic cancellation when the transaction belongs to a newer owner-capital closure payout, directing the caller to the dedicated reversal workflow;
+- scopes the transaction row lock and status update to the active organization;
+- retains the initial `require_financial_record_org('transactions', ...)` guard.
+
+Post-migration definition checks confirmed all three controls. No live payout was modified, and no authenticated reversal test has yet been performed.

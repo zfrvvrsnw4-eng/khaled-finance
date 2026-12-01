@@ -248,3 +248,13 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Attempted to create a temporary reservation in the second Development organization to test deposit/refund RPCs. The project is currently `project_type='other'`, and the real-estate entitlement trigger correctly rejected adding a unit to it.
 - That organization's trial plan does not include the `real_estate` feature. The first organization has the feature but its existing project is completed and existing units are sold; no production-like real-estate fixture is available for a safe deposit/refund cycle.
 - The failed attempt was rolled back. Verified zero test units, reservations, deposit accounts, and test settlement rows remain. No entitlement or project records were changed to force the test.
+
+
+## Unit reservation deposit and partial refund workflow test (Development)
+
+- Used the first Development organization, whose Professional subscription includes the real-estate feature. Within a rollback-only transaction, temporarily changed the test project's type from `other` to `real_estate` solely to create an isolated test unit and reservation; the project type was restored by rollback.
+- Created a temporary bank account with EGP 1,000 opening balance and a project-linked reservation-deposit liability account.
+- Recorded an EGP 100 reservation deposit; an exact replay returned the same deposit ID.
+- Recorded a partial EGP 40 refund; an exact replay returned the same refund ID. Reusing the refund request UUID with EGP 41 was rejected.
+- Verified the resulting in-transaction balances: bank EGP 1,060 and remaining reservation-deposit liability EGP 60. The refund journal was posted and balanced.
+- After rollback, verified the project type returned to `other` and zero test units, reservations, deposits, refunds, or accounts remained.

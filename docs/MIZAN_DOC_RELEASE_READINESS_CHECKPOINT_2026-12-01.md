@@ -58,3 +58,30 @@ Do not run db push, merge a Supabase branch, or replay Development migrations wh
 
 ## Product scope
 Keep Mizan Doc focused on financial/accounting management for projects, investments, and real estate. Preserve units, reservations, contracts/sales, receipts, installments, refunds, project costs, and financial reports. General trade inventory/procurement/stock remains retired.
+
+
+## Addendum — corrected latest state (2026-12-01 16:54 UTC)
+
+This addendum supersedes any conflicting counts, migration references, or deployment URLs above.
+
+### Current Development security boundary
+- The product owner confirmed that the `private` schema is not included in Supabase Data API Exposed schemas.
+- `authenticated` has USAGE on `private` and EXECUTE on 47 of 59 private SECURITY DEFINER routines; `anon` has no USAGE and no executable private routines.
+- Eight helper routines retain EXECUTE because public RLS policies call them directly. Three internal-only helpers remain revoked. This is not a reason to perform blanket schema/function revocations.
+- Development migrations `20261201162144` and `20261201162511` contain the reviewed least-privilege changes. The authenticated project-insert/organization-assignment smoke test succeeded inside a rolled-back transaction.
+- Development migration history ends at `20261201162511`.
+
+### Current verified Preview deployment
+- Commit: `ffa5b306d9c914a97dd8717f4bac99b9f5e1f854`
+- URL: https://4b385851.khaled-finance.pages.dev
+- Cloudflare queue, initialize, clone, build and deploy stages all report success.
+- The deployment is a Preview for `commercial-v2` and uses Development Supabase project `buvaukrdvsxvfynwyoku`. It is not Production.
+
+### Production release status
+- Production remains untouched by DDL/DML and has not been deployed from this branch.
+- Production migration history ends at `20261123125500`.
+- Keep the PR Draft/unmerged. Do not connect the custom domain, enable Paymob, or promote Production without explicit approval.
+- Supabase leaked-password protection is unavailable on the current Free plan; the in-app compromised-password warning is only a partial mitigation. No plan upgrade is authorized.
+
+### Owner instruction for this continuation
+The owner asked to continue without running additional manual tests. Previously completed Development validation remains recorded as historical evidence; this continuation does not claim new manual test execution. Automated deployment/build stages may still run as a normal consequence of a branch commit.

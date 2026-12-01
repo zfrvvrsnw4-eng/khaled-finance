@@ -529,3 +529,8 @@ Executed six more existing rollback-only Development scripts. Each script was ve
 - `subscription_project_limits_manual.sql`: 4/4 PASS — Starter five-project and Professional thirty-project limits.
 
 Additional checks in this pass: 51/51 PASS. Combined executed tenant, control-plane and subscription checks recorded in this report: 87/87 PASS. All fixture transactions rolled back. This is Development-only QA; it does not certify Production or real Paymob payment settlement.
+
+
+- `platform_subscription_activation_manual.sql`: 3/3 PASS — platform owner can activate and audit a subscription; non-owner activation is rejected and creates no subscription.
+
+Combined executed Development tenant, control-plane, subscription, and platform activation checks recorded in this report: 90/90 PASS. All were synthetic, rollback-only checks.

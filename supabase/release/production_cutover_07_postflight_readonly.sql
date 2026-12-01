@@ -181,15 +181,13 @@ where c.oid is not null
   )
 order by e.table_name;
 
--- 14) Tenant helper inventory. Each function should exist in the private schema.
+-- 14) Tenant context and assignment helper inventory from phases 06 and 10.
 select expected.signature,
        to_regprocedure(expected.signature) is not null as exists
 from (values
  ('private.current_organization_id()'),
  ('private.financial_record_organization_id(text,uuid)'),
  ('private.assign_financial_organization_id()'),
- ('private.has_financial_role(uuid,text[])'),
- ('private.require_current_organization()'),
- ('private.require_financial_record_org(text,uuid)')
+ ('private.has_financial_role(uuid,text[])')
 ) expected(signature)
 order by expected.signature;

@@ -28,7 +28,7 @@ const roleLabels: Record<string, string> = {
 };
 
 function friendlyError(message: string) {
-  if (/over_email_send_rate_limit|email rate limit exceeded|too many emails/i.test(message)) return "تم تجاوز الحد المؤقت لإرسال رسائل البريد من خدمة المصادقة. لا تكرر الطلب الآن. يلزم التأكد من تفعيل SMTP المخصص في مشروع الإنتاج وضبط حد إرسال البريد في Authentication > Rate Limits.";
+  if (/over_email_send_rate_limit|email rate limit exceeded|too many emails|\\b429\\b/i.test(message)) return "تم إيقاف إرسال رسائل الاستعادة مؤقتًا بسبب حد الإرسال. لا تكرر الطلب الآن؛ انتظر انتهاء فترة التهدئة ثم جرّب مرة واحدة. إذا استمر الخطأ، سنراجع سجل المصادقة مباشرة.";
   if (/weak_password|password is known to be weak|pwned password|password.*(leaked|compromised)/i.test(message)) return "كلمة المرور دي ظهرت ضمن كلمات مرور مسرّبة أو غير آمنة. اختار كلمة مرور جديدة وطويلة ومختلفة عن كلمات المرور المستخدمة في مواقع تانية."; 
   if (/Invalid login credentials/i.test(message)) return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
   if (/Email not confirmed|Email verification required/i.test(message)) return "أكد بريدك الإلكتروني أولاً من رسالة التفعيل.";

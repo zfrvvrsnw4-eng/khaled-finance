@@ -344,3 +344,11 @@ This update records the latest confirmed Development-only work and supersedes ea
   - The recorded platform-owner identity passed the role guard and proceeded to the active-organization validation, where the intentionally nonexistent QA organization was rejected.
   - A synthetic non-owner identity was rejected with `Platform owner permission required`.
 - The probe used a nonexistent organization ID and rolled back. It did not activate or modify any subscription.
+
+
+### Invitation and legacy tenant-isolation regression suites — 2026-12-01
+
+- `commercial_invitations_manual.sql`: **10/10 PASS**. The original fixture omitted a valid subscription, so invitation creation was blocked by the intended subscription guard. The test fixture now seeds a rollback-only Professional monthly subscription before creating invitations. Authorization and business rules were not changed.
+- `commercial_legacy_tenant_rls_manual.sql`: **23/23 PASS**. Its original trial-plan fixture had a two-seat limit but the test exercises four roles. The fixture now creates a temporary QA-only four-seat plan inside the test transaction; the plan and all tenant fixtures are rolled back. This preserves the real product's three-seat plan limits.
+- The two corrected suites now cover invitation create/accept/revoke and email binding, role escalation prevention, cross-tenant read/write isolation, legacy financial rows, views, and cross-tenant foreign-key enforcement.
+- Explicitly reported PASS assertions accumulated in this validation log: **111** (previously recorded 78 plus these 33 new assertions). This is a count of manual Development SQL assertions, not a full production-readiness certification.

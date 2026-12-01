@@ -119,12 +119,13 @@ export default function CommercialPortal() {
     } else {
       setDuplicateChargeAlerts([]);
     }
-    const { data: planRows, error: planError } = await supabase
+    let planQuery = supabase
       .from("subscription_plans")
       .select("code,name,billing_interval,price_minor,currency,limits,features,active")
-      .eq("active", true)
       .gt("price_minor", 0)
       .order("price_minor", { ascending: true });
+    if (!platformAdmin) planQuery = planQuery.eq("active", true);
+    const { data: planRows, error: planError } = await planQuery;
     if (planError) throw planError;
     setSubscriptionPlans((planRows || []) as SubscriptionPlan[]);
 

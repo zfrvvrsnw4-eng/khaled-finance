@@ -258,3 +258,12 @@ Source review of `src/CommercialParties.tsx` found the UI creates and reads `peo
 - Recorded a partial EGP 40 refund; an exact replay returned the same refund ID. Reusing the refund request UUID with EGP 41 was rejected.
 - Verified the resulting in-transaction balances: bank EGP 1,060 and remaining reservation-deposit liability EGP 60. The refund journal was posted and balanced.
 - After rollback, verified the project type returned to `other` and zero test units, reservations, deposits, refunds, or accounts remained.
+
+
+## Unit-sale receipt and full-refund workflow test (Development)
+
+- Created a temporary active real-estate project under the Professional test organization, a bank account with EGP 1,000 opening balance, a project revenue account, a unit, and an active sale. All fixture rows were inside one rollback-only transaction.
+- Recorded an EGP 100 sale receipt and verified exact replay returned the same receipt ID. Reusing the receipt request UUID with EGP 99 was rejected.
+- Recorded a full refund of the receipt and verified exact replay returned the same refund ID.
+- Verified the receipt transitioned to `reversed`, the refund reversal journal was posted and balanced, and the bank and revenue balances returned to EGP 1,000 and EGP 0 respectively.
+- After rollback, verified zero temporary projects, units, sales, receipts, refunds, or accounts remained.

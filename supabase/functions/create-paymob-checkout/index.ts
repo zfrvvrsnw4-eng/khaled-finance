@@ -159,7 +159,9 @@ Deno.serve(async (req: Request) => {
     const normalizedPhone = phoneDigits.startsWith("+") ? phoneDigits : phoneDigits.startsWith("0") ? `+2${phoneDigits}` : `+${phoneDigits}`;
     const origin = req.headers.get("origin") || "";
     const notificationUrl = `${supabaseUrl}/functions/v1/paymob-webhook`;
-    const allowedOrigin = origin === "https://khaled-finance.pages.dev"
+    const allowedOrigin = origin === "https://mizandoc.site"
+      || origin === "https://www.mizandoc.site"
+      || origin === "https://khaled-finance.pages.dev"
       || /^https:\/\/[a-z0-9-]+\.khaled-finance\.pages\.dev$/i.test(origin)
       || /^http:\/\/localhost:\d+$/i.test(origin);
     const redirectUrl = allowedOrigin ? `${origin}/saas?payment=return` : undefined;

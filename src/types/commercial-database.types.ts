@@ -3350,6 +3350,10 @@ export type Database = {
         Args: { p_note: string; p_organization_id: string; p_plan_code: string }
         Returns: string
       }
+      admin_set_organization_status: {
+        Args: { p_note: string; p_organization_id: string; p_status: string }
+        Returns: string
+      }
       admin_list_paymob_duplicate_charge_alerts: {
         Args: Record<PropertyKey, never>
         Returns: {

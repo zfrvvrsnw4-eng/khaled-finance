@@ -809,7 +809,7 @@ export default function CommercialPortal() {
               <section className="kf-panel" style={{marginTop:18}}>
                 <div className="kf-panel-heading"><span className="kf-eyebrow">خطط الاشتراك المعتمدة</span><h3>الأسعار والحدود والمميزات</h3><p>الأسعار بالجنيه المصري. التفعيل اليدوي يسجل في سجل التدقيق ولا يمثل تحصيلًا إلكترونيًا.</p></div>
                 <div className="kf-org-list">{subscriptionPlans.map(plan=><article className="kf-org-card" key={plan.code}>
-                  <div className="kf-org-head"><span className="kf-org-icon"><WalletCards/></span><span><b>{plan.name} · {plan.billing_interval === "year" ? "سنوي" : "شهري"}</b><small>{(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه</small></span></div>
+                  <div className="kf-org-head"><span className="kf-org-icon"><WalletCards/></span><span><b>{plan.name} · {plan.billing_interval === "year" ? "سنوي" : "شهري"}</b><small>{(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه · {plan.active?"مفعّلة":"غير مفعّلة"}</small></span></div>
                   <div className="kf-org-meta"><span>حد المستخدمين</span><b>{plan.limits.users}</b></div>
                   <div className="kf-org-meta"><span>حد المشروعات</span><b>{plan.limits.projects}</b></div>
                   <div className="kf-org-meta"><span>إدارة الاستثمارات</span><b>{plan.features.investments ? "متاحة" : "غير متاحة"}</b></div>
@@ -817,13 +817,15 @@ export default function CommercialPortal() {
                   <div className="kf-org-meta"><span>التقارير المتقدمة</span><b>{plan.features.advanced_reports ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>الدعم ذو الأولوية</span><b>{plan.features.priority_support ? "متاح" : "غير متاح"}</b></div>
                 </article>)}</div>
-                <form className="kf-form" onSubmit={activateOrganizationSubscription}>
-                  <h3>تفعيل اشتراك لمؤسسة</h3>
-                  <label>المؤسسة<select value={activationOrganizationId} onChange={e=>setActivationOrganizationId(e.target.value)} required><option value="">اختر المؤسسة</option>{organizations.map(org=><option key={org.id} value={org.id}>{org.display_name}</option>)}</select></label>
-                  <label>الباقة<select value={activationPlanCode} onChange={e=>setActivationPlanCode(e.target.value)} required>{subscriptionPlans.map(plan=><option key={plan.code} value={plan.code}>{plan.name} — {plan.billing_interval === "year" ? "سنوي" : "شهري"} — {(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه</option>)}</select></label>
-                  <label>سبب التفعيل / مرجع السداد<input value={activationNote} onChange={e=>setActivationNote(e.target.value)} minLength={5} maxLength={500} required placeholder="اكتب سبب التفعيل أو مرجع التحويل"/></label>
-                  <button className="kf-primary" disabled={busy || !activationOrganizationId || activationNote.trim().length < 5}>{busy ? "جارٍ التفعيل…" : "تفعيل الاشتراك يدويًا"}</button>
-                </form>
+                {subscriptionPlans.some(plan=>plan.active) ? <>
+                  <form className="kf-form" onSubmit={activateOrganizationSubscription}>
+                    <h3>تفعيل اشتراك لمؤسسة</h3>
+                    <label>المؤسسة<select value={activationOrganizationId} onChange={e=>setActivationOrganizationId(e.target.value)} required><option value="">اختر المؤسسة</option>{organizations.map(org=><option key={org.id} value={org.id}>{org.display_name}</option>)}</select></label>
+                    <label>الباقة<select value={activationPlanCode} onChange={e=>setActivationPlanCode(e.target.value)} required>{subscriptionPlans.map(plan=><option key={plan.code} value={plan.code}>{plan.name} — {plan.billing_interval === "year" ? "سنوي" : "شهري"} — {(Number(plan.price_minor)/100).toLocaleString("ar-EG")} جنيه</option>)}</select></label>
+                    <label>سبب التفعيل / مرجع السداد<input value={activationNote} onChange={e=>setActivationNote(e.target.value)} minLength={5} maxLength={500} required placeholder="اكتب سبب التفعيل أو مرجع التحويل"/></label>
+                    <button className="kf-primary" disabled={busy || !activationOrganizationId || activationNote.trim().length < 5}>{busy ? "جارٍ التفعيل…" : "تفعيل الاشتراك يدويًا"}</button>
+                  </form>
+                </> : <div className="kf-admin-note"><ShieldCheck/> لا توجد باقات مدفوعة مفعّلة حاليًا. أبقينا التفعيل اليدوي متوقفًا إلى حين اعتماد Paymob واختبار الدفع الحقيقي.</div>}
               </section>
               <div className="kf-org-list">{organizations.filter(org=>!organizationSearch.trim() || [org.display_name,org.legal_name].some(value=>value.toLowerCase().includes(organizationSearch.trim().toLowerCase()))).map(org=>{const sub=subscriptions[org.id];const plan=sub?.subscription_plans as any;const planName=Array.isArray(plan)?plan[0]?.name:plan?.name;const trialExpired=sub?.status==="trialing" && (!sub.trial_ends_at || new Date(sub.trial_ends_at).getTime()<=Date.now());const paidExpired=sub?.status==="active" && (!sub.current_period_end || new Date(sub.current_period_end).getTime()<=Date.now());const statusLabel=trialExpired?"انتهت التجربة":paidExpired?"انتهت الفترة المدفوعة":sub?.status==="trialing"?"تجريبي":sub?.status==="active"?"نشط":sub?.status==="past_due"?"متأخر السداد":sub?.status||"غير محدد";return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div><div className="kf-org-meta"><span>الخطة</span><b>{planName||"—"}</b></div><div className="kf-org-meta"><span>نهاية الفترة</span><b>{dateLabel(sub?.status==="trialing"?sub.trial_ends_at:sub?.current_period_end)}</b></div><div className="kf-org-meta"><span>حالة المؤسسة</span><b>{org.status==="active"?"نشطة":org.status==="suspended"?"معلّقة":"مغلقة"}</b></div><div className="kf-org-meta"><span>تاريخ الإنشاء</span><b>{dateLabel(org.created_at)}</b></div>{org.status!=="closed" && <div className="kf-form"><label>سبب الإجراء الإداري<input value={organizationStatusNotes[org.id]||""} onChange={e=>setOrganizationStatusNotes(current=>({...current,[org.id]:e.target.value}))} minLength={5} maxLength={500} placeholder="اكتب سبب التعليق أو إعادة التفعيل"/></label><button className={org.status==="active"?"kf-ghost":"kf-primary"} type="button" disabled={busy || (organizationStatusNotes[org.id]||"").trim().length<5} onClick={()=>changeOrganizationStatus(org.id,org.status==="active"?"suspended":"active")}>{org.status==="active"?"تعليق المؤسسة":"إعادة تفعيل المؤسسة"}</button></div>}</article>;})}</div>
               {organizations.length===0 && <p className="kf-muted">لا توجد مؤسسات مسجلة حتى الآن.</p>}
@@ -837,7 +839,7 @@ export default function CommercialPortal() {
                   {Boolean(log.metadata && Object.keys(log.metadata).length) && <pre className="kf-muted" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(log.metadata,null,2)}</pre>}
                 </article>)}</div>}
               </section>
-              <div className="kf-admin-note"><ShieldCheck/> التفعيل اليدوي للاشتراكات متاح لمالك المنصة مع تسجيل السبب في سجل التدقيق. أدوات تعليق الاشتراكات وإيقافها وإدارة الباقات لم تُفعّل بعد.</div>
+              <div className="kf-admin-note"><ShieldCheck/> يمكن لمالك المنصة تعليق المؤسسات وإعادة تفعيلها مع تسجيل السبب. الباقات المدفوعة والدفع الإلكتروني ما زالا غير مفعّلين لحين اعتماد Paymob واختبار دورة الدفع.</div>
             </>
           ) : memberships.length === 0 ? (
             <><div className="kf-panel-heading"><span className="kf-eyebrow">إعداد مساحة العمل</span><h2>عرّفنا بمؤسستك</h2><p>سننشئ مساحة مستقلة ونفعّل لك تجربة مجانية لمدة 14 يومًا.</p></div>

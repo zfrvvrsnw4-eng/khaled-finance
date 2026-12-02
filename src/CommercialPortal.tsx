@@ -138,7 +138,6 @@ export default function CommercialPortal() {
       .select("code,name,billing_interval,price_minor,currency,limits,features,active")
       .gt("price_minor", 0)
       .order("price_minor", { ascending: true });
-    if (!platformAdmin) planQuery = planQuery.eq("active", true);
     const { data: planRows, error: planError } = await planQuery;
     if (planError) throw planError;
     setSubscriptionPlans((planRows || []) as SubscriptionPlan[]);
@@ -714,10 +713,10 @@ export default function CommercialPortal() {
                   <div className="kf-org-meta"><span>إدارة الفريق</span><b>{plan.features.team_management ? "متاحة" : "غير متاحة"}</b></div>
                   <div className="kf-org-meta"><span>الدعم ذو الأولوية</span><b>{plan.features.priority_support ? "متاح" : "غير متاح"}</b></div>
                   <div className="kf-org-meta"><span>المساعدة في الإعداد</span><b>{plan.features.onboarding_support ? "متاحة" : "غير متاحة"}</b></div>
-                  <button className="kf-primary kf-open-org" type="button" disabled onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : activePaidPeriod && currentPlan?.code !== plan.code ? "متاح بعد نهاية الفترة الحالية" : "الدفع عبر Paymob قريبًا"}</button>
+                  <button className="kf-primary kf-open-org" type="button" disabled={checkoutBusy || !checkoutPhone.trim() || !plan.active || (activePaidPeriod && currentPlan?.code !== plan.code)} onClick={()=>startPaymobCheckout(plan.code)}>{checkoutBusy ? "جارٍ تجهيز الدفع…" : activePaidPeriod && currentPlan?.code !== plan.code ? "متاح بعد نهاية الفترة الحالية" : !plan.active ? "غير متاحة حاليًا" : !checkoutPhone.trim() ? "أدخل رقم الهاتف أولًا" : "اشترك الآن"}</button>
                 </article>)}
               </div>
-              <p className="kf-muted">الدفع الإلكتروني عبر Paymob قريبًا. أدخل رقم هاتفك ليكون جاهزًا عند تفعيل الخدمة؛ زر الدفع غير نشط مؤقتًا لحين استكمال اعتماد واختبار بوابة الدفع. لن يتم إنشاء طلب دفع أو تحصيل أي مبلغ الآن. ويمكن لإدارة المنصة تفعيل الاشتراك يدويًا بعد مراجعة الطلب وتسجيل السبب.</p>
+              <p className="kf-muted">اختر إحدى الباقات المتاحة وأدخل رقم هاتفك لبدء جلسة الدفع التجريبية. حاليًا الدفع يعمل في وضع الاختبار فقط؛ لن يتم تحصيل أموال حقيقية قبل اعتماد حساب Paymob والتحويل الآمن إلى وضع الإنتاج.</p>
             </>}
             {billingWorkspace.role === "organization_owner" && <section className="kf-panel" style={{marginTop:18}}>
               <div className="kf-panel-heading"><span className="kf-eyebrow">سجل المدفوعات</span><h3>آخر عمليات الاشتراك</h3></div>

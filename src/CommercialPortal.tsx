@@ -225,6 +225,7 @@ export default function CommercialPortal() {
     const clearPaymentReturn = () => {
       const url = new URL(window.location.href);
       url.searchParams.delete("payment");
+      url.searchParams.delete("payment_order_id");
       window.history.replaceState({}, "", url.toString());
       setPaymentReturn(false);
     };
@@ -247,13 +248,20 @@ export default function CommercialPortal() {
           return;
         }
         const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { data: orders, error: orderError } = await db
+        const paymentOrderId = new URLSearchParams(window.location.search).get("payment_order_id");
+        let ordersQuery = db
           .from("subscription_payment_orders")
           .select("id,organization_id,status,created_at,paid_at")
-          .in("organization_id", organizationIds)
-          .gte("created_at", since)
-          .order("created_at", { ascending: false })
-          .limit(10);
+          .in("organization_id", organizationIds);
+        if (paymentOrderId && /^[0-9a-f-]{36}$/i.test(paymentOrderId)) {
+          ordersQuery = ordersQuery.eq("id", paymentOrderId);
+        } else {
+          ordersQuery = ordersQuery
+            .gte("created_at", since)
+            .order("created_at", { ascending: false })
+            .limit(10);
+        }
+        const { data: orders, error: orderError } = await ordersQuery;
         if (orderError) throw orderError;
         const latest = orders?.[0];
         if (latest?.status === "succeeded") {

@@ -101,6 +101,7 @@ export default function CommercialPortal() {
   const [billingWorkspace, setBillingWorkspace] = useState<BillingWorkspace | null>(null);
   const [checkoutPhone, setCheckoutPhone] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [paymentReturn, setPaymentReturn] = useState(() => new URLSearchParams(window.location.search).get("payment") === "return");
   const [notice, setNotice] = useState("");
   const [passwordCompromisedWarning, setPasswordCompromisedWarning] = useState(false);
   const [error, setError] = useState("");
@@ -200,6 +201,86 @@ export default function CommercialPortal() {
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [loadWorkspace]);
+
+  useEffect(() => {
+    if (!paymentReturn || !session?.user?.id || !supabase) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    let attempts = 0;
+
+    const clearPaymentReturn = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("payment");
+      window.history.replaceState({}, "", url.toString());
+      setPaymentReturn(false);
+    };
+
+    const checkPayment = async () => {
+      try {
+        await loadWorkspace(session.user.id);
+        const { data: memberRows, error: memberError } = await supabase
+          .from("organization_members")
+          .select("organization_id")
+          .eq("user_id", session.user.id)
+          .eq("status", "active");
+        if (memberError) throw memberError;
+        const organizationIds = [...new Set((memberRows || []).map((row: any) => row.organization_id))];
+        if (!organizationIds.length) {
+          if (!cancelled) {
+            setNotice("تم الرجوع من بوابة الدفع. لم نعثر على مؤسسة مرتبطة بالحساب للتحقق من العملية.");
+            clearPaymentReturn();
+          }
+          return;
+        }
+        const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+        const { data: orders, error: orderError } = await supabase
+          .from("subscription_payment_orders")
+          .select("id,organization_id,status,created_at,paid_at")
+          .in("organization_id", organizationIds)
+          .gte("created_at", since)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        if (orderError) throw orderError;
+        const latest = orders?.[0];
+        if (latest?.status === "succeeded") {
+          await loadWorkspace(session.user.id);
+          if (!cancelled) {
+            setNotice("تم تأكيد الدفع وتفعيل الاشتراك بنجاح. يمكنك فتح مساحة العمل الآن.");
+            clearPaymentReturn();
+          }
+          return;
+        }
+        if (latest && ["failed", "expired"].includes(latest.status)) {
+          if (!cancelled) {
+            setNotice("لم يتم تأكيد الدفع لهذه المحاولة. لم نفعّل الاشتراك؛ راجع سجل المدفوعات أو تواصل مع الدعم قبل بدء محاولة جديدة.");
+            clearPaymentReturn();
+          }
+          return;
+        }
+        attempts += 1;
+        if (attempts >= 15) {
+          if (!cancelled) {
+            setNotice("تم الرجوع من Paymob، لكن تأكيد العملية لم يصل بعد. لا تعاود الدفع الآن؛ حدّث الصفحة بعد قليل وراجع سجل المدفوعات.");
+            clearPaymentReturn();
+          }
+          return;
+        }
+        if (!cancelled) timer = window.setTimeout(checkPayment, 2000);
+      } catch (e: any) {
+        if (!cancelled) {
+          setError(friendlyError(e.message || "تعذر التحقق من نتيجة الدفع."));
+          clearPaymentReturn();
+        }
+      }
+    };
+
+    setNotice("تم الرجوع من بوابة الدفع. جارٍ التحقق من تأكيد العملية...");
+    void checkPayment();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [paymentReturn, session?.user?.id, loadWorkspace]);
 
   async function submitAuth(event: FormEvent) {
     event.preventDefault();

@@ -96,6 +96,7 @@ export default function CommercialPortal() {
   const [duplicateChargeAlerts, setDuplicateChargeAlerts] = useState<DuplicateChargeAlert[]>([]);
   const [platformAuditLogs, setPlatformAuditLogs] = useState<PlatformAuditLog[]>([]);
   const [organizationSearch, setOrganizationSearch] = useState("");
+  const [organizationStatusNotes, setOrganizationStatusNotes] = useState<Record<string,string>>({});
   const [alertNotes, setAlertNotes] = useState<Record<string, string>>({});
   const [alertRefundRefs, setAlertRefundRefs] = useState<Record<string, string>>({});
   const [alertRefundAmounts, setAlertRefundAmounts] = useState<Record<string, string>>({});
@@ -527,6 +528,27 @@ export default function CommercialPortal() {
     }
   }
 
+  async function changeOrganizationStatus(organizationId: string, nextStatus: "active" | "suspended") {
+    if (!supabase || !session?.user?.id) return;
+    const note = (organizationStatusNotes[organizationId] || "").trim();
+    if (note.length < 5) { setError("اكتب سببًا واضحًا لا يقل عن 5 أحرف قبل تغيير حالة المؤسسة."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: statusError } = await supabase.rpc("admin_set_organization_status", {
+        p_organization_id: organizationId,
+        p_status: nextStatus,
+        p_note: note,
+      });
+      if (statusError) throw statusError;
+      await loadWorkspace(session.user.id);
+      setOrganizationStatusNotes(current => ({ ...current, [organizationId]: "" }));
+      setNotice(nextStatus === "suspended"
+        ? "تم تعليق المؤسسة وتسجيل السبب في سجل التدقيق. لم تُحذف أي بيانات."
+        : "تمت إعادة تفعيل المؤسسة وتسجيل السبب في سجل التدقيق.");
+    } catch (e: any) { setError(friendlyError(e.message || "تعذر تغيير حالة المؤسسة.")); }
+    finally { setBusy(false); }
+  }
+
   async function activateOrganizationSubscription(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !activationOrganizationId || !activationPlanCode || activationNote.trim().length < 5) return;
@@ -803,7 +825,7 @@ export default function CommercialPortal() {
                   <button className="kf-primary" disabled={busy || !activationOrganizationId || activationNote.trim().length < 5}>{busy ? "جارٍ التفعيل…" : "تفعيل الاشتراك يدويًا"}</button>
                 </form>
               </section>
-              <div className="kf-org-list">{organizations.filter(org=>!organizationSearch.trim() || [org.display_name,org.legal_name].some(value=>value.toLowerCase().includes(organizationSearch.trim().toLowerCase()))).map(org=>{const sub=subscriptions[org.id];const plan=sub?.subscription_plans as any;const planName=Array.isArray(plan)?plan[0]?.name:plan?.name;const trialExpired=sub?.status==="trialing" && (!sub.trial_ends_at || new Date(sub.trial_ends_at).getTime()<=Date.now());const paidExpired=sub?.status==="active" && (!sub.current_period_end || new Date(sub.current_period_end).getTime()<=Date.now());const statusLabel=trialExpired?"انتهت التجربة":paidExpired?"انتهت الفترة المدفوعة":sub?.status==="trialing"?"تجريبي":sub?.status==="active"?"نشط":sub?.status==="past_due"?"متأخر السداد":sub?.status||"غير محدد";return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div><div className="kf-org-meta"><span>الخطة</span><b>{planName||"—"}</b></div><div className="kf-org-meta"><span>نهاية الفترة</span><b>{dateLabel(sub?.status==="trialing"?sub.trial_ends_at:sub?.current_period_end)}</b></div><div className="kf-org-meta"><span>تاريخ الإنشاء</span><b>{dateLabel(org.created_at)}</b></div></article>;})}</div>
+              <div className="kf-org-list">{organizations.filter(org=>!organizationSearch.trim() || [org.display_name,org.legal_name].some(value=>value.toLowerCase().includes(organizationSearch.trim().toLowerCase()))).map(org=>{const sub=subscriptions[org.id];const plan=sub?.subscription_plans as any;const planName=Array.isArray(plan)?plan[0]?.name:plan?.name;const trialExpired=sub?.status==="trialing" && (!sub.trial_ends_at || new Date(sub.trial_ends_at).getTime()<=Date.now());const paidExpired=sub?.status==="active" && (!sub.current_period_end || new Date(sub.current_period_end).getTime()<=Date.now());const statusLabel=trialExpired?"انتهت التجربة":paidExpired?"انتهت الفترة المدفوعة":sub?.status==="trialing"?"تجريبي":sub?.status==="active"?"نشط":sub?.status==="past_due"?"متأخر السداد":sub?.status||"غير محدد";return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div><div className="kf-org-meta"><span>الخطة</span><b>{planName||"—"}</b></div><div className="kf-org-meta"><span>نهاية الفترة</span><b>{dateLabel(sub?.status==="trialing"?sub.trial_ends_at:sub?.current_period_end)}</b></div><div className="kf-org-meta"><span>حالة المؤسسة</span><b>{org.status==="active"?"نشطة":org.status==="suspended"?"معلّقة":"مغلقة"}</b></div><div className="kf-org-meta"><span>تاريخ الإنشاء</span><b>{dateLabel(org.created_at)}</b></div>{org.status!=="closed" && <div className="kf-form"><label>سبب الإجراء الإداري<input value={organizationStatusNotes[org.id]||""} onChange={e=>setOrganizationStatusNotes(current=>({...current,[org.id]:e.target.value}))} minLength={5} maxLength={500} placeholder="اكتب سبب التعليق أو إعادة التفعيل"/></label><button className={org.status==="active"?"kf-ghost":"kf-primary"} type="button" disabled={busy || (organizationStatusNotes[org.id]||"").trim().length<5} onClick={()=>changeOrganizationStatus(org.id,org.status==="active"?"suspended":"active")}>{org.status==="active"?"تعليق المؤسسة":"إعادة تفعيل المؤسسة"}</button></div>}</article>;})}</div>
               {organizations.length===0 && <p className="kf-muted">لا توجد مؤسسات مسجلة حتى الآن.</p>}
 
               <section className="kf-panel" style={{marginTop:18}}>

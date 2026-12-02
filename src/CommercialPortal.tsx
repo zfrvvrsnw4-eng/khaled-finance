@@ -203,7 +203,8 @@ export default function CommercialPortal() {
   }, [loadWorkspace]);
 
   useEffect(() => {
-    if (!paymentReturn || !session?.user?.id || !supabase) return;
+    const db = supabase;
+    if (!paymentReturn || !session?.user?.id || !db) return;
     let cancelled = false;
     let timer: number | undefined;
     let attempts = 0;
@@ -218,7 +219,7 @@ export default function CommercialPortal() {
     const checkPayment = async () => {
       try {
         await loadWorkspace(session.user.id);
-        const { data: memberRows, error: memberError } = await supabase
+        const { data: memberRows, error: memberError } = await db
           .from("organization_members")
           .select("organization_id")
           .eq("user_id", session.user.id)
@@ -233,7 +234,7 @@ export default function CommercialPortal() {
           return;
         }
         const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { data: orders, error: orderError } = await supabase
+        const { data: orders, error: orderError } = await db
           .from("subscription_payment_orders")
           .select("id,organization_id,status,created_at,paid_at")
           .in("organization_id", organizationIds)

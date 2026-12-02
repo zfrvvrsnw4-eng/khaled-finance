@@ -12,6 +12,7 @@ type BillingWorkspace = { organization: Organization; role: string; subscription
 type Invitation = { id: string; organization_id: string; invite_email: string; role: string; expires_at: string };
 type SubscriptionPlan = { code: string; name: string; billing_interval: string; price_minor: number; currency: string; limits: Record<string, number>; features: Record<string, boolean>; active: boolean };
 type PaymentOrder = { id: string; amount_minor: number; currency: string; status: string; created_at: string; paid_at: string | null };
+type PlatformAuditLog = { id: string; actor_user_id: string | null; action: string; target_type: string; target_id: string | null; metadata: Record<string, unknown>; created_at: string };
 type DuplicateChargeAlert = {
   alert_id: string; organization_id: string; organization_name: string; payment_order_id: string;
   original_transaction_id: string | null; duplicate_transaction_id: string; provider_event_id: string;
@@ -93,6 +94,8 @@ export default function CommercialPortal() {
   const [activationNote, setActivationNote] = useState("");
   const [paymentHistory, setPaymentHistory] = useState<PaymentOrder[]>([]);
   const [duplicateChargeAlerts, setDuplicateChargeAlerts] = useState<DuplicateChargeAlert[]>([]);
+  const [platformAuditLogs, setPlatformAuditLogs] = useState<PlatformAuditLog[]>([]);
+  const [organizationSearch, setOrganizationSearch] = useState("");
   const [alertNotes, setAlertNotes] = useState<Record<string, string>>({});
   const [alertRefundRefs, setAlertRefundRefs] = useState<Record<string, string>>({});
   const [alertRefundAmounts, setAlertRefundAmounts] = useState<Record<string, string>>({});
@@ -114,11 +117,20 @@ export default function CommercialPortal() {
     const platformAdmin = Boolean(adminRow);
     setIsPlatformAdmin(platformAdmin);
     if (platformAdmin) {
-      const { data: alertRows, error: alertError } = await supabase.rpc("admin_list_paymob_duplicate_charge_alerts");
+      const [{ data: alertRows, error: alertError }, { data: auditRows, error: auditError }] = await Promise.all([
+        supabase.rpc("admin_list_paymob_duplicate_charge_alerts"),
+        supabase.from("platform_audit_logs")
+          .select("id,actor_user_id,action,target_type,target_id,metadata,created_at")
+          .order("created_at", { ascending: false })
+          .limit(30),
+      ]);
       if (alertError) throw alertError;
+      if (auditError) throw auditError;
       setDuplicateChargeAlerts((alertRows || []) as DuplicateChargeAlert[]);
+      setPlatformAuditLogs((auditRows || []) as PlatformAuditLog[]);
     } else {
       setDuplicateChargeAlerts([]);
+      setPlatformAuditLogs([]);
     }
     let planQuery = supabase
       .from("subscription_plans")
@@ -194,7 +206,7 @@ export default function CommercialPortal() {
       setSession(nextSession);
       if (!nextSession) {
         setActiveOrganizationId(null); setActiveWorkspace(null); setBillingWorkspace(null);
-        setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setDuplicateChargeAlerts([]); setAlertNotes({}); setAlertRefundRefs({}); setAlertRefundAmounts({}); setIsPlatformAdmin(false);
+        setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setDuplicateChargeAlerts([]); setPlatformAuditLogs([]); setOrganizationSearch(""); setAlertNotes({}); setAlertRefundRefs({}); setAlertRefundAmounts({}); setIsPlatformAdmin(false);
       } else {
         window.setTimeout(() => loadWorkspace(nextSession.user.id).catch((e: any) => setError(friendlyError(e.message))), 0);
       }
@@ -742,6 +754,11 @@ export default function CommercialPortal() {
             <><div className="kf-panel-heading"><span className="kf-eyebrow">لوحة إدارة المنصة</span><h2>نظرة عامة على العملاء</h2><p>عرض مركزي للمؤسسات والاشتراكات. صلاحيات الإدارة منفصلة عن بيانات العملاء المالية.</p></div>
               <div className="kf-admin-stats"><article><small>إجمالي المؤسسات</small><b>{organizations.length}</b></article><article><small>تجارب سارية</small><b>{organizations.filter(org=>{const sub=subscriptions[org.id];return sub?.status==="trialing" && Boolean(sub.trial_ends_at) && new Date(sub.trial_ends_at as string).getTime()>Date.now();}).length}</b></article><article><small>اشتراكات مدفوعة سارية</small><b>{organizations.filter(org=>{const sub=subscriptions[org.id];return sub?.status==="active" && Boolean(sub.current_period_end) && new Date(sub.current_period_end as string).getTime()>Date.now();}).length}</b></article></div>
               <section className="kf-panel" style={{marginTop:18}}>
+                <div className="kf-panel-heading"><span className="kf-eyebrow">إدارة العملاء</span><h3>بحث في المؤسسات المسجلة</h3><p>ابحث بالاسم الظاهر أو الاسم القانوني للوصول السريع إلى حساب العميل وحالة اشتراكه.</p></div>
+                <input type="search" value={organizationSearch} onChange={e=>setOrganizationSearch(e.target.value)} placeholder="ابحث باسم المؤسسة…" aria-label="بحث باسم المؤسسة"/>
+                <div className="kf-muted">نتائج البحث: {organizations.filter(org=>!organizationSearch.trim() || [org.display_name,org.legal_name].some(value=>value.toLowerCase().includes(organizationSearch.trim().toLowerCase()))).length} من {organizations.length}</div>
+              </section>
+              <section className="kf-panel" style={{marginTop:18}}>
                 <div className="kf-panel-heading"><span className="kf-eyebrow">مراجعة تحصيلات Paymob</span><h3>تنبيهات التحصيل المكرر</h3><p>هذه الشاشة لا ترسل استردادًا إلى Paymob تلقائيًا. سجّل المراجعة بعد التحقق من لوحة التاجر، ثم أدخل رقم معاملة الاسترداد بعد نجاحها.</p></div>
                 {duplicateChargeAlerts.length === 0 ? <p className="kf-muted">لا توجد تنبيهات تحصيل مكرر.</p> : <div className="kf-org-list">{duplicateChargeAlerts.map(alert => <article className="kf-org-card" key={alert.alert_id}>
                   <div className="kf-org-head"><span className="kf-org-icon"><ShieldCheck/></span><span><b>{alert.organization_name}</b><small>{alert.status === "requires_review" ? "يحتاج مراجعة" : alert.status === "refund_requested" ? "طلب استرداد مسجل — بانتظار التأكيد" : alert.status === "refunded" ? "تم تأكيد الاسترداد" : "لا يلزم استرداد"}</small></span></div>
@@ -786,8 +803,18 @@ export default function CommercialPortal() {
                   <button className="kf-primary" disabled={busy || !activationOrganizationId || activationNote.trim().length < 5}>{busy ? "جارٍ التفعيل…" : "تفعيل الاشتراك يدويًا"}</button>
                 </form>
               </section>
-              <div className="kf-org-list">{organizations.map(org=>{const sub=subscriptions[org.id];const plan=sub?.subscription_plans as any;const planName=Array.isArray(plan)?plan[0]?.name:plan?.name;const trialExpired=sub?.status==="trialing" && (!sub.trial_ends_at || new Date(sub.trial_ends_at).getTime()<=Date.now());const paidExpired=sub?.status==="active" && (!sub.current_period_end || new Date(sub.current_period_end).getTime()<=Date.now());const statusLabel=trialExpired?"انتهت التجربة":paidExpired?"انتهت الفترة المدفوعة":sub?.status==="trialing"?"تجريبي":sub?.status==="active"?"نشط":sub?.status==="past_due"?"متأخر السداد":sub?.status||"غير محدد";return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div><div className="kf-org-meta"><span>الخطة</span><b>{planName||"—"}</b></div><div className="kf-org-meta"><span>نهاية الفترة</span><b>{dateLabel(sub?.status==="trialing"?sub.trial_ends_at:sub?.current_period_end)}</b></div><div className="kf-org-meta"><span>تاريخ الإنشاء</span><b>{dateLabel(org.created_at)}</b></div></article>;})}</div>
+              <div className="kf-org-list">{organizations.filter(org=>!organizationSearch.trim() || [org.display_name,org.legal_name].some(value=>value.toLowerCase().includes(organizationSearch.trim().toLowerCase()))).map(org=>{const sub=subscriptions[org.id];const plan=sub?.subscription_plans as any;const planName=Array.isArray(plan)?plan[0]?.name:plan?.name;const trialExpired=sub?.status==="trialing" && (!sub.trial_ends_at || new Date(sub.trial_ends_at).getTime()<=Date.now());const paidExpired=sub?.status==="active" && (!sub.current_period_end || new Date(sub.current_period_end).getTime()<=Date.now());const statusLabel=trialExpired?"انتهت التجربة":paidExpired?"انتهت الفترة المدفوعة":sub?.status==="trialing"?"تجريبي":sub?.status==="active"?"نشط":sub?.status==="past_due"?"متأخر السداد":sub?.status||"غير محدد";return <article className="kf-org-card" key={org.id}><div className="kf-org-head"><span className="kf-org-icon"><Building2/></span><span><b>{org.display_name}</b><small>{org.legal_name}</small></span></div><div className="kf-org-meta"><span>حالة الاشتراك</span><b>{statusLabel}</b></div><div className="kf-org-meta"><span>الخطة</span><b>{planName||"—"}</b></div><div className="kf-org-meta"><span>نهاية الفترة</span><b>{dateLabel(sub?.status==="trialing"?sub.trial_ends_at:sub?.current_period_end)}</b></div><div className="kf-org-meta"><span>تاريخ الإنشاء</span><b>{dateLabel(org.created_at)}</b></div></article>;})}</div>
               {organizations.length===0 && <p className="kf-muted">لا توجد مؤسسات مسجلة حتى الآن.</p>}
+
+              <section className="kf-panel" style={{marginTop:18}}>
+                <div className="kf-panel-heading"><span className="kf-eyebrow">الرقابة وسجل العمليات</span><h3>آخر عمليات إدارة المنصة</h3><p>سجل تدقيق مركزي يوضح من نفّذ الإجراء، ونوعه، ووقته، والبيانات المسجلة معه.</p></div>
+                {platformAuditLogs.length===0 ? <p className="kf-muted">لا توجد عمليات إدارية مسجلة حتى الآن.</p> : <div className="kf-org-list">{platformAuditLogs.map(log=><article className="kf-org-card" key={log.id}>
+                  <div className="kf-org-head"><span className="kf-org-icon"><ShieldCheck/></span><span><b>{log.action}</b><small>{log.target_type} · {dateLabel(log.created_at)}</small></span></div>
+                  <div className="kf-org-meta"><span>معرّف الهدف</span><b>{log.target_id || "—"}</b></div>
+                  <div className="kf-org-meta"><span>منفّذ العملية</span><b>{log.actor_user_id || "النظام"}</b></div>
+                  {Boolean(log.metadata && Object.keys(log.metadata).length) && <pre className="kf-muted" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(log.metadata,null,2)}</pre>}
+                </article>)}</div>}
+              </section>
               <div className="kf-admin-note"><ShieldCheck/> التفعيل اليدوي للاشتراكات متاح لمالك المنصة مع تسجيل السبب في سجل التدقيق. أدوات تعليق الاشتراكات وإيقافها وإدارة الباقات لم تُفعّل بعد.</div>
             </>
           ) : memberships.length === 0 ? (

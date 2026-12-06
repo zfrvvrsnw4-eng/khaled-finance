@@ -50,6 +50,7 @@ const navItems = [
 
 export default function App({ organizationId, organizationRole, organizationName, organizationLegalName, fullName, planLimits, planFeatures, passwordCompromisedWarning = false, onExit }: AppProps) {
   const [session, setSession] = useState<any>(null);
+  const [installmentReminders, setInstallmentReminders] = useState<Array<{installment_id:string;project_id:string;unit_code:string|null;buyer_name:string|null;installment_no:number;due_date:string;remaining_amount:number}>>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const canManageOperations = profile?.role === "owner" || profile?.role === "operator";
   const canManageOperationalRecords = profile?.role === "owner" || profile?.role === "accountant" || profile?.role === "operator";
@@ -358,6 +359,43 @@ export default function App({ organizationId, organizationRole, organizationName
       data.subscription.unsubscribe();
     };
   }, []);
+
+
+  useEffect(() => {
+    if (!supabase || !session?.user || !organizationId) {
+      setInstallmentReminders([]);
+      return;
+    }
+    let active = true;
+    const cairoDate = (date: Date) => {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(date);
+      const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return `${values.year}-${values.month}-${values.day}`;
+    };
+    const loadDueTomorrow = async () => {
+      const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const dueDate = cairoDate(tomorrow);
+      const { data, error: reminderError } = await supabase!
+        .from("unit_installment_balances")
+        .select("installment_id,project_id,unit_code,buyer_name,installment_no,due_date,remaining_amount")
+        .eq("due_date", dueDate)
+        .gt("remaining_amount", 0.009)
+        .order("project_id", { ascending: true })
+        .order("unit_code", { ascending: true })
+        .order("installment_no", { ascending: true });
+      if (!active) return;
+      if (reminderError) {
+        console.error("Installment reminder load failed:", reminderError.message);
+        return;
+      }
+      setInstallmentReminders((data || []) as Array<{installment_id:string;project_id:string;unit_code:string|null;buyer_name:string|null;installment_no:number;due_date:string;remaining_amount:number}>);
+    };
+    void loadDueTomorrow();
+    const timer = window.setInterval(() => void loadDueTomorrow(), 10 * 60 * 1000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [organizationId, session?.user?.id]);
 
   useEffect(() => {
     if (section !== "realEstate" || !supabase || !session?.user) return;
@@ -2901,6 +2939,12 @@ export default function App({ organizationId, organizationRole, organizationName
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Mizan Doc</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> {language === "ar" ? "اتصال آمن" : "Secure connection"}</span><button className="icon-btn"><CircleHelp/></button></div></header>
+      {installmentReminders.length > 0 && <div className="read-only-banner" role="status" style={{display:"block",margin:"12px 18px",lineHeight:1.8}}>
+        <b>تذكير بالأقساط المستحقة غدًا ({installmentReminders.length})</b>
+        {installmentReminders.map(item => <div key={item.installment_id}>
+          المشروع: {projects.find(project => project.id === item.project_id)?.project_name || "مشروع"} · الوحدة: {item.unit_code || "—"} · القسط رقم {item.installment_no} · المتبقي: {Number(item.remaining_amount || 0).toLocaleString("ar-EG")} جنيه
+        </div>)}
+      </div>}
       {passwordCompromisedWarning && <div className="read-only-banner" role="status"><ShieldCheck size={17}/> {language === "ar" ? "كلمة المرور الحالية ظهرت ضمن تسريب بيانات معروف. سجّل الخروج واستخدم «نسيت كلمة المرور» لاختيار كلمة مرور جديدة وفريدة." : "Your current password appears in a known data breach. Sign out and use “Forgot password” to choose a new, unique password."}</div>}
       <div className="page-content">
         <div className={"page-heading module-heading" + (section === "home" ? " home-heading" : "")}><div className="module-heading-copy"><p className="eyebrow">المؤسسة: {organizationName || "مساحة المؤسسة"}</p>{organizationLegalName && <p className="muted">الاسم القانوني: {organizationLegalName}</p>}<div className="module-title-line">{section !== "home" && <span className="module-icon"><>{(() => { const Icon = navItems.find(item => item.id === section)?.icon || Activity; return <Icon size={21}/>; })()}</></span>}<h1>{section==="home" ? "أهلاً بيك في Mizan Doc" : title}</h1></div></div><div className="module-heading-actions">{section !== "home" && <button type="button" className="secondary back-home" onClick={()=>{setSection("home");setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);}}><LayoutDashboard size={16}/> الرئيسية</button>}{(section==="home" || section==="transactions") && <button className="primary" disabled={profile.role==="viewer"} onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button>}</div></div>{profile.role==="viewer" && <div className="read-only-banner"><ShieldCheck size={17}/> وضع المشاهدة مفعّل. يمكنك الاطلاع على البيانات والتقارير دون تعديلها.</div>}

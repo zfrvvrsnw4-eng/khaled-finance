@@ -375,11 +375,18 @@ export default function App({ organizationId, organizationRole, organizationName
       return `${values.year}-${values.month}-${values.day}`;
     };
     const loadDueTomorrow = async () => {
-      const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-      const dueDate = cairoDate(tomorrow);
+      if (!projects.length) {
+        setInstallmentReminders([]);
+        return;
+      }
+      const cairoToday = cairoDate(new Date());
+      const [year, month, day] = cairoToday.split("-").map(Number);
+      const tomorrow = new Date(Date.UTC(year, month - 1, day + 1));
+      const dueDate = tomorrow.toISOString().slice(0, 10);
       const { data, error: reminderError } = await supabase!
         .from("unit_installment_balances")
         .select("installment_id,project_id,unit_code,buyer_name,installment_no,due_date,remaining_amount")
+        .in("project_id", projects.map(project => project.id))
         .eq("due_date", dueDate)
         .gt("remaining_amount", 0.009)
         .order("project_id", { ascending: true })
@@ -395,7 +402,7 @@ export default function App({ organizationId, organizationRole, organizationName
     void loadDueTomorrow();
     const timer = window.setInterval(() => void loadDueTomorrow(), 10 * 60 * 1000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [organizationId, session?.user?.id]);
+  }, [organizationId, session?.user?.id, projects]);
 
   useEffect(() => {
     if (section !== "realEstate" || !supabase || !session?.user) return;

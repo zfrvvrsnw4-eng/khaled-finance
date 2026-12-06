@@ -26,6 +26,14 @@ function formatLocalDateInput(date: Date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+const INSTALLMENT_VAPID_PUBLIC_KEY = "BKlrwYToOoNl0R_4Su-vLrd9rWKxbMDdWLjgxzrJcPHZ1KxZjpWJ_ZrEgmRE9iQwozeib3MXisUziFd8wH0IXfk";
+function decodePushKey(value: string): Uint8Array {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  return Uint8Array.from(raw, char => char.charCodeAt(0));
+}
+
 const accountTypeLabels: Record<string, string> = {
   cash: "خزينة نقدية", bank: "حساب بنكي", investor_funds: "أموال المستثمرين",
   project_funds: "أموال المشروعات", personal: "حساب شخصي", asset: "أصول",
@@ -51,6 +59,9 @@ const navItems = [
 export default function App({ organizationId, organizationRole, organizationName, organizationLegalName, fullName, planLimits, planFeatures, passwordCompromisedWarning = false, onExit }: AppProps) {
   const [session, setSession] = useState<any>(null);
   const [installmentReminders, setInstallmentReminders] = useState<Array<{installment_id:string;project_id:string;unit_code:string|null;buyer_name:string|null;installment_no:number;due_date:string;remaining_amount:number}>>([]);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const canManageOperations = profile?.role === "owner" || profile?.role === "operator";
   const canManageOperationalRecords = profile?.role === "owner" || profile?.role === "accountant" || profile?.role === "operator";
@@ -360,6 +371,89 @@ export default function App({ organizationId, organizationRole, organizationName
     };
   }, []);
 
+
+  const toggleInstallmentPush = async () => {
+    if (!supabase || !session?.user || !organizationId || pushBusy) return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      setPushStatus("المتصفح لا يدعم إشعارات الويب على هذا الجهاز.");
+      return;
+    }
+    setPushBusy(true);
+    setPushStatus("");
+    try {
+      if (pushEnabled) {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription) {
+          await supabase.from("push_subscriptions").delete()
+            .eq("user_id", session.user.id)
+            .eq("organization_id", organizationId)
+            .eq("endpoint", subscription.endpoint);
+          await subscription.unsubscribe();
+        }
+        setPushEnabled(false);
+        setPushStatus("تم إيقاف إشعارات الأقساط على هذا الجهاز.");
+        return;
+      }
+      let permission = Notification.permission;
+      if (permission !== "granted") permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setPushStatus(permission === "denied" ? "تم حظر الإشعارات من إعدادات المتصفح." : "لم يتم السماح بالإشعارات.");
+        return;
+      }
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodePushKey(INSTALLMENT_VAPID_PUBLIC_KEY) as BufferSource
+        });
+      }
+      const details = subscription.toJSON();
+      const p256dh = details.keys?.p256dh;
+      const auth = details.keys?.auth;
+      if (!p256dh || !auth) throw new Error("تعذر قراءة بيانات اشتراك الإشعارات.");
+      const { error: saveError } = await supabase.from("push_subscriptions").upsert({
+        user_id: session.user.id,
+        organization_id: organizationId,
+        endpoint: subscription.endpoint,
+        p256dh,
+        auth,
+        expiration_time: subscription.expirationTime ? Math.floor(subscription.expirationTime) : null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,organization_id,endpoint" });
+      if (saveError) throw saveError;
+      setPushEnabled(true);
+      setPushStatus("تم تفعيل الإشعارات لهذا الجهاز.");
+    } catch (error: any) {
+      setPushStatus(error?.message || "تعذر تفعيل إشعارات الأقساط.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!supabase || !session?.user || !organizationId) {
+      setPushEnabled(false);
+      return;
+    }
+    let active = true;
+    (async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (!active) return;
+      if (!subscription) {
+        setPushEnabled(false);
+        return;
+      }
+      const { data } = await supabase!.from("push_subscriptions").select("id")
+        .eq("user_id", session.user.id).eq("organization_id", organizationId)
+        .eq("endpoint", subscription.endpoint).maybeSingle();
+      if (active) setPushEnabled(!!data);
+    })().catch(() => { if (active) setPushEnabled(false); });
+    return () => { active = false; };
+  }, [organizationId, session?.user?.id]);
 
   useEffect(() => {
     if (!supabase || !session?.user || !organizationId) {
@@ -2946,12 +3040,21 @@ export default function App({ organizationId, organizationRole, organizationName
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="icon-btn menu-toggle" onClick={()=>setMobileMenu(true)}><Menu/></button><div><span className="breadcrumb">Mizan Doc</span><ChevronLeft size={14}/><b>{title}</b></div><div className="top-actions"><span className="secure-label"><span/> {language === "ar" ? "اتصال آمن" : "Secure connection"}</span><button className="icon-btn"><CircleHelp/></button></div></header>
-      {installmentReminders.length > 0 && <div className="read-only-banner" role="status" style={{display:"block",margin:"12px 18px",lineHeight:1.8}}>
-        <b>تذكير بالأقساط المستحقة غدًا ({installmentReminders.length})</b>
-        {installmentReminders.map(item => <div key={item.installment_id}>
-          المشروع: {projects.find(project => project.id === item.project_id)?.project_name || "مشروع"} · الوحدة: {item.unit_code || "—"} · القسط رقم {item.installment_no} · المتبقي: {Number(item.remaining_amount || 0).toLocaleString("ar-EG")} جنيه
-        </div>)}
-      </div>}
+      <div className="read-only-banner" role="status" style={{display:"block",margin:"12px 18px",lineHeight:1.8}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+          <b>إشعارات الأقساط</b>
+          <button type="button" className="secondary" disabled={pushBusy} onClick={toggleInstallmentPush}>
+            {pushBusy ? "جارٍ التنفيذ..." : pushEnabled ? "إيقاف الإشعارات على هذا الجهاز" : "تفعيل إشعارات الأقساط"}
+          </button>
+        </div>
+        {pushStatus && <div style={{fontSize:13,marginTop:6}}>{pushStatus}</div>}
+        {installmentReminders.length > 0 && <>
+          <b style={{display:"block",marginTop:8}}>الأقساط المستحقة غدًا ({installmentReminders.length})</b>
+          {installmentReminders.map(item => <div key={item.installment_id}>
+            المشروع: {projects.find(project => project.id === item.project_id)?.project_name || "مشروع"} · الوحدة: {item.unit_code || "—"} · القسط رقم {item.installment_no} · المتبقي: {Number(item.remaining_amount || 0).toLocaleString("ar-EG")} جنيه
+          </div>)}
+        </>}
+      </div>
       {passwordCompromisedWarning && <div className="read-only-banner" role="status"><ShieldCheck size={17}/> {language === "ar" ? "كلمة المرور الحالية ظهرت ضمن تسريب بيانات معروف. سجّل الخروج واستخدم «نسيت كلمة المرور» لاختيار كلمة مرور جديدة وفريدة." : "Your current password appears in a known data breach. Sign out and use “Forgot password” to choose a new, unique password."}</div>}
       <div className="page-content">
         <div className={"page-heading module-heading" + (section === "home" ? " home-heading" : "")}><div className="module-heading-copy"><p className="eyebrow">المؤسسة: {organizationName || "مساحة المؤسسة"}</p>{organizationLegalName && <p className="muted">الاسم القانوني: {organizationLegalName}</p>}<div className="module-title-line">{section !== "home" && <span className="module-icon"><>{(() => { const Icon = navItems.find(item => item.id === section)?.icon || Activity; return <Icon size={21}/>; })()}</></span>}<h1>{section==="home" ? "أهلاً بيك في Mizan Doc" : title}</h1></div></div><div className="module-heading-actions">{section !== "home" && <button type="button" className="secondary back-home" onClick={()=>{setSection("home");setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);}}><LayoutDashboard size={16}/> الرئيسية</button>}{(section==="home" || section==="transactions") && <button className="primary" disabled={profile.role==="viewer"} onClick={()=>setSection("transactions")}><Plus size={18}/> حركة جديدة</button>}</div></div>{profile.role==="viewer" && <div className="read-only-banner"><ShieldCheck size={17}/> وضع المشاهدة مفعّل. يمكنك الاطلاع على البيانات والتقارير دون تعديلها.</div>}

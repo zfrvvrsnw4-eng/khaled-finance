@@ -26,7 +26,6 @@ function formatLocalDateInput(date: Date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-const INSTALLMENT_VAPID_PUBLIC_KEY = "BKlrwYToOoNl0R_4Su-vLrd9rWKxbMDdWLjgxzrJcPHZ1KxZjpWJ_ZrEgmRE9iQwozeib3MXisUziFd8wH0IXfk";
 function decodePushKey(value: string): Uint8Array {
   const padding = "=".repeat((4 - value.length % 4) % 4);
   const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -404,9 +403,11 @@ export default function App({ organizationId, organizationRole, organizationName
       const registration = await navigator.serviceWorker.ready;
       let subscription = await registration.pushManager.getSubscription();
       if (!subscription) {
+        const { data: keyData, error: keyError } = await supabase.functions.invoke("installment-push?action=public-key", { method: "GET" });
+        if (keyError || !keyData?.publicKey) throw keyError || new Error("تعذر تحميل مفتاح الإشعارات.");
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: decodePushKey(INSTALLMENT_VAPID_PUBLIC_KEY) as BufferSource
+          applicationServerKey: decodePushKey(keyData.publicKey) as BufferSource
         });
       }
       const details = subscription.toJSON();

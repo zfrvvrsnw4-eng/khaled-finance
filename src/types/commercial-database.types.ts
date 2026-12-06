@@ -1,3 +1,6 @@
+// Generated from isolated khaled-finance-commercial-dev schema on 2026-11-23.
+// Owner capital ledger additions reconciled from Development on 2026-11-24.
+// Includes the commercial control plane and tenant-scoped legacy financial schema.
 export type Json =
   | string
   | number
@@ -25,11 +28,10 @@ export type Database = {
           is_active: boolean
           normal_balance: string | null
           opening_balance: number
-          organization_id: string
+          organization_id: string | null
           owner_person_id: string | null
           project_id: string | null
         }
-        ComputedFields: never
         Insert: {
           account_category?: string | null
           account_name: string
@@ -40,7 +42,7 @@ export type Database = {
           is_active?: boolean
           normal_balance?: string | null
           opening_balance?: number
-          organization_id: string
+          organization_id?: string | null
           owner_person_id?: string | null
           project_id?: string | null
         }
@@ -54,7 +56,7 @@ export type Database = {
           is_active?: boolean
           normal_balance?: string | null
           opening_balance?: number
-          organization_id?: string
+          organization_id?: string | null
           owner_person_id?: string | null
           project_id?: string | null
         }
@@ -72,13 +74,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "accounts_owner_person_id_fkey_org_scope_fk"
-            columns: ["organization_id", "owner_person_id"]
-            isOneToOne: false
-            referencedRelation: "people"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "accounts_project_id_fkey"
@@ -102,7 +97,14 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "accounts_project_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_accounts_owner_person_id_fkey"
+            columns: ["organization_id", "owner_person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_accounts_project_id_fkey"
             columns: ["organization_id", "project_id"]
             isOneToOne: false
             referencedRelation: "projects"
@@ -113,32 +115,31 @@ export type Database = {
       agreements: {
         Row: {
           agreement_date: string
+          developer_profit_share_pct: number
           capital_amount: number
           created_at: string
-          developer_profit_share_pct: number
           id: string
           investor_loss_allocation_pct: number | null
           investor_profit_allocation_pct: number | null
           is_terminated: boolean
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           person_id: string
           project_id: string
           valid_from: string
           valid_to: string | null
         }
-        ComputedFields: never
         Insert: {
           agreement_date?: string
+          developer_profit_share_pct?: number
           capital_amount: number
           created_at?: string
-          developer_profit_share_pct?: number
           id?: string
           investor_loss_allocation_pct?: number | null
           investor_profit_allocation_pct?: number | null
           is_terminated?: boolean
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           person_id: string
           project_id: string
           valid_from?: string
@@ -146,15 +147,15 @@ export type Database = {
         }
         Update: {
           agreement_date?: string
+          developer_profit_share_pct?: number
           capital_amount?: number
           created_at?: string
-          developer_profit_share_pct?: number
           id?: string
           investor_loss_allocation_pct?: number | null
           investor_profit_allocation_pct?: number | null
           is_terminated?: boolean
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           person_id?: string
           project_id?: string
           valid_from?: string
@@ -176,13 +177,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "agreements_person_id_fkey_org_scope_fk"
-            columns: ["organization_id", "person_id"]
-            isOneToOne: false
-            referencedRelation: "people"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "agreements_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -204,7 +198,14 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "agreements_project_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_agreements_person_id_fkey"
+            columns: ["organization_id", "person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_agreements_project_id_fkey"
             columns: ["organization_id", "project_id"]
             isOneToOne: false
             referencedRelation: "projects"
@@ -219,19 +220,18 @@ export type Database = {
           id: string
           new_data: Json | null
           old_data: Json | null
-          organization_id: string
+          organization_id: string | null
           record_id: string | null
           table_name: string
           user_id: string | null
         }
-        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id: string
+          organization_id?: string | null
           record_id?: string | null
           table_name: string
           user_id?: string | null
@@ -242,7 +242,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id?: string
+          organization_id?: string | null
           record_id?: string | null
           table_name?: string
           user_id?: string | null
@@ -268,7 +268,6 @@ export type Database = {
           provider: string
           provider_event_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
@@ -306,18 +305,17 @@ export type Database = {
           entry_date: string
           entry_number: number
           id: string
-          organization_id: string
+          organization_id: string | null
           status: string
           transaction_id: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
           entry_date?: string
           entry_number?: number
           id?: string
-          organization_id: string
+          organization_id?: string | null
           status?: string
           transaction_id?: string | null
         }
@@ -327,7 +325,7 @@ export type Database = {
           entry_date?: string
           entry_number?: number
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           status?: string
           transaction_id?: string | null
         }
@@ -347,7 +345,7 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "journal_entries_transaction_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_journal_entries_transaction_id_fkey"
             columns: ["organization_id", "transaction_id"]
             isOneToOne: false
             referencedRelation: "transactions"
@@ -363,9 +361,8 @@ export type Database = {
           description: string | null
           id: string
           journal_entry_id: string
-          organization_id: string
+          organization_id: string | null
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           credit?: number
@@ -373,7 +370,7 @@ export type Database = {
           description?: string | null
           id?: string
           journal_entry_id: string
-          organization_id: string
+          organization_id?: string | null
         }
         Update: {
           account_id?: string
@@ -382,7 +379,7 @@ export type Database = {
           description?: string | null
           id?: string
           journal_entry_id?: string
-          organization_id?: string
+          organization_id?: string | null
         }
         Relationships: [
           {
@@ -393,13 +390,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "journal_lines_account_id_fkey_org_scope_fk"
-            columns: ["organization_id", "account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "journal_lines_journal_entry_id_fkey"
             columns: ["journal_entry_id"]
             isOneToOne: false
@@ -407,18 +397,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "journal_lines_journal_entry_id_fkey_org_scope_fk"
-            columns: ["organization_id", "journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "journal_lines_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_journal_lines_account_id_fkey"
+            columns: ["organization_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_journal_lines_journal_entry_id_fkey"
+            columns: ["organization_id", "journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -435,7 +432,6 @@ export type Database = {
           revoked_at: string | null
           role: string
         }
-        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -479,7 +475,6 @@ export type Database = {
           status: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -509,18 +504,17 @@ export type Database = {
       organization_settings: {
         Row: {
           organization_id: string
-          settings: NonNullable<Json>
+          settings: Json
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           organization_id: string
-          settings?: NonNullable<Json>
+          settings?: Json
           updated_at?: string
         }
         Update: {
           organization_id?: string
-          settings?: NonNullable<Json>
+          settings?: Json
           updated_at?: string
         }
         Relationships: [
@@ -545,7 +539,6 @@ export type Database = {
           timezone: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           country_code?: string
           created_at?: string
@@ -577,20 +570,19 @@ export type Database = {
           description: string | null
           entry_type: string
           id: string
-          organization_id: string
+          organization_id: string | null
           party_type: string
           person_id: string | null
           project_id: string
           settlement_id: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
           description?: string | null
           entry_type: string
           id?: string
-          organization_id: string
+          organization_id?: string | null
           party_type: string
           person_id?: string | null
           project_id: string
@@ -602,7 +594,7 @@ export type Database = {
           description?: string | null
           entry_type?: string
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           party_type?: string
           person_id?: string | null
           project_id?: string
@@ -624,13 +616,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "party_loss_ledger_person_id_fkey_org_scope_fk"
-            columns: ["organization_id", "person_id"]
-            isOneToOne: false
-            referencedRelation: "people"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "party_loss_ledger_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -652,13 +637,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "party_loss_ledger_project_id_fkey_org_scope_fk"
-            columns: ["organization_id", "project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "party_loss_ledger_settlement_id_fkey"
             columns: ["settlement_id"]
             isOneToOne: false
@@ -666,7 +644,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "party_loss_ledger_settlement_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_party_loss_ledger_person_id_fkey"
+            columns: ["organization_id", "person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_party_loss_ledger_project_id_fkey"
+            columns: ["organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_party_loss_ledger_settlement_id_fkey"
             columns: ["organization_id", "settlement_id"]
             isOneToOne: false
             referencedRelation: "project_settlements"
@@ -679,16 +671,15 @@ export type Database = {
           amount: number
           created_at: string
           id: string
-          organization_id: string
+          organization_id: string | null
           original_loss_entry_id: string
           recovery_entry_id: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
           id?: string
-          organization_id: string
+          organization_id?: string | null
           original_loss_entry_id: string
           recovery_entry_id: string
         }
@@ -696,7 +687,7 @@ export type Database = {
           amount?: number
           created_at?: string
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           original_loss_entry_id?: string
           recovery_entry_id?: string
         }
@@ -709,25 +700,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "party_loss_recovery_links_original_loss_entr_org_scope_fk"
-            columns: ["organization_id", "original_loss_entry_id"]
-            isOneToOne: false
-            referencedRelation: "party_loss_ledger"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "party_loss_recovery_links_original_loss_entry_id_fkey"
             columns: ["original_loss_entry_id"]
             isOneToOne: false
             referencedRelation: "party_loss_ledger"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "party_loss_recovery_links_recovery_entry_id__org_scope_fk"
-            columns: ["organization_id", "recovery_entry_id"]
-            isOneToOne: false
-            referencedRelation: "party_loss_ledger"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "party_loss_recovery_links_recovery_entry_id_fkey"
@@ -736,118 +713,49 @@ export type Database = {
             referencedRelation: "party_loss_ledger"
             referencedColumns: ["id"]
           },
-        ]
-      }
-      paymob_duplicate_charge_alerts: {
-        Row: {
-          amount_minor: number
-          currency: string
-          detected_at: string
-          id: string
-          organization_id: string
-          payment_order_id: string
-          provider_event_id: string
-          provider_refund_transaction_id: string | null
-          provider_transaction_id: string
-          refund_amount_minor: number | null
-          refund_confirmed_at: string | null
-          resolution_note: string | null
-          resolved_at: string | null
-          resolved_by: string | null
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount_minor: number
-          currency: string
-          detected_at?: string
-          id?: string
-          organization_id: string
-          payment_order_id: string
-          provider_event_id: string
-          provider_refund_transaction_id?: string | null
-          provider_transaction_id: string
-          refund_amount_minor?: number | null
-          refund_confirmed_at?: string | null
-          resolution_note?: string | null
-          resolved_at?: string | null
-          resolved_by?: string | null
-          status?: string
-        }
-        Update: {
-          amount_minor?: number
-          currency?: string
-          detected_at?: string
-          id?: string
-          organization_id?: string
-          payment_order_id?: string
-          provider_event_id?: string
-          provider_refund_transaction_id?: string | null
-          provider_transaction_id?: string
-          refund_amount_minor?: number | null
-          refund_confirmed_at?: string | null
-          resolution_note?: string | null
-          resolved_at?: string | null
-          resolved_by?: string | null
-          status?: string
-        }
-        Relationships: [
           {
-            foreignKeyName: "paymob_duplicate_charge_alerts_organization_id_fkey"
-            columns: ["organization_id"]
+            foreignKeyName: "tenant_party_loss_recovery_links_original_loss_entry_id_fkey"
+            columns: ["organization_id", "original_loss_entry_id"]
             isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
+            referencedRelation: "party_loss_ledger"
+            referencedColumns: ["organization_id", "id"]
           },
           {
-            foreignKeyName: "paymob_duplicate_charge_alerts_payment_order_id_fkey"
-            columns: ["payment_order_id"]
+            foreignKeyName: "tenant_party_loss_recovery_links_recovery_entry_id_fkey"
+            columns: ["organization_id", "recovery_entry_id"]
             isOneToOne: false
-            referencedRelation: "subscription_payment_orders"
-            referencedColumns: ["id"]
+            referencedRelation: "party_loss_ledger"
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
       people: {
         Row: {
-          address: string | null
           created_at: string
-          email: string | null
           full_name: string
           id: string
           is_active: boolean
           notes: string | null
-          organization_id: string
-          party_type: string
+          organization_id: string | null
           phone: string | null
-          tax_number: string | null
         }
-        ComputedFields: never
         Insert: {
-          address?: string | null
           created_at?: string
-          email?: string | null
           full_name: string
           id?: string
           is_active?: boolean
           notes?: string | null
-          organization_id: string
-          party_type?: string
+          organization_id?: string | null
           phone?: string | null
-          tax_number?: string | null
         }
         Update: {
-          address?: string | null
           created_at?: string
-          email?: string | null
           full_name?: string
           id?: string
           is_active?: boolean
           notes?: string | null
-          organization_id?: string
-          party_type?: string
+          organization_id?: string | null
           phone?: string | null
-          tax_number?: string | null
         }
         Relationships: [
           {
@@ -865,7 +773,6 @@ export type Database = {
           role: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           role?: string
@@ -884,17 +791,16 @@ export type Database = {
           actor_user_id: string | null
           created_at: string
           id: string
-          metadata: NonNullable<Json>
+          metadata: Json
           target_id: string | null
           target_type: string
         }
-        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
           created_at?: string
           id?: string
-          metadata?: NonNullable<Json>
+          metadata?: Json
           target_id?: string | null
           target_type: string
         }
@@ -903,7 +809,7 @@ export type Database = {
           actor_user_id?: string | null
           created_at?: string
           id?: string
-          metadata?: NonNullable<Json>
+          metadata?: Json
           target_id?: string | null
           target_type?: string
         }
@@ -918,7 +824,7 @@ export type Database = {
           id: string
           journal_entry_id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           payment_date: string
           reference_number: string | null
           request_id: string
@@ -929,7 +835,6 @@ export type Database = {
           status: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -938,7 +843,7 @@ export type Database = {
           id?: string
           journal_entry_id: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           payment_date?: string
           reference_number?: string | null
           request_id: string
@@ -957,7 +862,7 @@ export type Database = {
           id?: string
           journal_entry_id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           payment_date?: string
           reference_number?: string | null
           request_id?: string
@@ -977,32 +882,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_closure_payments_account_id_fkey_org_scope_fk"
-            columns: ["organization_id", "account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "project_closure_payments_closure_id_fkey"
             columns: ["closure_id"]
             isOneToOne: false
             referencedRelation: "project_closures"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_closure_payments_closure_id_fkey_org_scope_fk"
-            columns: ["organization_id", "closure_id"]
-            isOneToOne: false
-            referencedRelation: "project_closures"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "project_closure_payments_journal_entry_id_fk_org_scope_fk"
-            columns: ["organization_id", "journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "project_closure_payments_journal_entry_id_fkey"
@@ -1019,13 +903,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_closure_payments_reversal_journal_en_org_scope_fk"
-            columns: ["organization_id", "reversal_journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "project_closure_payments_reversal_journal_entry_id_fkey"
             columns: ["reversal_journal_entry_id"]
             isOneToOne: false
@@ -1040,207 +917,35 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_closure_payments_transaction_id_fkey_org_scope_fk"
-            columns: ["organization_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      project_closures: {
-        Row: {
-          capital_returned: number
-          closed_by: string
-          closing_date: string
-          created_at: string
-          developer_profit_due: number
-          final_settlement_id: string
-          id: string
-          notes: string | null
-          organization_id: string
-          owner_capital_profit_due: number
-          project_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          capital_returned?: number
-          closed_by: string
-          closing_date: string
-          created_at?: string
-          developer_profit_due?: number
-          final_settlement_id: string
-          id?: string
-          notes?: string | null
-          organization_id: string
-          owner_capital_profit_due?: number
-          project_id: string
-        }
-        Update: {
-          capital_returned?: number
-          closed_by?: string
-          closing_date?: string
-          created_at?: string
-          developer_profit_due?: number
-          final_settlement_id?: string
-          id?: string
-          notes?: string | null
-          organization_id?: string
-          owner_capital_profit_due?: number
-          project_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_closures_final_settlement_id_fkey"
-            columns: ["final_settlement_id"]
-            isOneToOne: false
-            referencedRelation: "project_settlements"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_closures_final_settlement_id_fkey_org_scope_fk"
-            columns: ["organization_id", "final_settlement_id"]
-            isOneToOne: false
-            referencedRelation: "project_settlements"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "project_closures_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_closures_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: true
-            referencedRelation: "project_real_estate_financial_summary"
-            referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "project_closures_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: true
-            referencedRelation: "project_unit_sales_summary"
-            referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "project_closures_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: true
-            referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_closures_project_id_fkey_org_scope_fk"
-            columns: ["organization_id", "project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      project_cost_entries: {
-        Row: {
-          account_id: string
-          amount: number
-          cost_date: string
-          cost_type: string
-          created_at: string
-          description: string
-          id: string
-          organization_id: string
-          project_id: string
-          request_id: string
-          transaction_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          account_id: string
-          amount: number
-          cost_date?: string
-          cost_type: string
-          created_at?: string
-          description: string
-          id?: string
-          organization_id: string
-          project_id: string
-          request_id: string
-          transaction_id: string
-        }
-        Update: {
-          account_id?: string
-          amount?: number
-          cost_date?: string
-          cost_type?: string
-          created_at?: string
-          description?: string
-          id?: string
-          organization_id?: string
-          project_id?: string
-          request_id?: string
-          transaction_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_cost_entries_account_id_fkey"
-            columns: ["account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_cost_entries_account_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_project_closure_payments_account_id_fkey"
             columns: ["organization_id", "account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["organization_id", "id"]
           },
           {
-            foreignKeyName: "project_cost_entries_organization_id_fkey"
-            columns: ["organization_id"]
+            foreignKeyName: "tenant_project_closure_payments_closure_id_fkey"
+            columns: ["organization_id", "closure_id"]
             isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_cost_entries_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "project_real_estate_financial_summary"
-            referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "project_cost_entries_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "project_unit_sales_summary"
-            referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "project_cost_entries_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_cost_entries_project_id_fkey_org_scope_fk"
-            columns: ["organization_id", "project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
+            referencedRelation: "project_closures"
             referencedColumns: ["organization_id", "id"]
           },
           {
-            foreignKeyName: "project_cost_entries_transaction_id_fkey"
-            columns: ["transaction_id"]
-            isOneToOne: true
-            referencedRelation: "transactions"
-            referencedColumns: ["id"]
+            foreignKeyName: "tenant_project_closure_payments_journal_entry_id_fkey"
+            columns: ["organization_id", "journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
           },
           {
-            foreignKeyName: "project_cost_entries_transaction_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_project_closure_payments_reversal_journal_entry_id_fkey"
+            columns: ["organization_id", "reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_project_closure_payments_transaction_id_fkey"
             columns: ["organization_id", "transaction_id"]
             isOneToOne: false
             referencedRelation: "transactions"
@@ -1268,7 +973,6 @@ export type Database = {
           status: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -1323,18 +1027,18 @@ export type Database = {
             referencedColumns: ["organization_id", "id"]
           },
           {
+            foreignKeyName: "project_owner_capital_closure_payments_transaction_fkey"
+            columns: ["organization_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
             foreignKeyName: "project_owner_capital_closure_payments_journal_fkey"
             columns: ["organization_id", "journal_entry_id"]
             isOneToOne: false
             referencedRelation: "journal_entries"
             referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "project_owner_capital_closure_payments_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "project_owner_capital_closure_payments_reversal_fkey"
@@ -1343,92 +1047,202 @@ export type Database = {
             referencedRelation: "journal_entries"
             referencedColumns: ["organization_id", "id"]
           },
-          {
-            foreignKeyName: "project_owner_capital_closure_payments_transaction_fkey"
-            columns: ["organization_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
-          },
         ]
       }
-      project_owner_capital_movements: {
+      project_closures: {
         Row: {
-          amount: number
+          capital_returned: number
+          closed_by: string
+          closing_date: string
           created_at: string
-          created_by: string
-          description: string | null
-          effective_date: string
+          final_settlement_id: string
           id: string
-          journal_entry_id: string
-          movement_type: string
-          organization_id: string
-          posted_at: string
+          notes: string | null
+          organization_id: string | null
+          developer_profit_due: number
+          owner_capital_profit_due: number
           project_id: string
-          request_id: string
-          reversal_of_movement_id: string | null
-          signed_amount: number
         }
-        ComputedFields: never
         Insert: {
-          amount: number
+          capital_returned?: number
+          closed_by: string
+          closing_date: string
           created_at?: string
-          created_by: string
-          description?: string | null
-          effective_date: string
+          final_settlement_id: string
           id?: string
-          journal_entry_id: string
-          movement_type: string
-          organization_id: string
-          posted_at?: string
+          notes?: string | null
+          organization_id?: string | null
+          developer_profit_due?: number
+          owner_capital_profit_due?: number
           project_id: string
-          request_id: string
-          reversal_of_movement_id?: string | null
-          signed_amount: number
         }
         Update: {
-          amount?: number
+          capital_returned?: number
+          closed_by?: string
+          closing_date?: string
           created_at?: string
-          created_by?: string
-          description?: string | null
-          effective_date?: string
+          final_settlement_id?: string
           id?: string
-          journal_entry_id?: string
-          movement_type?: string
-          organization_id?: string
-          posted_at?: string
+          notes?: string | null
+          organization_id?: string | null
+          developer_profit_due?: number
+          owner_capital_profit_due?: number
           project_id?: string
-          request_id?: string
-          reversal_of_movement_id?: string | null
-          signed_amount?: number
         }
         Relationships: [
           {
-            foreignKeyName: "project_owner_capital_movements_journal_fkey"
-            columns: ["organization_id", "journal_entry_id"]
+            foreignKeyName: "project_closures_final_settlement_id_fkey"
+            columns: ["final_settlement_id"]
             isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
+            referencedRelation: "project_settlements"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_owner_capital_movements_organization_id_fkey"
+            foreignKeyName: "project_closures_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_owner_capital_movements_project_fkey"
+            foreignKeyName: "project_closures_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "project_real_estate_financial_summary"
+            referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "project_closures_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "project_unit_sales_summary"
+            referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "project_closures_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_project_closures_final_settlement_id_fkey"
+            columns: ["organization_id", "final_settlement_id"]
+            isOneToOne: false
+            referencedRelation: "project_settlements"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_project_closures_project_id_fkey"
+            columns: ["organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      project_cost_entries: {
+        Row: {
+          account_id: string
+          amount: number
+          cost_date: string
+          cost_type: string
+          created_at: string
+          description: string
+          id: string
+          organization_id: string | null
+          project_id: string
+          request_id: string
+          transaction_id: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          cost_date?: string
+          cost_type: string
+          created_at?: string
+          description: string
+          id?: string
+          organization_id?: string | null
+          project_id: string
+          request_id: string
+          transaction_id: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          cost_date?: string
+          cost_type?: string
+          created_at?: string
+          description?: string
+          id?: string
+          organization_id?: string | null
+          project_id?: string
+          request_id?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_cost_entries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_cost_entries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_cost_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "project_real_estate_financial_summary"
+            referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "project_cost_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "project_unit_sales_summary"
+            referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "project_cost_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_cost_entries_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_project_cost_entries_account_id_fkey"
+            columns: ["organization_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_project_cost_entries_project_id_fkey"
             columns: ["organization_id", "project_id"]
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["organization_id", "id"]
           },
           {
-            foreignKeyName: "project_owner_capital_movements_reversal_fkey"
-            columns: ["organization_id", "reversal_of_movement_id"]
+            foreignKeyName: "tenant_project_cost_entries_transaction_id_fkey"
+            columns: ["organization_id", "transaction_id"]
             isOneToOne: false
-            referencedRelation: "project_owner_capital_movements"
+            referencedRelation: "transactions"
             referencedColumns: ["organization_id", "id"]
           },
         ]
@@ -1440,7 +1254,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           period_end: string
           period_start: string
           project_id: string
@@ -1448,14 +1262,13 @@ export type Database = {
           total_project_loss: number
           total_project_profit: number
         }
-        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           period_end: string
           period_start: string
           project_id: string
@@ -1469,7 +1282,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           period_end?: string
           period_start?: string
           project_id?: string
@@ -1507,7 +1320,7 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_settlements_project_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_project_settlements_project_id_fkey"
             columns: ["organization_id", "project_id"]
             isOneToOne: false
             referencedRelation: "projects"
@@ -1523,14 +1336,13 @@ export type Database = {
           floor_label: string | null
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           project_id: string
           status: string
           unit_code: string
           unit_type: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           area_m2?: number | null
           bedrooms?: number | null
@@ -1538,7 +1350,7 @@ export type Database = {
           floor_label?: string | null
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           project_id: string
           status?: string
           unit_code: string
@@ -1552,7 +1364,7 @@ export type Database = {
           floor_label?: string | null
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           project_id?: string
           status?: string
           unit_code?: string
@@ -1589,7 +1401,7 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_units_project_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_project_units_project_id_fkey"
             columns: ["organization_id", "project_id"]
             isOneToOne: false
             referencedRelation: "projects"
@@ -1599,13 +1411,13 @@ export type Database = {
       }
       projects: {
         Row: {
-          closure_cash_account_id: string | null
+          legacy_developer_loss_share_pct: number
           created_at: string
+          closure_cash_account_id: string | null
           description: string | null
           id: string
-          legacy_developer_loss_share_pct: number
           loss_distribution_method: string
-          organization_id: string
+          organization_id: string | null
           owner_capital_basis_confirmed: boolean
           owner_capital_basis_confirmed_at: string | null
           owner_capital_basis_confirmed_by: string | null
@@ -1619,15 +1431,14 @@ export type Database = {
           start_date: string | null
           status: string
         }
-        ComputedFields: never
         Insert: {
-          closure_cash_account_id?: string | null
+          legacy_developer_loss_share_pct?: number
           created_at?: string
+          closure_cash_account_id?: string | null
           description?: string | null
           id?: string
-          legacy_developer_loss_share_pct?: number
           loss_distribution_method?: string
-          organization_id: string
+          organization_id?: string | null
           owner_capital_basis_confirmed?: boolean
           owner_capital_basis_confirmed_at?: string | null
           owner_capital_basis_confirmed_by?: string | null
@@ -1642,13 +1453,13 @@ export type Database = {
           status?: string
         }
         Update: {
-          closure_cash_account_id?: string | null
+          legacy_developer_loss_share_pct?: number
           created_at?: string
+          closure_cash_account_id?: string | null
           description?: string | null
           id?: string
-          legacy_developer_loss_share_pct?: number
           loss_distribution_method?: string
-          organization_id?: string
+          organization_id?: string | null
           owner_capital_basis_confirmed?: boolean
           owner_capital_basis_confirmed_at?: string | null
           owner_capital_basis_confirmed_by?: string | null
@@ -1664,13 +1475,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "projects_closure_cash_account_id_fkey"
-            columns: ["closure_cash_account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "projects_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
@@ -1679,61 +1483,143 @@ export type Database = {
           },
         ]
       }
-      push_reminder_dispatches: {
+      project_owner_capital_movements: {
         Row: {
-          attempts: number
+          amount: number
           created_at: string
-          due_date: string
+          created_by: string
+          description: string | null
+          effective_date: string
           id: string
-          item_count: number
-          last_error: string | null
+          journal_entry_id: string
+          movement_type: string
           organization_id: string
-          sent_at: string | null
-          status: string
-          subscription_id: string
-          updated_at: string
+          project_id: string
+          posted_at: string
+          request_id: string
+          reversal_of_movement_id: string | null
+          signed_amount: number
         }
-        ComputedFields: never
         Insert: {
-          attempts?: number
+          amount: number
           created_at?: string
-          due_date: string
+          created_by: string
+          description?: string | null
+          effective_date: string
           id?: string
-          item_count?: number
-          last_error?: string | null
+          journal_entry_id: string
+          movement_type: string
           organization_id: string
-          sent_at?: string | null
-          status?: string
-          subscription_id: string
-          updated_at?: string
+          project_id: string
+          posted_at?: string
+          request_id: string
+          reversal_of_movement_id?: string | null
+          signed_amount: number
         }
         Update: {
-          attempts?: number
+          amount?: number
           created_at?: string
-          due_date?: string
+          created_by?: string
+          description?: string | null
+          effective_date?: string
           id?: string
-          item_count?: number
-          last_error?: string | null
+          journal_entry_id?: string
+          movement_type?: string
           organization_id?: string
-          sent_at?: string | null
-          status?: string
-          subscription_id?: string
-          updated_at?: string
+          project_id?: string
+          posted_at?: string
+          request_id?: string
+          reversal_of_movement_id?: string | null
+          signed_amount?: number
         }
         Relationships: [
           {
-            foreignKeyName: "push_reminder_dispatches_organization_id_fkey"
+            foreignKeyName: "project_owner_capital_movements_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "push_reminder_dispatches_subscription_id_fkey"
-            columns: ["subscription_id"]
+            foreignKeyName: "project_owner_capital_movements_project_fkey"
+            columns: ["organization_id", "project_id"]
             isOneToOne: false
-            referencedRelation: "push_subscriptions"
-            referencedColumns: ["id"]
+            referencedRelation: "projects"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_movements_journal_fkey"
+            columns: ["organization_id", "journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "project_owner_capital_movements_reversal_fkey"
+            columns: ["organization_id", "reversal_of_movement_id"]
+            isOneToOne: false
+            referencedRelation: "project_owner_capital_movements"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      settlement_owner_capital_snapshots: {
+        Row: {
+          created_at: string
+          cutoff_date: string
+          id: string
+          investor_capital_total: number
+          investor_pool_pct: number
+          loss_distribution_method: string
+          organization_id: string
+          owner_capital_amount: number
+          owner_participation_pct: number
+          profit_distribution_method: string
+          project_id: string
+          settlement_id: string
+        }
+        Insert: {
+          created_at?: string
+          cutoff_date: string
+          id?: string
+          investor_capital_total: number
+          investor_pool_pct: number
+          loss_distribution_method: string
+          organization_id: string
+          owner_capital_amount: number
+          owner_participation_pct: number
+          profit_distribution_method: string
+          project_id: string
+          settlement_id: string
+        }
+        Update: {
+          created_at?: string
+          cutoff_date?: string
+          id?: string
+          investor_capital_total?: number
+          investor_pool_pct?: number
+          loss_distribution_method?: string
+          organization_id?: string
+          owner_capital_amount?: number
+          owner_participation_pct?: number
+          profit_distribution_method?: string
+          project_id?: string
+          settlement_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settlement_owner_capital_snapshots_project_fkey"
+            columns: ["organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "settlement_owner_capital_snapshots_settlement_fkey"
+            columns: ["organization_id", "settlement_id"]
+            isOneToOne: false
+            referencedRelation: "project_settlements"
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -1749,7 +1635,6 @@ export type Database = {
           updated_at: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -1784,41 +1669,40 @@ export type Database = {
       }
       settlement_agreement_snapshots: {
         Row: {
-          actual_capital_amount: number
-          capital_amount: number
-          captured_at: string
           developer_profit_share_pct: number
+          capital_amount: number
+          actual_capital_amount: number
+          captured_at: string
           id: string
           investor_loss_allocation_pct: number
           investor_profit_allocation_pct: number
-          organization_id: string
+          organization_id: string | null
           original_agreement_id: string
           person_id: string
           settlement_id: string
         }
-        ComputedFields: never
         Insert: {
-          actual_capital_amount?: number
-          capital_amount: number
-          captured_at?: string
           developer_profit_share_pct: number
+          capital_amount: number
+          actual_capital_amount?: number
+          captured_at?: string
           id?: string
           investor_loss_allocation_pct: number
           investor_profit_allocation_pct: number
-          organization_id: string
+          organization_id?: string | null
           original_agreement_id: string
           person_id: string
           settlement_id: string
         }
         Update: {
-          actual_capital_amount?: number
-          capital_amount?: number
-          captured_at?: string
           developer_profit_share_pct?: number
+          capital_amount?: number
+          actual_capital_amount?: number
+          captured_at?: string
           id?: string
           investor_loss_allocation_pct?: number
           investor_profit_allocation_pct?: number
-          organization_id?: string
+          organization_id?: string | null
           original_agreement_id?: string
           person_id?: string
           settlement_id?: string
@@ -1832,25 +1716,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_agreement_snapshots_original_agre_org_scope_fk"
-            columns: ["organization_id", "original_agreement_id"]
-            isOneToOne: false
-            referencedRelation: "agreements"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "settlement_agreement_snapshots_original_agreement_id_fkey"
             columns: ["original_agreement_id"]
             isOneToOne: false
             referencedRelation: "agreements"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "settlement_agreement_snapshots_person_id_fke_org_scope_fk"
-            columns: ["organization_id", "person_id"]
-            isOneToOne: false
-            referencedRelation: "people"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "settlement_agreement_snapshots_person_id_fkey"
@@ -1867,7 +1737,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_agreement_snapshots_settlement_id_org_scope_fk"
+            foreignKeyName: "tenant_settlement_agreement_snapshots_original_agreement_id_fke"
+            columns: ["organization_id", "original_agreement_id"]
+            isOneToOne: false
+            referencedRelation: "agreements"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_settlement_agreement_snapshots_person_id_fkey"
+            columns: ["organization_id", "person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_settlement_agreement_snapshots_settlement_id_fkey"
             columns: ["organization_id", "settlement_id"]
             isOneToOne: false
             referencedRelation: "project_settlements"
@@ -1877,49 +1761,48 @@ export type Database = {
       }
       settlement_allocations: {
         Row: {
+          developer_profit_share: number
           closing_loss_balance: number
           created_at: string
           current_loss_share: number
-          developer_profit_share: number
           id: string
           loss_recovered_from_profit: number
           net_payable: number
           net_profit_entitlement: number
           opening_loss_balance: number
-          organization_id: string
+          organization_id: string | null
           party_type: string
           person_id: string | null
           profit_base_share: number
           settlement_id: string
         }
-        ComputedFields: never
         Insert: {
+          developer_profit_share?: number
           closing_loss_balance?: number
           created_at?: string
           current_loss_share?: number
-          developer_profit_share?: number
           id?: string
           loss_recovered_from_profit?: number
           net_payable?: number
           net_profit_entitlement?: number
           opening_loss_balance?: number
-          organization_id: string
+          organization_id?: string | null
           party_type: string
           person_id?: string | null
           profit_base_share?: number
           settlement_id: string
         }
         Update: {
+          developer_profit_share?: number
           closing_loss_balance?: number
           created_at?: string
           current_loss_share?: number
-          developer_profit_share?: number
           id?: string
           loss_recovered_from_profit?: number
           net_payable?: number
           net_profit_entitlement?: number
           opening_loss_balance?: number
-          organization_id?: string
+          organization_id?: string | null
           party_type?: string
           person_id?: string | null
           profit_base_share?: number
@@ -1941,13 +1824,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_allocations_person_id_fkey_org_scope_fk"
-            columns: ["organization_id", "person_id"]
-            isOneToOne: false
-            referencedRelation: "people"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "settlement_allocations_settlement_id_fkey"
             columns: ["settlement_id"]
             isOneToOne: false
@@ -1955,77 +1831,16 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_allocations_settlement_id_fkey_org_scope_fk"
-            columns: ["organization_id", "settlement_id"]
+            foreignKeyName: "tenant_settlement_allocations_person_id_fkey"
+            columns: ["organization_id", "person_id"]
             isOneToOne: false
-            referencedRelation: "project_settlements"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      settlement_owner_capital_snapshots: {
-        Row: {
-          created_at: string
-          cutoff_date: string
-          id: string
-          investor_capital_total: number
-          investor_pool_pct: number
-          loss_distribution_method: string
-          organization_id: string
-          owner_capital_amount: number
-          owner_participation_pct: number
-          profit_distribution_method: string
-          project_id: string
-          settlement_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          cutoff_date: string
-          id?: string
-          investor_capital_total: number
-          investor_pool_pct: number
-          loss_distribution_method: string
-          organization_id: string
-          owner_capital_amount: number
-          owner_participation_pct: number
-          profit_distribution_method: string
-          project_id: string
-          settlement_id: string
-        }
-        Update: {
-          created_at?: string
-          cutoff_date?: string
-          id?: string
-          investor_capital_total?: number
-          investor_pool_pct?: number
-          loss_distribution_method?: string
-          organization_id?: string
-          owner_capital_amount?: number
-          owner_participation_pct?: number
-          profit_distribution_method?: string
-          project_id?: string
-          settlement_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "settlement_owner_capital_snapshots_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "settlement_owner_capital_snapshots_project_fkey"
-            columns: ["organization_id", "project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
+            referencedRelation: "people"
             referencedColumns: ["organization_id", "id"]
           },
           {
-            foreignKeyName: "settlement_owner_capital_snapshots_settlement_fkey"
+            foreignKeyName: "tenant_settlement_allocations_settlement_id_fkey"
             columns: ["organization_id", "settlement_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "project_settlements"
             referencedColumns: ["organization_id", "id"]
           },
@@ -2040,7 +1855,7 @@ export type Database = {
           id: string
           journal_entry_id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           payment_date: string
           payment_type: string
           reference_number: string | null
@@ -2052,7 +1867,6 @@ export type Database = {
           status: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           allocation_id: string
@@ -2061,7 +1875,7 @@ export type Database = {
           id?: string
           journal_entry_id: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           payment_date?: string
           payment_type: string
           reference_number?: string | null
@@ -2081,7 +1895,7 @@ export type Database = {
           id?: string
           journal_entry_id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           payment_date?: string
           payment_type?: string
           reference_number?: string | null
@@ -2102,13 +1916,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_payments_account_id_fkey_org_scope_fk"
-            columns: ["organization_id", "account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "settlement_payments_allocation_id_fkey"
             columns: ["allocation_id"]
             isOneToOne: false
@@ -2116,25 +1923,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_payments_allocation_id_fkey_org_scope_fk"
-            columns: ["organization_id", "allocation_id"]
-            isOneToOne: false
-            referencedRelation: "settlement_allocations"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "settlement_payments_journal_entry_id_fkey"
             columns: ["journal_entry_id"]
             isOneToOne: false
             referencedRelation: "journal_entries"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "settlement_payments_journal_entry_id_fkey_org_scope_fk"
-            columns: ["organization_id", "journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "settlement_payments_organization_id_fkey"
@@ -2151,13 +1944,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_payments_reversal_entry_fkey_org_scope_fk"
-            columns: ["organization_id", "reversal_journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "settlement_payments_transaction_id_fkey"
             columns: ["transaction_id"]
             isOneToOne: false
@@ -2165,87 +1951,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "settlement_payments_transaction_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_settlement_payments_account_id_fkey"
+            columns: ["organization_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_settlement_payments_allocation_id_fkey"
+            columns: ["organization_id", "allocation_id"]
+            isOneToOne: false
+            referencedRelation: "settlement_allocations"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_settlement_payments_journal_entry_id_fkey"
+            columns: ["organization_id", "journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_settlement_payments_reversal_entry_fkey"
+            columns: ["organization_id", "reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_settlement_payments_transaction_id_fkey"
             columns: ["organization_id", "transaction_id"]
             isOneToOne: false
             referencedRelation: "transactions"
             referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      subscription_payment_orders: {
-        Row: {
-          amount_minor: number
-          created_at: string
-          created_by: string
-          currency: string
-          expires_at: string
-          failure_reason: string | null
-          id: string
-          organization_id: string
-          paid_at: string | null
-          paymob_intention_id: string | null
-          paymob_order_id: string | null
-          plan_id: string
-          provider: string
-          provider_transaction_id: string | null
-          special_reference: string
-          status: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount_minor: number
-          created_at?: string
-          created_by: string
-          currency?: string
-          expires_at?: string
-          failure_reason?: string | null
-          id?: string
-          organization_id: string
-          paid_at?: string | null
-          paymob_intention_id?: string | null
-          paymob_order_id?: string | null
-          plan_id: string
-          provider?: string
-          provider_transaction_id?: string | null
-          special_reference: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          amount_minor?: number
-          created_at?: string
-          created_by?: string
-          currency?: string
-          expires_at?: string
-          failure_reason?: string | null
-          id?: string
-          organization_id?: string
-          paid_at?: string | null
-          paymob_intention_id?: string | null
-          paymob_order_id?: string | null
-          plan_id?: string
-          provider?: string
-          provider_transaction_id?: string | null
-          special_reference?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "subscription_payment_orders_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "subscription_payment_orders_plan_id_fkey"
-            columns: ["plan_id"]
-            isOneToOne: false
-            referencedRelation: "subscription_plans"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -2256,22 +1994,21 @@ export type Database = {
           code: string
           created_at: string
           currency: string
-          features: NonNullable<Json>
+          features: Json
           id: string
-          limits: NonNullable<Json>
+          limits: Json
           name: string
           price_minor: number
         }
-        ComputedFields: never
         Insert: {
           active?: boolean
           billing_interval: string
           code: string
           created_at?: string
           currency?: string
-          features?: NonNullable<Json>
+          features?: Json
           id?: string
-          limits?: NonNullable<Json>
+          limits?: Json
           name: string
           price_minor?: number
         }
@@ -2281,9 +2018,9 @@ export type Database = {
           code?: string
           created_at?: string
           currency?: string
-          features?: NonNullable<Json>
+          features?: Json
           id?: string
-          limits?: NonNullable<Json>
+          limits?: Json
           name?: string
           price_minor?: number
         }
@@ -2306,7 +2043,6 @@ export type Database = {
           trial_started_at: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
@@ -2356,25 +2092,106 @@ export type Database = {
           },
         ]
       }
+      subscription_payment_orders: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          created_by: string
+          currency: string
+          expires_at: string
+          failure_reason: string | null
+          id: string
+          organization_id: string
+          paid_at: string | null
+          paymob_intention_id: string | null
+          paymob_order_id: string | null
+          provider: string
+          provider_transaction_id: string | null
+          plan_id: string
+          special_reference: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          created_by: string
+          currency?: string
+          expires_at?: string
+          failure_reason?: string | null
+          id?: string
+          organization_id: string
+          paid_at?: string | null
+          paymob_intention_id?: string | null
+          paymob_order_id?: string | null
+          provider?: string
+          provider_transaction_id?: string | null
+          plan_id: string
+          special_reference: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expires_at?: string
+          failure_reason?: string | null
+          id?: string
+          organization_id?: string
+          paid_at?: string | null
+          paymob_intention_id?: string | null
+          paymob_order_id?: string | null
+          provider?: string
+          provider_transaction_id?: string | null
+          plan_id?: string
+          special_reference?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payment_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payment_orders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payment_orders_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transaction_audit_log: {
         Row: {
           action: string
           id: string
           new_data: Json | null
           old_data: Json | null
-          organization_id: string
+          organization_id: string | null
           performed_at: string
           performed_by: string
           reason: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           action: string
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id: string
+          organization_id?: string | null
           performed_at?: string
           performed_by: string
           reason: string
@@ -2385,7 +2202,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
-          organization_id?: string
+          organization_id?: string | null
           performed_at?: string
           performed_by?: string
           reason?: string
@@ -2408,7 +2225,7 @@ export type Database = {
           description: string | null
           from_account_id: string | null
           id: string
-          organization_id: string
+          organization_id: string | null
           person_id: string | null
           project_id: string | null
           replaced_by_transaction_id: string | null
@@ -2419,14 +2236,13 @@ export type Database = {
           transaction_date: string
           transaction_type: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
           description?: string | null
           from_account_id?: string | null
           id?: string
-          organization_id: string
+          organization_id?: string | null
           person_id?: string | null
           project_id?: string | null
           replaced_by_transaction_id?: string | null
@@ -2443,7 +2259,7 @@ export type Database = {
           description?: string | null
           from_account_id?: string | null
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           person_id?: string | null
           project_id?: string | null
           replaced_by_transaction_id?: string | null
@@ -2456,18 +2272,53 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "tenant_transactions_from_account_id_fkey"
+            columns: ["organization_id", "from_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_transactions_person_id_fkey"
+            columns: ["organization_id", "person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_transactions_project_id_fkey"
+            columns: ["organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_transactions_replaced_by_fkey"
+            columns: ["organization_id", "replaced_by_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_transactions_reversal_entry_fkey"
+            columns: ["organization_id", "reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_transactions_to_account_id_fkey"
+            columns: ["organization_id", "to_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
             foreignKeyName: "transactions_from_account_id_fkey"
             columns: ["from_account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "transactions_from_account_id_fkey_org_scope_fk"
-            columns: ["organization_id", "from_account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "transactions_organization_id_fkey"
@@ -2482,13 +2333,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "transactions_person_id_fkey_org_scope_fk"
-            columns: ["organization_id", "person_id"]
-            isOneToOne: false
-            referencedRelation: "people"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "transactions_project_id_fkey"
@@ -2512,25 +2356,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transactions_project_id_fkey_org_scope_fk"
-            columns: ["organization_id", "project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "transactions_replaced_by_fkey"
             columns: ["replaced_by_transaction_id"]
             isOneToOne: false
             referencedRelation: "transactions"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "transactions_replaced_by_fkey_org_scope_fk"
-            columns: ["organization_id", "replaced_by_transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "transactions_reversal_entry_fkey"
@@ -2540,25 +2370,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transactions_reversal_entry_fkey_org_scope_fk"
-            columns: ["organization_id", "reversal_journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "transactions_to_account_id_fkey"
             columns: ["to_account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "transactions_to_account_id_fkey_org_scope_fk"
-            columns: ["organization_id", "to_account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -2568,16 +2384,15 @@ export type Database = {
           created_at: string
           id: string
           installment_id: string
-          organization_id: string
+          organization_id: string | null
           receipt_id: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
           id?: string
           installment_id: string
-          organization_id: string
+          organization_id?: string | null
           receipt_id: string
         }
         Update: {
@@ -2585,15 +2400,22 @@ export type Database = {
           created_at?: string
           id?: string
           installment_id?: string
-          organization_id?: string
+          organization_id?: string | null
           receipt_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "unit_installment_allocations_installment_id__org_scope_fk"
+            foreignKeyName: "tenant_unit_installment_allocations_installment_id_fkey"
             columns: ["organization_id", "installment_id"]
             isOneToOne: false
             referencedRelation: "unit_installments"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_installment_allocations_receipt_id_fkey"
+            columns: ["organization_id", "receipt_id"]
+            isOneToOne: false
+            referencedRelation: "unit_sale_receipts"
             referencedColumns: ["organization_id", "id"]
           },
           {
@@ -2624,13 +2446,6 @@ export type Database = {
             referencedRelation: "unit_sale_receipts"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "unit_installment_allocations_receipt_id_fkey_org_scope_fk"
-            columns: ["organization_id", "receipt_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sale_receipts"
-            referencedColumns: ["organization_id", "id"]
-          },
         ]
       }
       unit_installments: {
@@ -2641,10 +2456,9 @@ export type Database = {
           due_date: string
           id: string
           installment_no: number
-          organization_id: string
+          organization_id: string | null
           sale_id: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -2652,7 +2466,7 @@ export type Database = {
           due_date: string
           id?: string
           installment_no: number
-          organization_id: string
+          organization_id?: string | null
           sale_id: string
         }
         Update: {
@@ -2662,10 +2476,17 @@ export type Database = {
           due_date?: string
           id?: string
           installment_no?: number
-          organization_id?: string
+          organization_id?: string | null
           sale_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tenant_unit_installments_sale_id_fkey"
+            columns: ["organization_id", "sale_id"]
+            isOneToOne: false
+            referencedRelation: "unit_sales"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "unit_installments_organization_id_fkey"
             columns: ["organization_id"]
@@ -2680,69 +2501,6 @@ export type Database = {
             referencedRelation: "unit_sales"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "unit_installments_sale_id_fkey_org_scope_fk"
-            columns: ["organization_id", "sale_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sales"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      unit_reservation_deposit_application_reversals: {
-        Row: {
-          amount: number
-          application_id: string
-          created_at: string
-          created_by: string
-          id: string
-          organization_id: string
-          request_id: string
-          reversal_journal_entry_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount: number
-          application_id: string
-          created_at?: string
-          created_by?: string
-          id?: string
-          organization_id: string
-          request_id: string
-          reversal_journal_entry_id: string
-        }
-        Update: {
-          amount?: number
-          application_id?: string
-          created_at?: string
-          created_by?: string
-          id?: string
-          organization_id?: string
-          request_id?: string
-          reversal_journal_entry_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "unit_reservation_app_reversals_application_fk"
-            columns: ["organization_id", "application_id"]
-            isOneToOne: false
-            referencedRelation: "unit_reservation_deposit_applications"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "unit_reservation_app_reversals_journal_fk"
-            columns: ["organization_id", "reversal_journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "unit_reservation_app_reversals_org_fk"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
         ]
       }
       unit_reservation_deposit_applications: {
@@ -2751,18 +2509,17 @@ export type Database = {
           created_at: string
           deposit_id: string
           id: string
-          organization_id: string
+          organization_id: string | null
           receipt_id: string
           sale_id: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
           deposit_id: string
           id?: string
-          organization_id: string
+          organization_id?: string | null
           receipt_id: string
           sale_id: string
           transaction_id: string
@@ -2772,23 +2529,44 @@ export type Database = {
           created_at?: string
           deposit_id?: string
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           receipt_id?: string
           sale_id?: string
           transaction_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "unit_reservation_deposit_applications_deposi_org_scope_fk"
+            foreignKeyName: "tenant_unit_reservation_deposit_applications_deposit_id_fkey"
             columns: ["organization_id", "deposit_id"]
             isOneToOne: false
             referencedRelation: "unit_reservation_deposits"
             referencedColumns: ["organization_id", "id"]
           },
           {
+            foreignKeyName: "tenant_unit_reservation_deposit_applications_receipt_id_fkey"
+            columns: ["organization_id", "receipt_id"]
+            isOneToOne: false
+            referencedRelation: "unit_sale_receipts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_reservation_deposit_applications_sale_id_fkey"
+            columns: ["organization_id", "sale_id"]
+            isOneToOne: false
+            referencedRelation: "unit_sales"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_reservation_deposit_applications_transaction_id_fke"
+            columns: ["organization_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
             foreignKeyName: "unit_reservation_deposit_applications_deposit_id_fkey"
             columns: ["deposit_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "unit_reservation_deposits"
             referencedColumns: ["id"]
           },
@@ -2800,25 +2578,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unit_reservation_deposit_applications_receip_org_scope_fk"
-            columns: ["organization_id", "receipt_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sale_receipts"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "unit_reservation_deposit_applications_receipt_id_fkey"
             columns: ["receipt_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "unit_sale_receipts"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_reservation_deposit_applications_sale_i_org_scope_fk"
-            columns: ["organization_id", "sale_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sales"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "unit_reservation_deposit_applications_sale_id_fkey"
@@ -2828,16 +2592,9 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unit_reservation_deposit_applications_transa_org_scope_fk"
-            columns: ["organization_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "unit_reservation_deposit_applications_transaction_id_fkey"
             columns: ["transaction_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
@@ -2852,12 +2609,11 @@ export type Database = {
           deposit_id: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           refund_date: string
           request_id: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -2866,7 +2622,7 @@ export type Database = {
           deposit_id: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           refund_date?: string
           request_id: string
           transaction_id: string
@@ -2879,17 +2635,31 @@ export type Database = {
           deposit_id?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           refund_date?: string
           request_id?: string
           transaction_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "unit_reservation_deposit_refunds_account_id__org_scope_fk"
+            foreignKeyName: "tenant_unit_reservation_deposit_refunds_account_id_fkey"
             columns: ["organization_id", "account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_reservation_deposit_refunds_deposit_id_fkey"
+            columns: ["organization_id", "deposit_id"]
+            isOneToOne: false
+            referencedRelation: "unit_reservation_deposits"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_reservation_deposit_refunds_transaction_id_fkey"
+            columns: ["organization_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
             referencedColumns: ["organization_id", "id"]
           },
           {
@@ -2898,13 +2668,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_reservation_deposit_refunds_deposit_id__org_scope_fk"
-            columns: ["organization_id", "deposit_id"]
-            isOneToOne: false
-            referencedRelation: "unit_reservation_deposits"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "unit_reservation_deposit_refunds_deposit_id_fkey"
@@ -2927,13 +2690,6 @@ export type Database = {
             referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "unit_reservation_deposit_refunds_transaction_org_scope_fk"
-            columns: ["organization_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
-          },
         ]
       }
       unit_reservation_deposits: {
@@ -2945,13 +2701,12 @@ export type Database = {
           id: string
           liability_account_id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           receipt_date: string
           request_id: string
           reservation_id: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -2960,7 +2715,7 @@ export type Database = {
           id?: string
           liability_account_id: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           receipt_date?: string
           request_id: string
           reservation_id: string
@@ -2974,7 +2729,7 @@ export type Database = {
           id?: string
           liability_account_id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           receipt_date?: string
           request_id?: string
           reservation_id?: string
@@ -2982,25 +2737,39 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "unit_reservation_deposits_account_id_fkey"
-            columns: ["account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_reservation_deposits_account_id_fkey_org_scope_fk"
+            foreignKeyName: "tenant_unit_reservation_deposits_account_id_fkey"
             columns: ["organization_id", "account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["organization_id", "id"]
           },
           {
-            foreignKeyName: "unit_reservation_deposits_liability_account__org_scope_fk"
+            foreignKeyName: "tenant_unit_reservation_deposits_liability_account_id_fkey"
             columns: ["organization_id", "liability_account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_reservation_deposits_reservation_id_fkey"
+            columns: ["organization_id", "reservation_id"]
+            isOneToOne: false
+            referencedRelation: "unit_reservations"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_reservation_deposits_transaction_id_fkey"
+            columns: ["organization_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "unit_reservation_deposits_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "unit_reservation_deposits_liability_account_id_fkey"
@@ -3017,25 +2786,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unit_reservation_deposits_reservation_id_fke_org_scope_fk"
-            columns: ["organization_id", "reservation_id"]
-            isOneToOne: false
-            referencedRelation: "unit_reservations"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "unit_reservation_deposits_reservation_id_fkey"
             columns: ["reservation_id"]
             isOneToOne: false
             referencedRelation: "unit_reservations"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_reservation_deposits_transaction_id_fke_org_scope_fk"
-            columns: ["organization_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "unit_reservation_deposits_transaction_id_fkey"
@@ -3054,13 +2809,12 @@ export type Database = {
           deposit_agreed: number
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           reservation_date: string
           status: string
           unit_id: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           customer_name: string
@@ -3068,7 +2822,7 @@ export type Database = {
           deposit_agreed?: number
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           reservation_date?: string
           status?: string
           unit_id: string
@@ -3081,13 +2835,20 @@ export type Database = {
           deposit_agreed?: number
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           reservation_date?: string
           status?: string
           unit_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tenant_unit_reservations_unit_id_fkey"
+            columns: ["organization_id", "unit_id"]
+            isOneToOne: false
+            referencedRelation: "project_units"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "unit_reservations_organization_id_fkey"
             columns: ["organization_id"]
@@ -3102,62 +2863,6 @@ export type Database = {
             referencedRelation: "project_units"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "unit_reservations_unit_id_fkey_org_scope_fk"
-            columns: ["organization_id", "unit_id"]
-            isOneToOne: false
-            referencedRelation: "project_units"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
-      }
-      unit_sale_cancellations: {
-        Row: {
-          cancelled_at: string
-          created_at: string
-          created_by: string
-          id: string
-          organization_id: string
-          reason: string
-          request_id: string
-          sale_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          cancelled_at?: string
-          created_at?: string
-          created_by?: string
-          id?: string
-          organization_id: string
-          reason: string
-          request_id: string
-          sale_id: string
-        }
-        Update: {
-          cancelled_at?: string
-          created_at?: string
-          created_by?: string
-          id?: string
-          organization_id?: string
-          reason?: string
-          request_id?: string
-          sale_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "unit_sale_cancellations_org_fk"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_sale_cancellations_sale_fk"
-            columns: ["organization_id", "sale_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sales"
-            referencedColumns: ["organization_id", "id"]
-          },
         ]
       }
       unit_sale_receipts: {
@@ -3167,7 +2872,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           receipt_date: string
           reference_number: string | null
           request_id: string
@@ -3175,14 +2880,13 @@ export type Database = {
           status: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           receipt_date?: string
           reference_number?: string | null
           request_id: string
@@ -3196,7 +2900,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           receipt_date?: string
           reference_number?: string | null
           request_id?: string
@@ -3206,18 +2910,32 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "tenant_unit_sale_receipts_account_id_fkey"
+            columns: ["organization_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_sale_receipts_sale_id_fkey"
+            columns: ["organization_id", "sale_id"]
+            isOneToOne: false
+            referencedRelation: "unit_sales"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_unit_sale_receipts_transaction_id_fkey"
+            columns: ["organization_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
             foreignKeyName: "unit_sale_receipts_account_id_fkey"
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_sale_receipts_account_id_fkey_org_scope_fk"
-            columns: ["organization_id", "account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "unit_sale_receipts_organization_id_fkey"
@@ -3234,25 +2952,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unit_sale_receipts_sale_id_fkey_org_scope_fk"
-            columns: ["organization_id", "sale_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sales"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "unit_sale_receipts_transaction_id_fkey"
             columns: ["transaction_id"]
             isOneToOne: true
             referencedRelation: "transactions"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_sale_receipts_transaction_id_fkey_org_scope_fk"
-            columns: ["organization_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -3272,7 +2976,6 @@ export type Database = {
           sale_id: string
           transaction_id: string
         }
-        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -3303,97 +3006,40 @@ export type Database = {
           sale_id?: string
           transaction_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "unit_sale_refunds_account_fk"
-            columns: ["organization_id", "account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "unit_sale_refunds_org_fk"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_sale_refunds_receipt_fk"
-            columns: ["organization_id", "receipt_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sale_receipts"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "unit_sale_refunds_reversal_entry_fk"
-            columns: ["organization_id", "reversal_journal_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "unit_sale_refunds_sale_fk"
-            columns: ["organization_id", "sale_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sales"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "unit_sale_refunds_transaction_fk"
-            columns: ["organization_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
+        Relationships: []
       }
-      unit_sale_reservation_links: {
+      unit_sale_cancellations: {
         Row: {
+          cancelled_at: string
           created_at: string
+          created_by: string
           id: string
           organization_id: string
-          reservation_id: string
+          reason: string
+          request_id: string
           sale_id: string
         }
-        ComputedFields: never
         Insert: {
+          cancelled_at?: string
           created_at?: string
+          created_by?: string
           id?: string
           organization_id: string
-          reservation_id: string
+          reason: string
+          request_id: string
           sale_id: string
         }
         Update: {
+          cancelled_at?: string
           created_at?: string
+          created_by?: string
           id?: string
           organization_id?: string
-          reservation_id?: string
+          reason?: string
+          request_id?: string
           sale_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "unit_sale_reservation_links_org_fk"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_sale_reservation_links_reservation_fk"
-            columns: ["organization_id", "reservation_id"]
-            isOneToOne: false
-            referencedRelation: "unit_reservations"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
-            foreignKeyName: "unit_sale_reservation_links_sale_fk"
-            columns: ["organization_id", "sale_id"]
-            isOneToOne: false
-            referencedRelation: "unit_sales"
-            referencedColumns: ["organization_id", "id"]
-          },
-        ]
+        Relationships: []
       }
       unit_sales: {
         Row: {
@@ -3403,12 +3049,11 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
-          organization_id: string
+          organization_id: string | null
           sale_price: number
           status: string
           unit_id: string
         }
-        ComputedFields: never
         Insert: {
           buyer_name: string
           buyer_phone?: string | null
@@ -3416,7 +3061,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id: string
+          organization_id?: string | null
           sale_price: number
           status?: string
           unit_id: string
@@ -3428,12 +3073,19 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          organization_id?: string
+          organization_id?: string | null
           sale_price?: number
           status?: string
           unit_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tenant_unit_sales_unit_id_fkey"
+            columns: ["organization_id", "unit_id"]
+            isOneToOne: false
+            referencedRelation: "project_units"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "unit_sales_organization_id_fkey"
             columns: ["organization_id"]
@@ -3444,16 +3096,9 @@ export type Database = {
           {
             foreignKeyName: "unit_sales_unit_id_fkey"
             columns: ["unit_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "project_units"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "unit_sales_unit_id_fkey_org_scope_fk"
-            columns: ["organization_id", "unit_id"]
-            isOneToOne: false
-            referencedRelation: "project_units"
-            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -3464,7 +3109,6 @@ export type Database = {
           role: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           full_name: string
@@ -3500,7 +3144,6 @@ export type Database = {
           total_income: number | null
           total_units: number | null
         }
-        ComputedFields: never
         Relationships: []
       }
       project_unit_sales_summary: {
@@ -3513,7 +3156,6 @@ export type Database = {
           sold_units: number | null
           total_units: number | null
         }
-        ComputedFields: never
         Relationships: []
       }
       unit_customer_statement: {
@@ -3540,7 +3182,6 @@ export type Database = {
           unit_code: string | null
           unit_id: string | null
         }
-        ComputedFields: never
         Relationships: []
       }
       unit_customer_statement_events: {
@@ -3567,7 +3208,6 @@ export type Database = {
           unit_code: string | null
           unit_id: string | null
         }
-        ComputedFields: never
         Relationships: []
       }
       unit_installment_balances: {
@@ -3586,7 +3226,6 @@ export type Database = {
           unit_code: string | null
           unit_id: string | null
         }
-        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "project_units_project_id_fkey"
@@ -3619,7 +3258,7 @@ export type Database = {
           {
             foreignKeyName: "unit_sales_unit_id_fkey"
             columns: ["unit_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "project_units"
             referencedColumns: ["id"]
           },
@@ -3627,50 +3266,23 @@ export type Database = {
       }
     }
     Functions: {
+      preview_account_purge: {
+        Args: { p_account_id: string }
+        Returns: Json
+      }
+
+      reverse_erroneous_account_opening_balance: {
+        Args: { p_account_id: string }
+        Returns: string
+      }
+
+      reverse_erroneous_revenue_account_opening_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+
       accept_organization_invitation: {
         Args: { p_invitation_id: string }
-        Returns: string
-      }
-      admin_activate_subscription: {
-        Args: { p_note: string; p_organization_id: string; p_plan_code: string }
-        Returns: string
-      }
-      admin_confirm_paymob_duplicate_refund: {
-        Args: {
-          p_alert_id: string
-          p_note: string
-          p_refund_amount_minor: number
-          p_refund_transaction_id: string
-        }
-        Returns: string
-      }
-      admin_list_paymob_duplicate_charge_alerts: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          alert_id: string
-          amount_minor: number
-          currency: string
-          detected_at: string
-          duplicate_transaction_id: string
-          organization_id: string
-          organization_name: string
-          original_transaction_id: string
-          payment_order_id: string
-          provider_event_id: string
-          provider_refund_transaction_id: string
-          refund_amount_minor: number
-          refund_confirmed_at: string
-          resolution_note: string
-          resolved_at: string
-          status: string
-        }[]
-      }
-      admin_review_paymob_duplicate_charge_alert: {
-        Args: { p_alert_id: string; p_note: string; p_status: string }
-        Returns: string
-      }
-      admin_set_organization_status: {
-        Args: { p_note: string; p_organization_id: string; p_status: string }
         Returns: string
       }
       approve_project_settlement: {
@@ -3689,11 +3301,15 @@ export type Database = {
         Args: { p_reason: string; p_request_id: string; p_sale_id: string }
         Returns: string
       }
+      set_project_closure_cash_account: {
+        Args: { p_account_id: string; p_project_id: string }
+        Returns: undefined
+      }
       close_project_after_reconciliation: {
         Args: {
           p_closing_date: string
           p_final_settlement_id: string
-          p_notes?: string
+          p_notes?: string | null
           p_project_id: string
         }
         Returns: string
@@ -3702,9 +3318,21 @@ export type Database = {
         Args: {
           p_closing_date: string
           p_final_settlement_id: string
-          p_notes: string
+          p_notes: string | null
           p_project_id: string
           p_request_id: string
+        }
+        Returns: string
+      }
+      create_account_with_opening_balance: {
+        Args: {
+          p_account_category: string | null
+          p_account_name: string
+          p_account_type: string
+          p_currency: string
+          p_opening_amount: number
+          p_owner_person_id: string | null
+          p_project_id: string | null
         }
         Returns: string
       }
@@ -3716,18 +3344,42 @@ export type Database = {
           p_project_id: string
           p_request_id: string
         }
+        Returns: string | null
+      }
+      record_project_owner_capital_movement: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_effective_date: string
+          p_movement_type: string
+          p_project_id: string
+          p_request_id: string
+        }
         Returns: string
       }
-      create_account_with_opening_balance: {
+      reverse_project_owner_capital_movement: {
         Args: {
-          p_account_category: string
-          p_account_name: string
-          p_account_type: string
-          p_currency: string
-          p_opening_amount: number
-          p_owner_person_id: string
-          p_project_id: string
+          p_description: string
+          p_effective_date: string
+          p_movement_id: string
+          p_request_id: string
         }
+        Returns: string
+      }
+      record_project_owner_capital_closure_payment: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_closure_id: string
+          p_notes: string
+          p_payment_date: string
+          p_reference_number: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      reverse_project_owner_capital_closure_payment: {
+        Args: { p_payment_id: string; p_reason: string }
         Returns: string
       }
       create_customer_organization: {
@@ -3738,6 +3390,43 @@ export type Database = {
         Args: { p_email: string; p_organization_id: string; p_role: string }
         Returns: string
       }
+      admin_activate_subscription: {
+        Args: { p_note: string; p_organization_id: string; p_plan_code: string }
+        Returns: string
+      }
+      admin_set_organization_status: {
+        Args: { p_note: string; p_organization_id: string; p_status: string }
+        Returns: string
+      }
+      admin_list_paymob_duplicate_charge_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          alert_id: string
+          organization_id: string
+          organization_name: string
+          payment_order_id: string
+          original_transaction_id: string | null
+          duplicate_transaction_id: string
+          provider_event_id: string
+          amount_minor: number
+          currency: string
+          status: string
+          detected_at: string
+          resolved_at: string | null
+          resolution_note: string | null
+          provider_refund_transaction_id: string | null
+          refund_amount_minor: number | null
+          refund_confirmed_at: string | null
+        }[]
+      }
+      admin_review_paymob_duplicate_charge_alert: {
+        Args: { p_alert_id: string; p_status: string; p_note: string }
+        Returns: string
+      }
+      admin_confirm_paymob_duplicate_refund: {
+        Args: { p_alert_id: string; p_refund_transaction_id: string; p_refund_amount_minor: number; p_note: string }
+        Returns: string
+      }
       create_unit_installment_schedule: {
         Args: {
           p_first_due_date: string
@@ -3746,7 +3435,7 @@ export type Database = {
         }
         Returns: number
       }
-      current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
+      current_user_role: { Args: never; Returns: string }
       edit_transaction: {
         Args: {
           p_amount: number
@@ -3762,10 +3451,6 @@ export type Database = {
           p_transaction_type: string
         }
         Returns: string
-      }
-      get_installment_push_config: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
       }
       get_party_loss_balance: {
         Args: {
@@ -3809,28 +3494,14 @@ export type Database = {
         Args: { p_settlement_id: string }
         Returns: undefined
       }
-      preview_account_purge: { Args: { p_account_id: string }; Returns: Json }
-      process_paymob_subscription_payment: {
-        Args: {
-          p_amount_minor: number
-          p_currency: string
-          p_payload_hash: string
-          p_payment_order_id: string
-          p_paymob_order_id: string
-          p_provider_event_id: string
-          p_success: boolean
-          p_transaction_id: string
-        }
-        Returns: Json
-      }
       record_and_post_transaction:
         | {
             Args: {
               p_amount: number
-              p_description: string
+              p_description: string | null
               p_from_account_id: string
-              p_person_id: string
-              p_project_id: string
+              p_person_id: string | null
+              p_project_id: string | null
               p_to_account_id: string
               p_transaction_date: string
               p_transaction_type: string
@@ -3840,10 +3511,10 @@ export type Database = {
         | {
             Args: {
               p_amount: number
-              p_description: string
+              p_description: string | null
               p_from_account_id: string
-              p_person_id: string
-              p_project_id: string
+              p_person_id: string | null
+              p_project_id: string | null
               p_request_id: string
               p_to_account_id: string
               p_transaction_date: string
@@ -3856,9 +3527,9 @@ export type Database = {
           p_account_id: string
           p_allocation_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_payment_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
         }
         Returns: string
@@ -3875,37 +3546,14 @@ export type Database = {
         }
         Returns: string
       }
-      record_project_owner_capital_closure_payment: {
-        Args: {
-          p_account_id: string
-          p_amount: number
-          p_closure_id: string
-          p_notes: string
-          p_payment_date: string
-          p_reference_number: string
-          p_request_id: string
-        }
-        Returns: string
-      }
-      record_project_owner_capital_movement: {
-        Args: {
-          p_amount: number
-          p_description: string
-          p_effective_date: string
-          p_movement_type: string
-          p_project_id: string
-          p_request_id: string
-        }
-        Returns: string
-      }
       record_project_owner_closure_payment: {
         Args: {
           p_account_id: string
           p_amount: number
           p_closure_id: string
-          p_notes: string
+          p_notes: string | null
           p_payment_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
         }
         Returns: string
@@ -3914,7 +3562,7 @@ export type Database = {
         Args: {
           p_account_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_receipt_date: string
           p_request_id: string
           p_reservation_id: string
@@ -3926,7 +3574,7 @@ export type Database = {
           p_account_id: string
           p_amount: number
           p_deposit_id: string
-          p_notes: string
+          p_notes: string | null
           p_refund_date: string
           p_request_id: string
         }
@@ -3936,42 +3584,20 @@ export type Database = {
         Args: {
           p_account_id: string
           p_amount: number
-          p_notes: string
+          p_notes: string | null
           p_receipt_date: string
-          p_reference_number: string
+          p_reference_number: string | null
           p_request_id: string
           p_sale_id: string
         }
         Returns: string
       }
       record_unit_sale_refund: {
-        Args: {
-          p_notes: string
-          p_receipt_id: string
-          p_refund_date: string
-          p_request_id: string
-        }
-        Returns: string
-      }
-      reverse_erroneous_account_opening_balance: {
-        Args: { p_account_id: string }
+        Args: { p_notes: string | null; p_receipt_id: string; p_refund_date: string; p_request_id: string }
         Returns: string
       }
       reverse_investor_settlement_payment: {
         Args: { p_payment_id: string; p_reason: string }
-        Returns: string
-      }
-      reverse_project_owner_capital_closure_payment: {
-        Args: { p_payment_id: string; p_reason: string }
-        Returns: string
-      }
-      reverse_project_owner_capital_movement: {
-        Args: {
-          p_description: string
-          p_effective_date: string
-          p_movement_id: string
-          p_request_id: string
-        }
         Returns: string
       }
       reverse_project_owner_closure_payment: {
@@ -3985,14 +3611,6 @@ export type Database = {
       revoke_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: boolean
-      }
-      set_installment_vapid_keys: {
-        Args: { p_private_key: string; p_public_key: string }
-        Returns: undefined
-      }
-      set_project_closure_cash_account: {
-        Args: { p_account_id: string; p_project_id: string }
-        Returns: string
       }
     }
     Enums: {

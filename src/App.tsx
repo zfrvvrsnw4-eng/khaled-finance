@@ -532,85 +532,17 @@ export default function App({ organizationId, organizationRole, organizationName
         setRealEstateError(unitResult.error?.message||accountResult.error?.message||summaryResult.error?.message||costResult.error?.message||statementResult.error?.message||"تعذر تحميل بيانات المشروع العقاري");
         setRealEstateLoading(false);return;
       }
+
+      const unitRows=unitResult.data??[];
+      const accountRows=accountResult.data??[];
+      const accountNames=new Map(accountRows.map(account=>[account.id,account.account_name]));
       setRealEstateStatementRows(statementResult.data??[]);
-      const unitRows=unitResult.data??[];setRealEstateUnits(unitRows);
-      setRealEstateAccounts(accountResult.data??[]);
+      setRealEstateUnits(unitRows);
+      setRealEstateAccounts(accountRows);
       setRealEstateSummary(summaryResult.data??null);
-      setRealEstateCosts((costResult.data??[]).map(cost=>({...cost,accounts:{account_name:accountResult.data?.find(account=>account.id===cost.account_id)?.account_name??null}})));
-      const unitIds=unitRows.map(u=>u.id);
-      if(unitIds.length){
-        const [{data:salesData,error:salesError},{data:reservationData,error:reservationError}]=await Promise.all([
-          supabase!.from("unit_sales").select("*").in("unit_id",unitIds).order("contract_date",{ascending:false}),
-          supabase!.from("unit_reservations").select("*").in("unit_id",unitIds).order("reservation_date",{ascending:false}),
-        ]);
-        if(salesError)throw salesError;
-        if(reservationError)throw reservationError;
-        const saleRows=salesData??[];setRealEstateSales(saleRows);
-        setRealEstateReservations(reservationData??[]);
-        const reservationIds=(reservationData??[]).map(r=>r.id);
-        if(reservationIds.length){
-          const {data:depositData,error:depositError}=await supabase!.from("unit_reservation_deposits").select("*").in("reservation_id",reservationIds).order("receipt_date",{ascending:false});
-          if(depositError)throw depositError;
-          const depositRows=depositData??[];
-          const depositIds=depositRows.map(d=>d.id);
-          const depositAccountIds=[...new Set(depositRows.map(d=>d.account_id).filter(Boolean))];
-          const [{data:depositAccounts,error:depositAccountsError},{data:refundData,error:refundError}]=await Promise.all([
-            depositAccountIds.length
-              ? supabase!.from("accounts").select("id,account_name").in("id",depositAccountIds)
-              : Promise.resolve({data:[],error:null}),
-            depositIds.length
-              ? supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
-              : Promise.resolve({data:[],error:null}),
-          ]);
-          if(depositAccountsError)throw depositAccountsError;
-          if(refundError)throw refundError;
-          const depositAccountNames=new Map((depositAccounts??[]).map(account=>[account.id,account.account_name]));
-          setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:depositAccountNames.get(d.account_id)??null}})));
-          const refundRows=refundData??[];
-          if(refundRows.length){
-            const refundAccountIds=[...new Set(refundRows.map(x=>x.account_id).filter(Boolean))];
-            const {data:refundAccounts,error:refundAccountsError}=refundAccountIds.length
-              ? await supabase!.from("accounts").select("id,account_name").in("id",refundAccountIds)
-              : {data:[],error:null};
-            if(refundAccountsError)throw refundAccountsError;
-            const refundAccountNames=new Map((refundAccounts??[]).map(account=>[account.id,account.account_name]));
-            setRealEstateReservationRefunds(refundRows.map(x=>({...x,accounts:{account_name:refundAccountNames.get(x.account_id)??null}})));
-          }else setRealEstateReservationRefunds([]);
-        }else {setRealEstateReservationDeposits([]);setRealEstateReservationRefunds([]);}
-        const saleIds=saleRows.map(s=>s.id);
-        if(saleIds.length){
-          const [{data:receiptData,error:receiptError},{data:installmentData,error:installmentError},{data:saleRefundData,error:saleRefundError},{data:saleCancellationData,error:saleCancellationError}]=await Promise.all([
-            supabase!.from("unit_sale_receipts").select("*").in("sale_id",saleIds).order("receipt_date",{ascending:false}),
-            supabase!.from("unit_installment_balances").select("*").in("sale_id",saleIds).order("due_date",{ascending:true}),
-            supabase!.from("unit_sale_refunds").select("*").in("sale_id",saleIds).order("refund_date",{ascending:false}),
-            supabase!.from("unit_sale_cancellations").select("*").in("sale_id",saleIds).order("cancelled_at",{ascending:false}),
-          ]);
-          if(receiptError)throw receiptError;
-          if(installmentError)throw installmentError;
-          if(saleRefundError)throw saleRefundError;
-          if(saleCancellationError)throw saleCancellationError;
-          const receiptRows=receiptData??[];
-          const saleRefundRows=saleRefundData??[];
-          const receiptAccountIds=[...new Set(receiptRows.map(x=>x.account_id).filter(Boolean))];
-          const saleRefundAccountIds=[...new Set(saleRefundRows.map(x=>x.account_id).filter(Boolean))];
-          const [{data:receiptAccounts,error:receiptAccountsError},{data:saleRefundAccounts,error:saleRefundAccountsError}]=await Promise.all([
-            receiptAccountIds.length
-              ? supabase!.from("accounts").select("id,account_name").in("id",receiptAccountIds)
-              : Promise.resolve({data:[],error:null}),
-            saleRefundAccountIds.length
-              ? supabase!.from("accounts").select("id,account_name").in("id",saleRefundAccountIds)
-              : Promise.resolve({data:[],error:null}),
-          ]);
-          if(receiptAccountsError)throw receiptAccountsError;
-          if(saleRefundAccountsError)throw saleRefundAccountsError;
-          const receiptAccountNames=new Map((receiptAccounts??[]).map(account=>[account.id,account.account_name]));
-          const saleRefundAccountNames=new Map((saleRefundAccounts??[]).map(account=>[account.id,account.account_name]));
-          setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:receiptAccountNames.get(x.account_id)??null}})));
-          setRealEstateInstallments(installmentData??[]);
-          setRealEstateSaleRefunds(saleRefundRows.map(x=>({...x,accounts:{account_name:saleRefundAccountNames.get(x.account_id)??null}})));
-          setRealEstateSaleCancellations(saleCancellationData??[]);
-        }else {setRealEstateReceipts([]);setRealEstateInstallments([]);setRealEstateSaleRefunds([]);setRealEstateSaleCancellations([]);}
-      }else{
+      setRealEstateCosts((costResult.data??[]).map(cost=>({...cost,accounts:{account_name:accountNames.get(cost.account_id)??null}})));
+
+      if(!unitRows.length){
         setRealEstateSales([]);
         setRealEstateReservations([]);
         setRealEstateReservationDeposits([]);
@@ -619,10 +551,93 @@ export default function App({ organizationId, organizationRole, organizationName
         setRealEstateInstallments([]);
         setRealEstateSaleRefunds([]);
         setRealEstateSaleCancellations([]);
+        setRealEstateLoading(false);
+        return;
       }
+
+      // Fetch sales and reservations together; all subsequent reads are batched by their IDs.
+      const [{data:salesData,error:salesError},{data:reservationData,error:reservationError}]=await Promise.all([
+        supabase!.from("unit_sales").select("*").in("unit_id",unitRows.map(u=>u.id)).order("contract_date",{ascending:false}),
+        supabase!.from("unit_reservations").select("*").in("unit_id",unitRows.map(u=>u.id)).order("reservation_date",{ascending:false}),
+      ]);
+      if(salesError)throw salesError;
+      if(reservationError)throw reservationError;
+      if(!active)return;
+
+      const saleRows=salesData??[];
+      const reservationRows=reservationData??[];
+      const saleIds=saleRows.map(s=>s.id);
+      const reservationIds=reservationRows.map(r=>r.id);
+      setRealEstateSales(saleRows);
+      setRealEstateReservations(reservationRows);
+
+      // Run independent sale and reservation child queries concurrently.
+      const [
+        depositResult,
+        receiptResult,
+        installmentResult,
+        saleRefundResult,
+        saleCancellationResult
+      ]=await Promise.all([
+        reservationIds.length
+          ? supabase!.from("unit_reservation_deposits").select("*").in("reservation_id",reservationIds).order("receipt_date",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_sale_receipts").select("*").in("sale_id",saleIds).order("receipt_date",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_installment_balances").select("*").in("sale_id",saleIds).order("due_date",{ascending:true})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_sale_refunds").select("*").in("sale_id",saleIds).order("refund_date",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_sale_cancellations").select("*").in("sale_id",saleIds).order("cancelled_at",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+      ]);
+      if(depositResult.error)throw depositResult.error;
+      if(receiptResult.error)throw receiptResult.error;
+      if(installmentResult.error)throw installmentResult.error;
+      if(saleRefundResult.error)throw saleRefundResult.error;
+      if(saleCancellationResult.error)throw saleCancellationResult.error;
+      if(!active)return;
+
+      const depositRows=depositResult.data??[];
+      const receiptRows=receiptResult.data??[];
+      const saleRefundRows=saleRefundResult.data??[];
+      const depositIds=depositRows.map(d=>d.id);
+
+      // Deposit refunds depend on deposit IDs; fetch them alongside one combined account-name lookup.
+      const relatedAccountIds=[...new Set([
+        ...depositRows.map(x=>x.account_id),
+        ...receiptRows.map(x=>x.account_id),
+        ...saleRefundRows.map(x=>x.account_id),
+      ].filter(Boolean))];
+      const [depositRefundResult,relatedAccountsResult]=await Promise.all([
+        depositIds.length
+          ? supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+        relatedAccountIds.length
+          ? supabase!.from("accounts").select("id,account_name").in("id",relatedAccountIds)
+          : Promise.resolve({data:[],error:null}),
+      ]);
+      if(depositRefundResult.error)throw depositRefundResult.error;
+      if(relatedAccountsResult.error)throw relatedAccountsResult.error;
+      if(!active)return;
+
+      const allAccountNames=new Map([
+        ...accountNames,
+        ...(relatedAccountsResult.data??[]).map(account=>[account.id,account.account_name] as const),
+      ]);
+      const depositRefundRows=depositRefundResult.data??[];
+      setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:allAccountNames.get(d.account_id)??null}})));
+      setRealEstateReservationRefunds(depositRefundRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));
+      setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));
+      setRealEstateInstallments(installmentResult.data??[]);
+      setRealEstateSaleRefunds(saleRefundRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));
+      setRealEstateSaleCancellations(saleCancellationResult.data??[]);
       setRealEstateLoading(false);
     })().catch(err=>{if(active){setRealEstateError("تعذر تحميل تفاصيل الوحدات: "+(err?.message||"خطأ غير معروف"));setRealEstateLoading(false);}});
-    return()=>{active=false;};
   },[section,session,realEstateProjectId,realEstateRefresh]);
 
   useEffect(() => {

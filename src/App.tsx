@@ -607,7 +607,7 @@ export default function App({ organizationId, organizationRole, organizationName
       const saleRefundRows=saleRefundResult.data??[];
       const depositIds=depositRows.map(d=>d.id);
 
-      // Deposit refunds depend on deposit IDs; fetch them alongside one combined account-name lookup.
+      // Deposit refunds depend on deposit IDs; then resolve every related account name in one batch.
       const {data:depositRefundData,error:depositRefundError}=depositIds.length
         ? await supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
         : {data:[],error:null};

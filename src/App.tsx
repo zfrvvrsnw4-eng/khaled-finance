@@ -608,28 +608,28 @@ export default function App({ organizationId, organizationRole, organizationName
       const depositIds=depositRows.map(d=>d.id);
 
       // Deposit refunds depend on deposit IDs; fetch them alongside one combined account-name lookup.
+      const {data:depositRefundData,error:depositRefundError}=depositIds.length
+        ? await supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
+        : {data:[],error:null};
+      if(depositRefundError)throw depositRefundError;
+      if(!active)return;
+      const depositRefundRows=depositRefundData??[];
       const relatedAccountIds=[...new Set([
         ...depositRows.map(x=>x.account_id),
+        ...depositRefundRows.map(x=>x.account_id),
         ...receiptRows.map(x=>x.account_id),
         ...saleRefundRows.map(x=>x.account_id),
       ].filter(Boolean))];
-      const [depositRefundResult,relatedAccountsResult]=await Promise.all([
-        depositIds.length
-          ? supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
-          : Promise.resolve({data:[],error:null}),
-        relatedAccountIds.length
-          ? supabase!.from("accounts").select("id,account_name").in("id",relatedAccountIds)
-          : Promise.resolve({data:[],error:null}),
-      ]);
-      if(depositRefundResult.error)throw depositRefundResult.error;
-      if(relatedAccountsResult.error)throw relatedAccountsResult.error;
+      const {data:relatedAccounts,error:relatedAccountsError}=relatedAccountIds.length
+        ? await supabase!.from("accounts").select("id,account_name").in("id",relatedAccountIds)
+        : {data:[],error:null};
+      if(relatedAccountsError)throw relatedAccountsError;
       if(!active)return;
 
       const allAccountNames=new Map([
         ...accountNames,
-        ...(relatedAccountsResult.data??[]).map(account=>[account.id,account.account_name] as const),
+        ...(relatedAccounts??[]).map(account=>[account.id,account.account_name] as const),
       ]);
-      const depositRefundRows=depositRefundResult.data??[];
       setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:allAccountNames.get(d.account_id)??null}})));
       setRealEstateReservationRefunds(depositRefundRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));
       setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));

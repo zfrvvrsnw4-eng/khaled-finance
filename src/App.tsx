@@ -1149,38 +1149,30 @@ export default function App({ organizationId, organizationRole, organizationName
       supabase.from("accounts").select("*").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, project_type, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
-      supabase.from("journal_entries").select("id").eq("status", "posted"),
-    ]).then(async ([ar, pr, pe, je]) => {
+    ]).then(async ([ar, pr, pe]) => {
       if (!active) return;
       if (ar.error) {
         setAccountsError("تعذر تحميل الحسابات: " + ar.error.message);
       } else {
         setAccounts(ar.data ?? []);
-        if (je.error) {
-          setAccountsError("تعذر تحميل أرصدة الحسابات: " + je.error.message);
+        const jr = await db.rpc("get_account_ledger_totals");
+        if (!active) return;
+        if (jr.error) {
+          setAccountsError("تعذر تحميل أرصدة الحسابات: " + jr.error.message);
         } else {
-          const entryIds = (je.data ?? []).map((entry) => entry.id);
-          const jr = entryIds.length
-            ? await db.from("journal_lines").select("account_id,debit,credit").in("journal_entry_id", entryIds)
-            : { data: [], error: null };
-          if (!active) return;
-          if (jr.error) {
-            setAccountsError("تعذر تحميل أرصدة الحسابات: " + jr.error.message);
-          } else {
-            const movement: Record<string, {debit:number;credit:number}> = {};
-            for (const line of jr.data ?? []) {
-              const current = movement[line.account_id] ?? {debit:0,credit:0};
-              current.debit += Number(line.debit || 0);
-              current.credit += Number(line.credit || 0);
-              movement[line.account_id] = current;
-            }
-            const balances: Record<string,number> = {};
-            for (const account of ar.data ?? []) {
-              const totals = movement[account.id] ?? {debit:0,credit:0};
-              balances[account.id] = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
-            }
-            setAccountBalances(balances);
+          const movement: Record<string, {debit:number;credit:number}> = {};
+          for (const row of jr.data ?? []) {
+            movement[row.account_id] = {
+              debit: Number(row.total_debit || 0),
+              credit: Number(row.total_credit || 0),
+            };
           }
+          const balances: Record<string,number> = {};
+          for (const account of ar.data ?? []) {
+            const totals = movement[account.id] ?? {debit:0,credit:0};
+            balances[account.id] = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
+          }
+          setAccountBalances(balances);
         }
       }
       if (!pr.error) setProjects(pr.data ?? []);
@@ -1199,7 +1191,7 @@ export default function App({ organizationId, organizationRole, organizationName
     let active = true;
     Promise.all([
       supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").in("account_type", ["cash","bank"]).order("account_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!journal_lines_journal_entry_id_fkey_org_scope_fk!inner(status)").eq("journal_entries.status","posted"),
+      supabase.rpc("get_account_ledger_totals"),
     ]).then(([ar,jr]) => {
       if (!active) return;
       if (ar.error || jr.error) {
@@ -1207,15 +1199,12 @@ export default function App({ organizationId, organizationRole, organizationName
         setSettlementCashAccounts([]);
         return;
       }
-      const movement: Record<string,{debit:number;credit:number}> = {};
-      for (const line of jr.data ?? []) {
-        const current = movement[line.account_id] ?? {debit:0,credit:0};
-        current.debit += Number(line.debit || 0);
-        current.credit += Number(line.credit || 0);
-        movement[line.account_id] = current;
-      }
+      const movement = new Map((jr.data ?? []).map(row => [row.account_id, {
+        debit: Number(row.total_debit || 0),
+        credit: Number(row.total_credit || 0),
+      }]));
       setSettlementCashAccounts((ar.data ?? []).filter(account => !account.account_name.toLowerCase().includes("test")).map(account => {
-        const totals = movement[account.id] ?? {debit:0,credit:0};
+        const totals = movement.get(account.id) ?? {debit:0,credit:0};
         const balance = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
         return {id:account.id,account_name:account.account_name,project_id:account.project_id,currency:account.currency,balance};
       }));

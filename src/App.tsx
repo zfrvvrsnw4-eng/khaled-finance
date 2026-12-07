@@ -669,9 +669,9 @@ export default function App({ organizationId, organizationRole, organizationName
       setDashboardStats({
         activeProjects: projectList.filter(project => project.status === "active").length,
         peopleCount: peopleResult.count ?? 0,
-        revenue: totals.reduce((sum, item) => sum + item.revenue, 0),
-        expenses: totals.reduce((sum, item) => sum + item.expenses, 0),
-        net: totals.reduce((sum, item) => sum + item.net, 0),
+        revenue: totals.reduce((sum, item) => sum + Number(item.total_revenue ?? 0), 0),
+        expenses: totals.reduce((sum, item) => sum + Number(item.total_expenses ?? 0), 0),
+        net: totals.reduce((sum, item) => sum + Number(item.net_result ?? 0), 0),
       });
       setDashboardTransactions(visibleTransactions(transactionResult.data ?? [], projectList).slice(0, 6));
       setDashboardLoading(false);

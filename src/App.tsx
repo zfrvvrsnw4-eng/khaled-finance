@@ -643,16 +643,12 @@ export default function App({ organizationId, organizationRole, organizationName
         return;
       }
       const projectList = projectResult.data ?? [];
-      const totals = await Promise.all(projectList.map(async project => {
-        const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
-          p_project_id: project.id,
-          p_period_start: "2000-01-01",
-          p_period_end: formatLocalDateInput(),
-        });
-        if (resultError) throw resultError;
-        const result = Array.isArray(data) ? data[0] : data;
-        return { revenue: Number(result?.total_revenue ?? 0), expenses: Number(result?.total_expenses ?? 0), net: Number(result?.net_result ?? 0) };
-      }));
+      const { data: totalsData, error: totalsError } = await supabase!.rpc("get_projects_financial_results", {
+        p_period_start: "2000-01-01",
+        p_period_end: formatLocalDateInput(),
+      });
+      if (totalsError) throw totalsError;
+      const totals = totalsData ?? [];
       if (!active) return;
       setDashboardStats({
         activeProjects: projectList.filter(project => project.status === "active").length,
@@ -682,14 +678,14 @@ export default function App({ organizationId, organizationRole, organizationName
     try {
       const { data: projectList, error: projectError } = await supabase.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name");
       if (projectError) throw projectError;
-      const results = await Promise.all((projectList ?? []).map(async project => {
-        const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
-          p_project_id: project.id,
-          p_period_start: reportFrom,
-          p_period_end: reportTo,
-        });
-        if (resultError) throw resultError;
-        const result = Array.isArray(data) ? data[0] : data;
+      const { data: totalsData, error: totalsError } = await supabase!.rpc("get_projects_financial_results", {
+        p_period_start: reportFrom,
+        p_period_end: reportTo,
+      });
+      if (totalsError) throw totalsError;
+      const totalsByProject = new Map((totalsData ?? []).map(result => [String(result.project_id), result]));
+      const results = (projectList ?? []).map(project => {
+        const result = totalsByProject.get(String(project.id));
         return {
           id: project.id,
           name: project.project_name,
@@ -697,7 +693,7 @@ export default function App({ organizationId, organizationRole, organizationName
           expenses: Number(result?.total_expenses ?? 0),
           net: Number(result?.net_result ?? 0),
         };
-      }));
+      });
       setReportRows(results);
     } catch (error: any) {
       setReportRows([]);

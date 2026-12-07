@@ -3485,6 +3485,26 @@ export type Database = {
           total_revenue: number
         }[]
       }
+      get_projects_financial_results: {
+        Args: {
+          p_period_end: string
+          p_period_start: string
+        }
+        Returns: {
+          project_id: string
+          net_result: number
+          total_expenses: number
+          total_revenue: number
+        }[]
+      }
+      get_account_ledger_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_id: string
+          total_credit: number
+          total_debit: number
+        }[]
+      }
       post_journal_entry: { Args: { p_entry_id: string }; Returns: string }
       prepare_project_settlement: {
         Args: { p_settlement_id: string }

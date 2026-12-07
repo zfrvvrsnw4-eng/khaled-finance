@@ -38,8 +38,9 @@ jobs:
           import { readFileSync, existsSync } from "node:fs";
           const html = readFileSync("dist/index.html", "utf8");
           const manifest = JSON.parse(readFileSync("dist/manifest.webmanifest", "utf8"));
-          if (!html.includes("Mizan Doc — نظام محاسبي ومالي للمشروعات والاستثمارات")) {
-            throw new Error("Production HTML is missing the Mizan Doc title.");
+          const title = html.match(/<title>(.*?)<\/title>/)?.[1] ?? "";
+          if (title !== "Mizan Doc | ميزان دوك - برنامج محاسبة وإدارة مالية") {
+            throw new Error(`Unexpected Mizan Doc production title: ${title}`);
           }
           if (manifest.short_name !== "Mizan Doc" || !manifest.name.includes("نظام محاسبي ومالي")) {
             throw new Error("PWA manifest branding is incorrect.");

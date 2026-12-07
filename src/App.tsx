@@ -532,85 +532,17 @@ export default function App({ organizationId, organizationRole, organizationName
         setRealEstateError(unitResult.error?.message||accountResult.error?.message||summaryResult.error?.message||costResult.error?.message||statementResult.error?.message||"تعذر تحميل بيانات المشروع العقاري");
         setRealEstateLoading(false);return;
       }
+
+      const unitRows=unitResult.data??[];
+      const accountRows=accountResult.data??[];
+      const accountNames=new Map(accountRows.map(account=>[account.id,account.account_name]));
       setRealEstateStatementRows(statementResult.data??[]);
-      const unitRows=unitResult.data??[];setRealEstateUnits(unitRows);
-      setRealEstateAccounts(accountResult.data??[]);
+      setRealEstateUnits(unitRows);
+      setRealEstateAccounts(accountRows);
       setRealEstateSummary(summaryResult.data??null);
-      setRealEstateCosts((costResult.data??[]).map(cost=>({...cost,accounts:{account_name:accountResult.data?.find(account=>account.id===cost.account_id)?.account_name??null}})));
-      const unitIds=unitRows.map(u=>u.id);
-      if(unitIds.length){
-        const [{data:salesData,error:salesError},{data:reservationData,error:reservationError}]=await Promise.all([
-          supabase!.from("unit_sales").select("*").in("unit_id",unitIds).order("contract_date",{ascending:false}),
-          supabase!.from("unit_reservations").select("*").in("unit_id",unitIds).order("reservation_date",{ascending:false}),
-        ]);
-        if(salesError)throw salesError;
-        if(reservationError)throw reservationError;
-        const saleRows=salesData??[];setRealEstateSales(saleRows);
-        setRealEstateReservations(reservationData??[]);
-        const reservationIds=(reservationData??[]).map(r=>r.id);
-        if(reservationIds.length){
-          const {data:depositData,error:depositError}=await supabase!.from("unit_reservation_deposits").select("*").in("reservation_id",reservationIds).order("receipt_date",{ascending:false});
-          if(depositError)throw depositError;
-          const depositRows=depositData??[];
-          const depositIds=depositRows.map(d=>d.id);
-          const depositAccountIds=[...new Set(depositRows.map(d=>d.account_id).filter(Boolean))];
-          const [{data:depositAccounts,error:depositAccountsError},{data:refundData,error:refundError}]=await Promise.all([
-            depositAccountIds.length
-              ? supabase!.from("accounts").select("id,account_name").in("id",depositAccountIds)
-              : Promise.resolve({data:[],error:null}),
-            depositIds.length
-              ? supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
-              : Promise.resolve({data:[],error:null}),
-          ]);
-          if(depositAccountsError)throw depositAccountsError;
-          if(refundError)throw refundError;
-          const depositAccountNames=new Map((depositAccounts??[]).map(account=>[account.id,account.account_name]));
-          setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:depositAccountNames.get(d.account_id)??null}})));
-          const refundRows=refundData??[];
-          if(refundRows.length){
-            const refundAccountIds=[...new Set(refundRows.map(x=>x.account_id).filter(Boolean))];
-            const {data:refundAccounts,error:refundAccountsError}=refundAccountIds.length
-              ? await supabase!.from("accounts").select("id,account_name").in("id",refundAccountIds)
-              : {data:[],error:null};
-            if(refundAccountsError)throw refundAccountsError;
-            const refundAccountNames=new Map((refundAccounts??[]).map(account=>[account.id,account.account_name]));
-            setRealEstateReservationRefunds(refundRows.map(x=>({...x,accounts:{account_name:refundAccountNames.get(x.account_id)??null}})));
-          }else setRealEstateReservationRefunds([]);
-        }else {setRealEstateReservationDeposits([]);setRealEstateReservationRefunds([]);}
-        const saleIds=saleRows.map(s=>s.id);
-        if(saleIds.length){
-          const [{data:receiptData,error:receiptError},{data:installmentData,error:installmentError},{data:saleRefundData,error:saleRefundError},{data:saleCancellationData,error:saleCancellationError}]=await Promise.all([
-            supabase!.from("unit_sale_receipts").select("*").in("sale_id",saleIds).order("receipt_date",{ascending:false}),
-            supabase!.from("unit_installment_balances").select("*").in("sale_id",saleIds).order("due_date",{ascending:true}),
-            supabase!.from("unit_sale_refunds").select("*").in("sale_id",saleIds).order("refund_date",{ascending:false}),
-            supabase!.from("unit_sale_cancellations").select("*").in("sale_id",saleIds).order("cancelled_at",{ascending:false}),
-          ]);
-          if(receiptError)throw receiptError;
-          if(installmentError)throw installmentError;
-          if(saleRefundError)throw saleRefundError;
-          if(saleCancellationError)throw saleCancellationError;
-          const receiptRows=receiptData??[];
-          const saleRefundRows=saleRefundData??[];
-          const receiptAccountIds=[...new Set(receiptRows.map(x=>x.account_id).filter(Boolean))];
-          const saleRefundAccountIds=[...new Set(saleRefundRows.map(x=>x.account_id).filter(Boolean))];
-          const [{data:receiptAccounts,error:receiptAccountsError},{data:saleRefundAccounts,error:saleRefundAccountsError}]=await Promise.all([
-            receiptAccountIds.length
-              ? supabase!.from("accounts").select("id,account_name").in("id",receiptAccountIds)
-              : Promise.resolve({data:[],error:null}),
-            saleRefundAccountIds.length
-              ? supabase!.from("accounts").select("id,account_name").in("id",saleRefundAccountIds)
-              : Promise.resolve({data:[],error:null}),
-          ]);
-          if(receiptAccountsError)throw receiptAccountsError;
-          if(saleRefundAccountsError)throw saleRefundAccountsError;
-          const receiptAccountNames=new Map((receiptAccounts??[]).map(account=>[account.id,account.account_name]));
-          const saleRefundAccountNames=new Map((saleRefundAccounts??[]).map(account=>[account.id,account.account_name]));
-          setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:receiptAccountNames.get(x.account_id)??null}})));
-          setRealEstateInstallments(installmentData??[]);
-          setRealEstateSaleRefunds(saleRefundRows.map(x=>({...x,accounts:{account_name:saleRefundAccountNames.get(x.account_id)??null}})));
-          setRealEstateSaleCancellations(saleCancellationData??[]);
-        }else {setRealEstateReceipts([]);setRealEstateInstallments([]);setRealEstateSaleRefunds([]);setRealEstateSaleCancellations([]);}
-      }else{
+      setRealEstateCosts((costResult.data??[]).map(cost=>({...cost,accounts:{account_name:accountNames.get(cost.account_id)??null}})));
+
+      if(!unitRows.length){
         setRealEstateSales([]);
         setRealEstateReservations([]);
         setRealEstateReservationDeposits([]);
@@ -619,10 +551,94 @@ export default function App({ organizationId, organizationRole, organizationName
         setRealEstateInstallments([]);
         setRealEstateSaleRefunds([]);
         setRealEstateSaleCancellations([]);
+        setRealEstateLoading(false);
+        return;
       }
+
+      // Fetch sales and reservations together; all subsequent reads are batched by their IDs.
+      const [{data:salesData,error:salesError},{data:reservationData,error:reservationError}]=await Promise.all([
+        supabase!.from("unit_sales").select("*").in("unit_id",unitRows.map(u=>u.id)).order("contract_date",{ascending:false}),
+        supabase!.from("unit_reservations").select("*").in("unit_id",unitRows.map(u=>u.id)).order("reservation_date",{ascending:false}),
+      ]);
+      if(salesError)throw salesError;
+      if(reservationError)throw reservationError;
+      if(!active)return;
+
+      const saleRows=salesData??[];
+      const reservationRows=reservationData??[];
+      const saleIds=saleRows.map(s=>s.id);
+      const reservationIds=reservationRows.map(r=>r.id);
+      setRealEstateSales(saleRows);
+      setRealEstateReservations(reservationRows);
+
+      // Run independent sale and reservation child queries concurrently.
+      const [
+        depositResult,
+        receiptResult,
+        installmentResult,
+        saleRefundResult,
+        saleCancellationResult
+      ]=await Promise.all([
+        reservationIds.length
+          ? supabase!.from("unit_reservation_deposits").select("*").in("reservation_id",reservationIds).order("receipt_date",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_sale_receipts").select("*").in("sale_id",saleIds).order("receipt_date",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_installment_balances").select("*").in("sale_id",saleIds).order("due_date",{ascending:true})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_sale_refunds").select("*").in("sale_id",saleIds).order("refund_date",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+        saleIds.length
+          ? supabase!.from("unit_sale_cancellations").select("*").in("sale_id",saleIds).order("cancelled_at",{ascending:false})
+          : Promise.resolve({data:[],error:null}),
+      ]);
+      if(depositResult.error)throw depositResult.error;
+      if(receiptResult.error)throw receiptResult.error;
+      if(installmentResult.error)throw installmentResult.error;
+      if(saleRefundResult.error)throw saleRefundResult.error;
+      if(saleCancellationResult.error)throw saleCancellationResult.error;
+      if(!active)return;
+
+      const depositRows=depositResult.data??[];
+      const receiptRows=receiptResult.data??[];
+      const saleRefundRows=saleRefundResult.data??[];
+      const depositIds=depositRows.map(d=>d.id);
+
+      // Deposit refunds depend on deposit IDs; then resolve every related account name in one batch.
+      const {data:depositRefundData,error:depositRefundError}=depositIds.length
+        ? await supabase!.from("unit_reservation_deposit_refunds").select("*").in("deposit_id",depositIds).order("refund_date",{ascending:false})
+        : {data:[],error:null};
+      if(depositRefundError)throw depositRefundError;
+      if(!active)return;
+      const depositRefundRows=depositRefundData??[];
+      const relatedAccountIds=[...new Set([
+        ...depositRows.map(x=>x.account_id),
+        ...depositRefundRows.map(x=>x.account_id),
+        ...receiptRows.map(x=>x.account_id),
+        ...saleRefundRows.map(x=>x.account_id),
+      ].filter(Boolean))];
+      const {data:relatedAccounts,error:relatedAccountsError}=relatedAccountIds.length
+        ? await supabase!.from("accounts").select("id,account_name").in("id",relatedAccountIds)
+        : {data:[],error:null};
+      if(relatedAccountsError)throw relatedAccountsError;
+      if(!active)return;
+
+      const allAccountNames=new Map([
+        ...accountNames,
+        ...(relatedAccounts??[]).map(account=>[account.id,account.account_name] as const),
+      ]);
+      setRealEstateReservationDeposits(depositRows.map(d=>({...d,accounts:{account_name:allAccountNames.get(d.account_id)??null}})));
+      setRealEstateReservationRefunds(depositRefundRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));
+      setRealEstateReceipts(receiptRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));
+      setRealEstateInstallments(installmentResult.data??[]);
+      setRealEstateSaleRefunds(saleRefundRows.map(x=>({...x,accounts:{account_name:allAccountNames.get(x.account_id)??null}})));
+      setRealEstateSaleCancellations(saleCancellationResult.data??[]);
       setRealEstateLoading(false);
     })().catch(err=>{if(active){setRealEstateError("تعذر تحميل تفاصيل الوحدات: "+(err?.message||"خطأ غير معروف"));setRealEstateLoading(false);}});
-    return()=>{active=false;};
+    return ()=>{active=false;};
   },[section,session,realEstateProjectId,realEstateRefresh]);
 
   useEffect(() => {
@@ -643,23 +659,20 @@ export default function App({ organizationId, organizationRole, organizationName
         return;
       }
       const projectList = projectResult.data ?? [];
-      const totals = await Promise.all(projectList.map(async project => {
-        const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
-          p_project_id: project.id,
-          p_period_start: "2000-01-01",
-          p_period_end: formatLocalDateInput(),
-        });
-        if (resultError) throw resultError;
-        const result = Array.isArray(data) ? data[0] : data;
-        return { revenue: Number(result?.total_revenue ?? 0), expenses: Number(result?.total_expenses ?? 0), net: Number(result?.net_result ?? 0) };
-      }));
+      const { data: totalsData, error: totalsError } = await supabase!.rpc("get_projects_financial_results", {
+        p_period_start: "2000-01-01",
+        p_period_end: formatLocalDateInput(),
+      });
+      if (totalsError) throw totalsError;
+      const visibleProjectIds = new Set(projectList.map(project => String(project.id)));
+      const totals = (totalsData ?? []).filter(item => visibleProjectIds.has(String(item.project_id)));
       if (!active) return;
       setDashboardStats({
         activeProjects: projectList.filter(project => project.status === "active").length,
         peopleCount: peopleResult.count ?? 0,
-        revenue: totals.reduce((sum, item) => sum + item.revenue, 0),
-        expenses: totals.reduce((sum, item) => sum + item.expenses, 0),
-        net: totals.reduce((sum, item) => sum + item.net, 0),
+        revenue: totals.reduce((sum, item) => sum + Number(item.total_revenue ?? 0), 0),
+        expenses: totals.reduce((sum, item) => sum + Number(item.total_expenses ?? 0), 0),
+        net: totals.reduce((sum, item) => sum + Number(item.net_result ?? 0), 0),
       });
       setDashboardTransactions(visibleTransactions(transactionResult.data ?? [], projectList).slice(0, 6));
       setDashboardLoading(false);
@@ -682,14 +695,14 @@ export default function App({ organizationId, organizationRole, organizationName
     try {
       const { data: projectList, error: projectError } = await supabase.from("projects").select("id,project_name").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name");
       if (projectError) throw projectError;
-      const results = await Promise.all((projectList ?? []).map(async project => {
-        const { data, error: resultError } = await supabase!.rpc("get_project_financial_result", {
-          p_project_id: project.id,
-          p_period_start: reportFrom,
-          p_period_end: reportTo,
-        });
-        if (resultError) throw resultError;
-        const result = Array.isArray(data) ? data[0] : data;
+      const { data: totalsData, error: totalsError } = await supabase!.rpc("get_projects_financial_results", {
+        p_period_start: reportFrom,
+        p_period_end: reportTo,
+      });
+      if (totalsError) throw totalsError;
+      const totalsByProject = new Map((totalsData ?? []).map(result => [String(result.project_id), result]));
+      const results = (projectList ?? []).map(project => {
+        const result = totalsByProject.get(String(project.id));
         return {
           id: project.id,
           name: project.project_name,
@@ -697,7 +710,7 @@ export default function App({ organizationId, organizationRole, organizationName
           expenses: Number(result?.total_expenses ?? 0),
           net: Number(result?.net_result ?? 0),
         };
-      }));
+      });
       setReportRows(results);
     } catch (error: any) {
       setReportRows([]);
@@ -1152,38 +1165,30 @@ export default function App({ organizationId, organizationRole, organizationName
       supabase.from("accounts").select("*").not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, project_name, project_type, description").not("project_name","ilike","%test%").not("project_name","ilike","%تجريب%").order("project_name"),
       supabase.from("people").select("id, full_name, is_active").eq("is_active", true).not("full_name","ilike","%test%").not("full_name","ilike","%تجريب%").order("full_name"),
-      supabase.from("journal_entries").select("id").eq("status", "posted"),
-    ]).then(async ([ar, pr, pe, je]) => {
+    ]).then(async ([ar, pr, pe]) => {
       if (!active) return;
       if (ar.error) {
         setAccountsError("تعذر تحميل الحسابات: " + ar.error.message);
       } else {
         setAccounts(ar.data ?? []);
-        if (je.error) {
-          setAccountsError("تعذر تحميل أرصدة الحسابات: " + je.error.message);
+        const jr = await db.rpc("get_account_ledger_totals");
+        if (!active) return;
+        if (jr.error) {
+          setAccountsError("تعذر تحميل أرصدة الحسابات: " + jr.error.message);
         } else {
-          const entryIds = (je.data ?? []).map((entry) => entry.id);
-          const jr = entryIds.length
-            ? await db.from("journal_lines").select("account_id,debit,credit").in("journal_entry_id", entryIds)
-            : { data: [], error: null };
-          if (!active) return;
-          if (jr.error) {
-            setAccountsError("تعذر تحميل أرصدة الحسابات: " + jr.error.message);
-          } else {
-            const movement: Record<string, {debit:number;credit:number}> = {};
-            for (const line of jr.data ?? []) {
-              const current = movement[line.account_id] ?? {debit:0,credit:0};
-              current.debit += Number(line.debit || 0);
-              current.credit += Number(line.credit || 0);
-              movement[line.account_id] = current;
-            }
-            const balances: Record<string,number> = {};
-            for (const account of ar.data ?? []) {
-              const totals = movement[account.id] ?? {debit:0,credit:0};
-              balances[account.id] = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
-            }
-            setAccountBalances(balances);
+          const movement: Record<string, {debit:number;credit:number}> = {};
+          for (const row of jr.data ?? []) {
+            movement[row.account_id] = {
+              debit: Number(row.total_debit || 0),
+              credit: Number(row.total_credit || 0),
+            };
           }
+          const balances: Record<string,number> = {};
+          for (const account of ar.data ?? []) {
+            const totals = movement[account.id] ?? {debit:0,credit:0};
+            balances[account.id] = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
+          }
+          setAccountBalances(balances);
         }
       }
       if (!pr.error) setProjects(pr.data ?? []);
@@ -1202,7 +1207,7 @@ export default function App({ organizationId, organizationRole, organizationName
     let active = true;
     Promise.all([
       supabase.from("accounts").select("id,account_name,account_type,project_id,currency,normal_balance,opening_balance").eq("is_active", true).not("account_name","ilike","%test%").not("account_name","ilike","%تجريب%").in("account_type", ["cash","bank"]).order("account_name"),
-      supabase.from("journal_lines").select("account_id,debit,credit,journal_entries!journal_lines_journal_entry_id_fkey_org_scope_fk!inner(status)").eq("journal_entries.status","posted"),
+      supabase.rpc("get_account_ledger_totals"),
     ]).then(([ar,jr]) => {
       if (!active) return;
       if (ar.error || jr.error) {
@@ -1210,15 +1215,12 @@ export default function App({ organizationId, organizationRole, organizationName
         setSettlementCashAccounts([]);
         return;
       }
-      const movement: Record<string,{debit:number;credit:number}> = {};
-      for (const line of jr.data ?? []) {
-        const current = movement[line.account_id] ?? {debit:0,credit:0};
-        current.debit += Number(line.debit || 0);
-        current.credit += Number(line.credit || 0);
-        movement[line.account_id] = current;
-      }
+      const movement = new Map((jr.data ?? []).map(row => [row.account_id, {
+        debit: Number(row.total_debit || 0),
+        credit: Number(row.total_credit || 0),
+      }]));
       setSettlementCashAccounts((ar.data ?? []).filter(account => !account.account_name.toLowerCase().includes("test")).map(account => {
-        const totals = movement[account.id] ?? {debit:0,credit:0};
+        const totals = movement.get(account.id) ?? {debit:0,credit:0};
         const balance = Number(account.opening_balance || 0) + (account.normal_balance === "credit" ? totals.credit - totals.debit : totals.debit - totals.credit);
         return {id:account.id,account_name:account.account_name,project_id:account.project_id,currency:account.currency,balance};
       }));

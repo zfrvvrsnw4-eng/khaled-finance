@@ -638,6 +638,7 @@ export default function App({ organizationId, organizationRole, organizationName
       setRealEstateSaleCancellations(saleCancellationResult.data??[]);
       setRealEstateLoading(false);
     })().catch(err=>{if(active){setRealEstateError("تعذر تحميل تفاصيل الوحدات: "+(err?.message||"خطأ غير معروف"));setRealEstateLoading(false);}});
+    return ()=>{active=false;};
   },[section,session,realEstateProjectId,realEstateRefresh]);
 
   useEffect(() => {

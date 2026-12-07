@@ -648,7 +648,8 @@ export default function App({ organizationId, organizationRole, organizationName
         p_period_end: formatLocalDateInput(),
       });
       if (totalsError) throw totalsError;
-      const totals = totalsData ?? [];
+      const visibleProjectIds = new Set(projectList.map(project => String(project.id)));
+      const totals = (totalsData ?? []).filter(item => visibleProjectIds.has(String(item.project_id)));
       if (!active) return;
       setDashboardStats({
         activeProjects: projectList.filter(project => project.status === "active").length,

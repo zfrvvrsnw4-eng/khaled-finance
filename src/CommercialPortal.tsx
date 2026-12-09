@@ -187,19 +187,6 @@ export default function CommercialPortal() {
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
     let alive = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!alive) return;
-      setSession(data.session);
-      if (data.session?.user) {
-        try { await loadWorkspace(data.session.user.id); }
-        catch (e: any) { setError(friendlyError(e.message || "تعذر تحميل بيانات المؤسسة.")); }
-      }
-    }).catch((e: any) => {
-      if (!alive) return;
-      setError(friendlyError(e?.message || "تعذر التحقق من جلسة الدخول."));
-    }).finally(() => {
-      if (alive) setLoading(false);
-    });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
       if (event === "SIGNED_OUT") { setPasswordRecovery(false); setPasswordCompromisedWarning(false); }
@@ -207,9 +194,20 @@ export default function CommercialPortal() {
       if (!nextSession) {
         setActiveOrganizationId(null); setActiveWorkspace(null); setBillingWorkspace(null);
         setMemberships([]); setInvitations([]); setOrganizations([]); setSubscriptions({}); setDuplicateChargeAlerts([]); setPlatformAuditLogs([]); setOrganizationSearch(""); setAlertNotes({}); setAlertRefundRefs({}); setAlertRefundAmounts({}); setIsPlatformAdmin(false);
-      } else {
-        window.setTimeout(() => loadWorkspace(nextSession.user.id).catch((e: any) => setError(friendlyError(e.message))), 0);
+        setLoading(false);
+        return;
       }
+
+      // INITIAL_SESSION is the single source for the first workspace load.
+      // SIGNED_IN handles later logins; token refreshes must not reload the workspace.
+      if (event !== "INITIAL_SESSION" && event !== "SIGNED_IN") return;
+      setLoading(true);
+      window.setTimeout(() => {
+        if (!alive) return;
+        void loadWorkspace(nextSession.user.id)
+          .catch((e: any) => { if (alive) setError(friendlyError(e.message || "تعذر تحميل بيانات المؤسسة.")); })
+          .finally(() => { if (alive) setLoading(false); });
+      }, 0);
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [loadWorkspace]);

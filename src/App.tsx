@@ -3040,9 +3040,9 @@ export default function App({ organizationId, organizationRole, organizationName
       <div className="nav-caption">{language === "ar" ? "القائمة الرئيسية" : "MAIN MENU"}</div>
       <nav>{visibleNavItems.map(item => <button key={item.id} className={section===item.id ? "nav-link active" : "nav-link"} onClick={()=>{setSection(item.id);setSelectedProjectId("");setSelectedRecordId("");setSelectedReportProjectId("");setSelectedTrialBalanceAccountId("");setRealEstateProjectId("");setSelectedUnitId("");setSettlementDetailId(null);setSettlementAllocations([]);setSetupWizardProjectId(null);setMobileMenu(false)}}><item.icon size={19}/><span>{labels[item.id]}</span>{section===item.id && <ChevronLeft size={16}/>}</button>)}</nav>
       <div className="sidebar-legal-links" style={{padding:"12px 18px",display:"grid",gap:9,fontSize:12,borderTop:"1px solid var(--border, #e5e7eb)"}}>
-        <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{color:"inherit",textDecoration:"none"}}>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</a>
-        <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{color:"inherit",textDecoration:"none"}}>{language === "ar" ? "شروط الاستخدام" : "Terms of Use"}</a>
-        <a href="/support.html" target="_blank" rel="noopener noreferrer" style={{color:"inherit",textDecoration:"none"}}>{language === "ar" ? "الدعم والتواصل" : "Support & Contact"}</a>
+        <a href="/privacy.html" style={{display:"block",color:"inherit",textDecoration:"none",cursor:"pointer",pointerEvents:"auto"}}>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</a>
+        <a href="/terms.html" style={{display:"block",color:"inherit",textDecoration:"none",cursor:"pointer",pointerEvents:"auto"}}>{language === "ar" ? "شروط الاستخدام" : "Terms of Use"}</a>
+        <a href="/support.html" style={{display:"block",color:"inherit",textDecoration:"none",cursor:"pointer",pointerEvents:"auto"}}>{language === "ar" ? "الدعم والتواصل" : "Support & Contact"}</a>
       </div>
       <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile?.full_name?.slice(0,1) || "م"}</div><div className="user-info"><b>{profile?.full_name || "مستخدم النظام"}</b><small>{roleLabel}</small></div><button className="icon-btn" onClick={signOut} title="العودة لمساحات العمل"><LogOut size={17}/></button></div></div>
     </aside>

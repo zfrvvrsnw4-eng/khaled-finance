@@ -1,0 +1,42 @@
+name: Authenticated workspace load test (development only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace-load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify required secrets are configured
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_DEV_ANON_KEY }}
+          LOAD_TEST_EMAIL: ${{ secrets.LOAD_TEST_EMAIL }}
+          LOAD_TEST_PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+        run: |
+          test -n "$SUPABASE_URL" || (echo "Missing SUPABASE_DEV_URL secret" && exit 1)
+          test -n "$SUPABASE_ANON_KEY" || (echo "Missing SUPABASE_DEV_ANON_KEY secret" && exit 1)
+          test -n "$LOAD_TEST_EMAIL" || (echo "Missing LOAD_TEST_EMAIL secret" && exit 1)
+          test -n "$LOAD_TEST_PASSWORD" || (echo "Missing LOAD_TEST_PASSWORD secret" && exit 1)
+          case "$SUPABASE_URL" in
+            https://buvaukrdvsxvfynwyoku.supabase.co) ;;
+            *) echo "Refusing to run: URL is not the approved development Supabase project." && exit 1 ;;
+          esac
+
+      - name: Run authenticated workspace API load test
+        uses: grafana/k6-action@v0.3.1
+        with:
+          filename: tests/load/k6-workspace.js
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_DEV_ANON_KEY }}
+          LOAD_TEST_EMAIL: ${{ secrets.LOAD_TEST_EMAIL }}
+          LOAD_TEST_PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}

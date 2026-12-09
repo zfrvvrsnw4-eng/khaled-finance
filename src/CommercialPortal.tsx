@@ -112,9 +112,34 @@ export default function CommercialPortal() {
 
   const loadWorkspace = useCallback(async (userId: string) => {
     if (!supabase) return;
-    const { data: adminRow, error: adminError } = await supabase
-      .from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle();
+    // These four reads are independent; run them together to reduce startup latency.
+    const planQuery = supabase
+      .from("subscription_plans")
+      .select("code,name,billing_interval,price_minor,currency,limits,features,active")
+      .gt("price_minor", 0)
+      .order("price_minor", { ascending: true });
+    const [adminResult, planResult, memberResult, invitationResult] = await Promise.all([
+      supabase.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle(),
+      planQuery,
+      supabase.from("organization_members")
+        .select("organization_id, role, status")
+        .eq("user_id", userId)
+        .eq("status", "active"),
+      supabase.from("organization_invitations")
+        .select("id, organization_id, invite_email, role, expires_at")
+        .is("accepted_at", null)
+        .is("revoked_at", null)
+        .gt("expires_at", new Date().toISOString()),
+    ]);
+    const { data: adminRow, error: adminError } = adminResult;
+    const { data: planRows, error: planError } = planResult;
+    const { data: memberRows, error: memberError } = memberResult;
+    const { data: invitationRows, error: invitationError } = invitationResult;
     if (adminError) throw adminError;
+    if (planError) throw planError;
+    if (memberError) throw memberError;
+    if (invitationError) throw invitationError;
+
     const platformAdmin = Boolean(adminRow);
     setIsPlatformAdmin(platformAdmin);
     if (platformAdmin) {
@@ -133,30 +158,9 @@ export default function CommercialPortal() {
       setDuplicateChargeAlerts([]);
       setPlatformAuditLogs([]);
     }
-    let planQuery = supabase
-      .from("subscription_plans")
-      .select("code,name,billing_interval,price_minor,currency,limits,features,active")
-      .gt("price_minor", 0)
-      .order("price_minor", { ascending: true });
-    const { data: planRows, error: planError } = await planQuery;
-    if (planError) throw planError;
     setSubscriptionPlans((planRows || []) as SubscriptionPlan[]);
-
-    const { data: memberRows, error: memberError } = await supabase
-      .from("organization_members")
-      .select("organization_id, role, status")
-      .eq("user_id", userId)
-      .eq("status", "active");
-    if (memberError) throw memberError;
     const activeMemberships = (memberRows || []) as Membership[];
     setMemberships(activeMemberships);
-    const { data: invitationRows, error: invitationError } = await supabase
-      .from("organization_invitations")
-      .select("id, organization_id, invite_email, role, expires_at")
-      .is("accepted_at", null)
-      .is("revoked_at", null)
-      .gt("expires_at", new Date().toISOString());
-    if (invitationError) throw invitationError;
     setInvitations((invitationRows || []) as Invitation[]);
     const ids = activeMemberships.map((m) => m.organization_id);
 

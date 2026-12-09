@@ -1,0 +1,27 @@
+name: Preview load test
+
+on:
+  push:
+    branches:
+      - perf/dedupe-workspace-initial-load
+    paths:
+      - tests/load/k6-preview.js
+      - .github/workflows/preview-load-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run controlled k6 test against the fixed Preview deployment
+        uses: grafana/k6-action@v0.3.1
+        with:
+          filename: tests/load/k6-preview.js
+        env:
+          BASE_URL: https://7294fc5f.khaled-finance.pages.dev

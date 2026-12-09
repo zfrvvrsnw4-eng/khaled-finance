@@ -15,4 +15,7 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url><loc>https://mizandoc.site/privacy.html</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://mizandoc.site/terms.html</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://mizandoc.site/support.html</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
 </urlset>

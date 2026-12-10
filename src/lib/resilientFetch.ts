@@ -41,11 +41,35 @@ function recordSuccess() {
   circuitOpenedUntil = 0;
 }
 
+function safePath(input: RequestInfo | URL) {
+  const rawUrl = input instanceof Request ? input.url : String(input);
+  try {
+    return new URL(rawUrl).pathname;
+  } catch {
+    return "/rest/v1/unknown";
+  }
+}
+
+function reportApiHealth(path: string, status: number, durationMs: number, attempt: number) {
+  // Deliberately omit query strings, request/response bodies, user IDs, and headers.
+  if (status >= 500 || status === 429 || durationMs >= 1_500) {
+    console.warn("[mizan-api-health]", {
+      path,
+      status,
+      duration_ms: Math.round(durationMs),
+      retry_attempt: attempt,
+    });
+  }
+}
+
 export const resilientSupabaseFetch: typeof fetch = async (input, init) => {
   if (!isReadOnlyDataApi(input, init)) return fetch(input, init);
 
-  const now = Date.now();
+  const path = safePath(input);
+  const requestStartedAt = Date.now();
+  const now = requestStartedAt;
   if (now < circuitOpenedUntil) {
+    reportApiHealth(path, 503, Date.now() - requestStartedAt, 0);
     return new Response(
       JSON.stringify({ message: "Service temporarily unavailable. Please retry shortly." }),
       {
@@ -68,11 +92,13 @@ export const resilientSupabaseFetch: typeof fetch = async (input, init) => {
       if (!TRANSIENT_STATUSES.has(response.status) || attempt === MAX_RETRIES) {
         if (response.ok) recordSuccess();
         else if (response.status >= 500 || response.status === 429) recordFailure(Date.now());
+        reportApiHealth(path, response.status, Date.now() - requestStartedAt, attempt);
         return response;
       }
     } catch (error) {
       if (init?.signal?.aborted || attempt === MAX_RETRIES) {
         recordFailure(Date.now());
+        reportApiHealth(path, 0, Date.now() - requestStartedAt, attempt);
         throw error;
       }
     }

@@ -22,9 +22,20 @@ function isReadOnlyDataApi(input: RequestInfo | URL, init?: RequestInit) {
 
 function retryDelay(response: Response | null, attempt: number) {
   const retryAfter = response?.headers.get("Retry-After");
-  const retryAfterMs = retryAfter ? Number(retryAfter) * 1000 : 0;
+  let retryAfterMs = 0;
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    retryAfterMs = Number.isFinite(seconds)
+      ? Math.max(0, seconds * 1_000)
+      : Math.max(0, Date.parse(retryAfter) - Date.now());
+  }
   const exponential = 200 * 2 ** attempt;
-  return Math.min(2_000, Math.max(exponential, Number.isFinite(retryAfterMs) ? retryAfterMs : 0));
+  return Math.min(2_000, Math.max(exponential, retryAfterMs));
+}
+
+function isRequestAborted(input: RequestInfo | URL, init?: RequestInit) {
+  const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+  return signal?.aborted === true;
 }
 
 function recordFailure(now: number) {
@@ -96,7 +107,7 @@ export const resilientSupabaseFetch: typeof fetch = async (input, init) => {
         return response;
       }
     } catch (error) {
-      if (init?.signal?.aborted || attempt === MAX_RETRIES) {
+      if (isRequestAborted(input, init) || attempt === MAX_RETRIES) {
         recordFailure(Date.now());
         reportApiHealth(path, 0, Date.now() - requestStartedAt, attempt);
         throw error;

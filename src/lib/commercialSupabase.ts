@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../types/commercial-database.types";
+import { resilientSupabaseFetch } from "./resilientFetch";
 
 // Environment-specific values are injected by the Pages build configuration.
 // Preview must use the isolated Development project; Production must use Production.
@@ -40,7 +41,7 @@ const organizationScopedFetch: typeof fetch = async (input, init) => {
   const headers = new Headers(inheritedHeaders);
   if (activeOrganizationId) headers.set("x-organization-id", activeOrganizationId);
   else headers.delete("x-organization-id");
-  return fetch(input, { ...init, headers });
+  return resilientSupabaseFetch(input, { ...init, headers });
 };
 
 // Fail closed if URL, key, or explicitly expected project ref is missing/mismatched.

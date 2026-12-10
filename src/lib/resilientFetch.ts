@@ -107,7 +107,11 @@ export const resilientSupabaseFetch: typeof fetch = async (input, init) => {
         return response;
       }
     } catch (error) {
-      if (isRequestAborted(input, init) || attempt === MAX_RETRIES) {
+      if (isRequestAborted(input, init)) {
+        // A caller cancellation is not an API outage and must not trip the circuit breaker.
+        throw error;
+      }
+      if (attempt === MAX_RETRIES) {
         recordFailure(Date.now());
         reportApiHealth(path, 0, Date.now() - requestStartedAt, attempt);
         throw error;

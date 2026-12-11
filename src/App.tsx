@@ -522,7 +522,7 @@ export default function App({ organizationId, organizationRole, organizationName
   useEffect(() => {
     if (section !== "realEstate" || !supabase || !session?.user || !realEstateProjectId) return;
     let active=true;
-    const statementVersion=++statementRequestVersion.current;
+    statementRequestVersion.current += 1;
     setRealEstateLoading(true);setRealEstateError("");
     setRealEstateStatementRows([]);
     setRealEstateStatementLoadedUnitIds([]);

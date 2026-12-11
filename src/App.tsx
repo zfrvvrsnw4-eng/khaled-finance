@@ -469,34 +469,51 @@ export default function App({ organizationId, organizationRole, organizationName
       const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
       return `${values.year}-${values.month}-${values.day}`;
     };
+    let reminderLoadInFlight = false;
     const loadDueTomorrow = async () => {
+      // The in-app reminder list is only useful while this tab is visible.
+      // Server-side push delivery is independent and continues on its schedule.
+      if (document.visibilityState !== "visible" || reminderLoadInFlight) return;
       if (!projects.length) {
         setInstallmentReminders([]);
         return;
       }
-      const cairoToday = cairoDate(new Date());
-      const [year, month, day] = cairoToday.split("-").map(Number);
-      const tomorrow = new Date(Date.UTC(year, month - 1, day + 1));
-      const dueDate = tomorrow.toISOString().slice(0, 10);
-      const { data, error: reminderError } = await supabase!
-        .from("unit_installment_balances")
-        .select("installment_id,project_id,unit_code,buyer_name,installment_no,due_date,remaining_amount")
-        .in("project_id", projects.map(project => project.id))
-        .eq("due_date", dueDate)
-        .gt("remaining_amount", 0.009)
-        .order("project_id", { ascending: true })
-        .order("unit_code", { ascending: true })
-        .order("installment_no", { ascending: true });
-      if (!active) return;
-      if (reminderError) {
-        console.error("Installment reminder load failed:", reminderError.message);
-        return;
+      reminderLoadInFlight = true;
+      try {
+        const cairoToday = cairoDate(new Date());
+        const [year, month, day] = cairoToday.split("-").map(Number);
+        const tomorrow = new Date(Date.UTC(year, month - 1, day + 1));
+        const dueDate = tomorrow.toISOString().slice(0, 10);
+        const { data, error: reminderError } = await supabase!
+          .from("unit_installment_balances")
+          .select("installment_id,project_id,unit_code,buyer_name,installment_no,due_date,remaining_amount")
+          .in("project_id", projects.map(project => project.id))
+          .eq("due_date", dueDate)
+          .gt("remaining_amount", 0.009)
+          .order("project_id", { ascending: true })
+          .order("unit_code", { ascending: true })
+          .order("installment_no", { ascending: true });
+        if (!active) return;
+        if (reminderError) {
+          console.error("Installment reminder load failed:", reminderError.message);
+          return;
+        }
+        setInstallmentReminders((data || []) as Array<{installment_id:string;project_id:string;unit_code:string|null;buyer_name:string|null;installment_no:number;due_date:string;remaining_amount:number}>);
+      } finally {
+        reminderLoadInFlight = false;
       }
-      setInstallmentReminders((data || []) as Array<{installment_id:string;project_id:string;unit_code:string|null;buyer_name:string|null;installment_no:number;due_date:string;remaining_amount:number}>);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") void loadDueTomorrow();
     };
     void loadDueTomorrow();
     const timer = window.setInterval(() => void loadDueTomorrow(), 10 * 60 * 1000);
-    return () => { active = false; window.clearInterval(timer); };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [organizationId, session?.user?.id, projects]);
 
   useEffect(() => {

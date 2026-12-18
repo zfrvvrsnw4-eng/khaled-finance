@@ -2,8 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../types/commercial-database.types";
 import { resilientSupabaseFetch } from "./resilientFetch";
 
-// Environment-specific values are injected by the Pages build configuration.
-// Preview must use the isolated Development project; Production must use Production.
+// Local Vite development is intentionally restricted to the isolated Supabase dev project.
+// Cloudflare Preview/Production receive their own values through Pages environment variables.
+const DEVELOPMENT_PROJECT_REF = "buvaukrdvsxvfynwyoku";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() ?? "";
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ?? "";
 const expectedProjectRef = import.meta.env.VITE_SUPABASE_PROJECT_REF?.trim() ?? "";
@@ -11,7 +12,7 @@ const expectedProjectRef = import.meta.env.VITE_SUPABASE_PROJECT_REF?.trim() ?? 
 function resolveProjectRef(url: string) {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || parsed.hostname !== "supabase.co" && !parsed.hostname.endsWith(".supabase.co")) {
+    if (parsed.protocol !== "https:" || (parsed.hostname !== "supabase.co" && !parsed.hostname.endsWith(".supabase.co"))) {
       return "";
     }
     return parsed.hostname.split(".")[0];
@@ -21,13 +22,15 @@ function resolveProjectRef(url: string) {
 }
 
 const actualProjectRef = resolveProjectRef(supabaseUrl);
-export const isCommercialDevProject = actualProjectRef === "buvaukrdvsxvfynwyoku";
+export const isCommercialDevProject = actualProjectRef === DEVELOPMENT_PROJECT_REF;
+const localDevelopmentTargetIsSafe = !import.meta.env.DEV || isCommercialDevProject;
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
   supabaseKey &&
   expectedProjectRef &&
   actualProjectRef &&
-  actualProjectRef === expectedProjectRef
+  actualProjectRef === expectedProjectRef &&
+  localDevelopmentTargetIsSafe
 );
 
 let activeOrganizationId: string | null = null;
@@ -44,7 +47,7 @@ const organizationScopedFetch: typeof fetch = async (input, init) => {
   return resilientSupabaseFetch(input, { ...init, headers });
 };
 
-// Fail closed if URL, key, or explicitly expected project ref is missing/mismatched.
+// Fail closed when configuration is missing/mismatched or local development targets Production.
 export const supabase = isSupabaseConfigured
   ? createClient<Database>(supabaseUrl, supabaseKey, { global: { fetch: organizationScopedFetch } })
   : null;

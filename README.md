@@ -16,11 +16,14 @@ npm install
 3. انسخ `.env.example` إلى `.env.local` وأدخل بيانات مشروع Supabase:
 
 ```env
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+VITE_SUPABASE_PROJECT_REF=YOUR_PROJECT_REF
 ```
 
-استخدم مفتاح publishable/anon فقط في الواجهة. لا تضع `service_role` أو أي secret key في متغير يبدأ بـ `VITE_`.
+يجب أن تكون القيم الثلاث من **مشروع Supabase Development نفسه**: قيمة `VITE_SUPABASE_PROJECT_REF` هي معرّف المشروع الموجود في نطاق `VITE_SUPABASE_URL`. يحمّل Vite ملف `.env.local` تلقائيًا عند تشغيل `npm run dev`؛ أعد تشغيل خادم التطوير بعد تعديل الملف.
+
+استخدم مفتاح publishable/anon فقط في الواجهة. لا تضع `service_role` أو أي secret key في متغير يبدأ بـ `VITE_`. ملف `.env.local` مستثنى بالفعل من Git عبر `.gitignore`.
 
 4. شغّل:
 

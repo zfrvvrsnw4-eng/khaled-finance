@@ -4,31 +4,29 @@
 
 نظام إدارة مالي داخلي مبني باستخدام React + TypeScript + Vite وSupabase.
 
-## التشغيل المحلي
+## Local development
 
-1. ثبّت Node.js 20 أو أحدث.
-2. ثبّت الاعتماديات:
+1. Install Node.js 20+ and dependencies:
 
 ```bash
 npm install
 ```
 
-3. انسخ `.env.example` إلى `.env.local` وأدخل بيانات مشروع Supabase:
-
-```env
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
-```
-
-استخدم مفتاح publishable/anon فقط في الواجهة. لا تضع `service_role` أو أي secret key في متغير يبدأ بـ `VITE_`.
-
-4. شغّل:
+2. Copy `.env.example` to `.env.local`.
+3. In `.env.local`, replace `PASTE_DEVELOPMENT_PUBLISHABLE_OR_ANON_KEY_HERE` with the **publishable key (or legacy anon key) from the Development Supabase project** whose ref is `buvaukrdvsxvfynwyoku`.
+4. Start Vite:
 
 ```bash
 npm run dev
 ```
 
-5. تحقق من نسخة الإنتاج:
+The local Vite development build is deliberately blocked unless it targets the Development project. It cannot accidentally send requests to the Production Supabase project. The URL, key, and project ref must all match. Vite loads `.env.local` automatically; restart the dev server after changing it.
+
+Use only a publishable/anon key in the browser. Never put a `service_role` key or any secret key in a `VITE_*` variable. Local environment files are git-ignored.
+
+For Cloudflare Pages, configure Preview with the Development project's URL/key/ref and Production with the Production project's URL/key/ref. Do not change the production environment variables when setting up local development.
+
+To verify a production build locally:
 
 ```bash
 npm run build
@@ -64,7 +62,6 @@ npm run preview
 فحص الجاهزية التشخيصي للقراءة فقط موجود في `supabase/diagnostics/production_readiness.sql`؛ يعرض سلامة القيود، RLS، إعدادات SECURITY DEFINER، وسجلات الاختبار والحسابات التشغيلية دون تعديل أي بيانات.
 وفحص سلامة التسويات والمدفوعات والعكس والإقفال موجود في `supabase/diagnostics/settlement_audit.sql`؛ يتحقق من ربط المدفوعات بالقيود المرحلة والحركات، وعدم تجاوز الاستحقاقات، ووجود قيود العكس وإثبات التزام المالك. كلا الملفين للقراءة فقط.
 
-
 ملفات `supabase/migrations` توثق التغييرات الإضافية التي طُبقت على قاعدة البيانات الحالية. قاعدة البيانات الأساسية كانت موجودة قبل إضافة هذه الملفات، كما أن سجل الترحيلات بين Development وProduction غير متطابق؛ لذلك لا تشغّل `supabase db push` أو إعادة تشغيل جماعية للترحيلات على أي من المشروعين الحاليين. استخدم ترحيلات forward-only بعد مراجعة ومقارنة المخطط، واحتفظ بنسخة schema baseline قبل إنشاء بيئة جديدة.
 
 بعد كل ترحيل:
@@ -96,7 +93,6 @@ npm run preview
 ## النشر
 
 الـ GitHub Actions يشغّل `npm run build` عند تحديث `main`. إذا كان Cloudflare Pages مربوطًا بالمستودع، راجع سجل Deployments في Cloudflare للتأكد من اكتمال النشر الفعلي بعد نجاح البناء.
-
 
 ## Pilot launch state — 2026-12-01
 
